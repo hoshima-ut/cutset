@@ -12,6 +12,10 @@ impl FilmcraftApp {
             self.bindings = menus::bindings(self);
             self.bindings_rev = self.session.shortcuts.revision;
         }
+        // The open command search takes the keys that choose, run and close
+        if crate::command_search::take_keys(self, ctx) {
+            return;
+        }
         // Esc exits cinema mode unconditionally, even when a dialog or text field has focus.
         if self.ui.fullscreen_program && crate::framework::take_window_cancel(ctx) {
             self.ui.fullscreen_program = false;

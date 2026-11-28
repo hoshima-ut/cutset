@@ -624,6 +624,9 @@ pub struct UiState {
     /// open when Some). See `panels::clip_dialogs`.
     #[serde(default)]
     pub clip_dialog: Option<ClipDialogDraft>,
+    /// The command search, open when Some (`command_search`).
+    #[serde(skip)]
+    pub command_search: Option<crate::command_search::Open>,
     /// M3.11 menu items: their dialog, Dynamic Audio Waveforms, the Media Browser selection. See
     /// `panels::menu_dialogs`.
     #[serde(default)]
@@ -1079,6 +1082,7 @@ impl Default for UiState {
             text_props_dialog: None,
             workspace_dialog: None,
             clip_dialog: None,
+            command_search: None,
             extras: Default::default(),
             gfx_templates: Default::default(),
             panels: Default::default(),

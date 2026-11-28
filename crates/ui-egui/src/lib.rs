@@ -43,6 +43,7 @@ pub mod automation;
 pub mod calc;
 pub mod capture;
 mod cjk;
+pub mod command_search;
 pub mod control;
 pub mod crash;
 pub mod credits;

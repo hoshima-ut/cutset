@@ -167,6 +167,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("help.systemCompatibilityReport", "System Compatibility Report…", ["Help"], None),
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
     uic!("app.about", "About Cutset", ["Help"], None),
+    uic!("app.commandSearch", "Find Command…", ["Help"], Some("Cmd+Shift+P")),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -242,8 +243,18 @@ fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -
     }
 }
 
-/// Execute a UI or engine command by id.
-pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params: Value) -> Result<Value, String> {
+/// Execute a UI or engine command by id. One run by a person (not `engine.execute`, and not a
+/// gesture that passes its own parameters) becomes the newest recent command of the command search.
+pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+    let counts = !app.engine_call && params.as_object().is_none_or(serde_json::Map::is_empty);
+    let r = run_command(app, ctx, id, params);
+    if counts && r.is_ok() {
+        crate::command_search::note_recent(app, id);
+    }
+    r
+}
+
+fn run_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params: Value) -> Result<Value, String> {
     app.ui.script.sync_project(&app.session.project_instance);
     if let Some(command) = export_preview_command(app, id, &params) {
         return crate::panels::export_mode::preview_command(app, command, &params);
@@ -625,6 +636,10 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         "app.checkForUpdates" => return crate::updates_ui::check(app),
         "app.about" => {
             app.dialog = Some(crate::Dialog::About);
+            return Ok(Value::Null);
+        }
+        crate::command_search::COMMAND => {
+            crate::command_search::open(app, ctx);
             return Ok(Value::Null);
         }
         id if crate::links::url_for(id).is_some() => {
@@ -1395,6 +1410,10 @@ pub fn external_commands() -> Vec<filmcraft_engine::shortcuts::CommandInfo> {
         UI_COMMANDS.iter().chain(crate::panels::keyboard::COMMANDS).map(|c| CommandInfo::new(c.id, c.label, c.menu, c.shortcut)).collect();
     for p in PanelKind::ALL {
         v.push(CommandInfo::new(&panel_command_id(p), panel_menu_label(p), &["Window"], p.window_shortcut()));
+    }
+    // the command search also opens with its second key
+    if let Some(c) = v.iter_mut().find(|c| c.id == crate::command_search::COMMAND) {
+        c.defaults.push((crate::command_search::ALIAS_KEYS.into(), None));
     }
     v
 }
