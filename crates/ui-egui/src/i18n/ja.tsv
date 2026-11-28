@@ -3780,3 +3780,4 @@
 	nothing to undo	取り消す操作がありません
 	no sequence is open	シーケンスが開いていません
 	no clips selected	クリップが選択されていません
+	Finds a command by name and runs it.	命令を名前で探して実行します。
