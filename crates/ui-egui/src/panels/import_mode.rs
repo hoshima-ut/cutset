@@ -1,7 +1,13 @@
 //! Home (header "Import"): the next step, as fast as possible. With recent projects, the list on the
 //! left keeps the last one selected, Return or a click opens it, ↑↓ move the selection and typing
-//! filters it. With none, the empty timeline is the drop target and Import is one key away. No
-//! explanatory copy: actions are named with their keys (docs/architecture/editor-ux.md, Home).
+//! filters it; while an input method composes, those keys are the input method's. Escape clears
+//! the filter, then returns to the open project. With none, the empty timeline is the drop target
+//! and Import is one key away (`first_run`). No explanatory copy: actions are named with their keys
+//! (docs/architecture/editor-ux.md, Home).
+
+mod first_run;
+mod keys;
+mod rows;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;
@@ -12,7 +18,6 @@ use crate::theme::Tokens;
 
 /// Recent projects listed on Home, as in File ▸ Open Recent.
 const RECENT_ROWS: usize = 8;
-const ROW_H: f32 = 64.0;
 /// Width of the list column, at most this share of the window.
 const LIST_W: f32 = 520.0;
 
@@ -22,13 +27,17 @@ fn selected_id() -> egui::Id {
 fn filter_id() -> egui::Id {
     egui::Id::unique("home-filter")
 }
+/// The filter field's own id: its focus and input method state.
+fn field_id() -> egui::Id {
+    egui::Id::unique("home-filter-field")
+}
 
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     ui.painter().rect_filled(rect, 0.0, t.tl_ruler_bg);
     let recent: Vec<String> = app.session.prefs.general.recent_projects.iter().take(RECENT_ROWS).cloned().collect();
     if recent.is_empty() {
-        first_run(app, ui, rect);
+        first_run::show(app, ui, rect);
     } else {
         with_recent(app, ui, rect, &recent);
     }
@@ -39,10 +48,26 @@ pub fn display_name(path: &str) -> String {
     std::path::Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| crate::menus::recent_name(path))
 }
 
-/// The projects whose file name contains `filter` (case-insensitive), with their index in `recent`.
+/// The folder a project is in, by name.
+fn folder_name(path: &str) -> String {
+    std::path::Path::new(path).parent().and_then(|f| f.file_name()).map(|f| f.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+/// The projects whose file name contains `filter`, with their index in `recent`. Case, and
+/// hiragana against katakana, do not matter.
 pub fn filtered(recent: &[String], filter: &str) -> Vec<usize> {
-    let f = filter.trim().to_lowercase();
-    (0..recent.len()).filter(|&i| f.is_empty() || crate::menus::recent_name(&recent[i]).to_lowercase().contains(&f)).collect()
+    let f = fold(filter.trim());
+    (0..recent.len()).filter(|&i| f.is_empty() || fold(&crate::menus::recent_name(&recent[i])).contains(&f)).collect()
+}
+
+/// `s` in lower case with katakana as hiragana, for matching.
+fn fold(s: &str) -> String {
+    s.chars().flat_map(char::to_lowercase).map(|c| if ('ァ'..='ヶ').contains(&c) { char::from_u32(c as u32 - 0x60).unwrap_or(c) } else { c }).collect()
+}
+
+/// Whether a project is open to go back to.
+fn project_open(app: &FilmcraftApp) -> bool {
+    app.session.path.is_some() || app.session.active_sequence().is_some()
 }
 
 fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[String]) {
@@ -50,108 +75,99 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
     let ctx = ui.ctx().clone();
     let list = Rect::from_min_size(rect.min, vec2(LIST_W.min(rect.width() * 0.42), rect.height()));
     ui.painter().rect_filled(list, 0.0, t.panel_bg);
-    tape_logo(ui, pos2(list.min.x + 32.0, list.min.y + 28.0), 22.0);
+    first_run::tape_logo(ui, pos2(list.min.x + 32.0, list.min.y + 28.0), 22.0);
 
-    // filter: the field keeps the keyboard; ↑↓ move the selection in the list under it
+    // the keys first, so the filter field does not act on a Return or Escape Home takes
+    let keys = keys::take(app, &ctx, field_id());
     let mut filter = ctx.data(|d| d.get_temp::<String>(filter_id())).unwrap_or_default();
+    let mut committed = ctx.data(|d| d.get_temp::<String>(keys::committed_id())).unwrap_or_default();
+    if keys.escape && !committed.is_empty() {
+        filter.clear();
+        committed.clear();
+    } else if keys.escape && project_open(app) {
+        app.set_mode(crate::state::Mode::Edit);
+    }
+    let field = filter_field(app, ui, list, &mut filter);
+    // the list follows the committed text, not an input method's unfinished one
+    if !keys::composing(&ctx, field_id()) {
+        committed = filter.clone();
+    }
+    let shown = filtered(recent, &committed);
+    let mut selected = ctx.data(|d| d.get_temp::<usize>(selected_id())).unwrap_or(0).min(shown.len().saturating_sub(1));
+    if keys.down && selected + 1 < shown.len() {
+        selected += 1;
+    }
+    if keys.up {
+        selected = selected.saturating_sub(1);
+    }
+    let mut open = (keys.enter && !shown.is_empty()).then(|| recent[shown[selected]].clone());
+
+    let top = field.max.y + 14.0;
+    if shown.is_empty() {
+        ui.painter().text(pos2(list.min.x + 32.0, top + 20.0), Align2::LEFT_CENTER, crate::i18n::t("No matching project"), Tokens::ui(13.0), t.text_dim);
+    }
+    let picked = rows::show(app, ui, Rect::from_min_max(pos2(list.min.x + 16.0, top), pos2(list.max.x - 16.0, list.max.y - 200.0)), recent, &shown, selected);
+    selected = picked.selected;
+    open = open.or(picked.open);
+    if let Some(&i) = shown.get(selected) {
+        let row = rows::row_id(i).accesskit_id();
+        ctx.accesskit_node_builder(field_id(), |node| node.set_active_descendant(row));
+    }
+    ctx.data_mut(|d| {
+        d.insert_temp(filter_id(), filter);
+        d.insert_temp(keys::committed_id(), committed);
+        d.insert_temp(selected_id(), selected);
+    });
+
+    first_run::actions(app, ui, Rect::from_min_max(pos2(list.min.x, list.max.y - 196.0), list.max));
+    let mut locate = None;
+    if let Some(&i) = shown.get(selected) {
+        let pane = Rect::from_min_max(pos2(list.max.x, rect.min.y), rect.max);
+        detail(app, ui, pane, &recent[i], &mut open, &mut locate);
+    }
+    if let Some(path) = locate {
+        locate_media(app, &ctx, path);
+    } else if let Some(path) = open {
+        open_recent(app, &ctx, path);
+    }
+}
+
+/// The filter field at the top of the list; it keeps the keyboard. Returns its frame.
+fn filter_field(app: &mut FilmcraftApp, ui: &mut egui::Ui, list: Rect, filter: &mut String) -> Rect {
+    let t = app.tokens;
     let field = Rect::from_min_size(pos2(list.min.x + 24.0, list.min.y + 84.0), vec2(list.width() - 48.0, 40.0));
     ui.painter().rect_filled(field, 10.0, t.field_bg);
     ui.painter().rect_stroke(field, 10.0, Stroke::new(1.0, t.field_border), StrokeKind::Inside);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(field.min.x + 20.0, field.center().y), vec2(15.0, 15.0)), Icon::Search, t.text_faint);
     let edit_rect = Rect::from_min_max(pos2(field.min.x + 36.0, field.min.y + 8.0), pos2(field.max.x - 10.0, field.max.y - 8.0));
+    // ↑↓ and Escape stay with the field (Home reads them); Return does not end the input
+    let keep = egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, escape: true, tab: false };
     let edit = ui.put(
         edit_rect,
-        egui::TextEdit::singleline(&mut filter)
+        egui::TextEdit::singleline(filter)
+            .id(field_id())
             .hint_text(crate::i18n::t("Project name"))
             .frame(egui::Frame::NONE)
             .font(Tokens::ui(14.0))
+            .return_key(None)
+            .event_filter(keep)
             .align(egui::Align2::LEFT_CENTER),
     );
-    app.auto.add("home.filter", field, crate::i18n::t("Filter projects"));
-    if !ui.ctx().memory(|m| m.focused().is_some()) && app.ui.clip_dialog.is_none() {
+    let name = crate::i18n::t("Filter projects");
+    ui.ctx().accesskit_node_builder(edit.id, |node| node.set_label(name));
+    app.auto.add("home.filter", field, name);
+    if !ui.ctx().memory(|m| m.focused().is_some()) && app.ui.clip_dialog.is_none() && app.dialog.is_none() {
         edit.request_focus();
     }
     if edit.has_focus() {
         ui.painter().rect_stroke(field.expand(3.0), 12.0, Stroke::new(2.0, t.focus), StrokeKind::Outside);
     }
-    let shown = filtered(recent, &filter);
-    let mut selected = ctx.data(|d| d.get_temp::<usize>(selected_id())).unwrap_or(0).min(shown.len().saturating_sub(1));
-    let (up, down, enter) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown), i.key_pressed(egui::Key::Enter)));
-    if edit.has_focus() || edit.lost_focus() {
-        if down && selected + 1 < shown.len() {
-            selected += 1;
-        }
-        if up {
-            selected = selected.saturating_sub(1);
-        }
-    }
-    let mut open = None;
-    if enter && (edit.has_focus() || edit.lost_focus()) && !shown.is_empty() {
-        open = Some(recent[shown[selected]].clone());
-    }
-
-    let mut y = field.max.y + 14.0;
-    if shown.is_empty() {
-        ui.painter().text(pos2(list.min.x + 32.0, y + 20.0), Align2::LEFT_CENTER, crate::i18n::t("No matching project"), Tokens::ui(13.0), t.text_dim);
-    }
-    for (row_i, &i) in shown.iter().enumerate() {
-        let path = &recent[i];
-        let row = Rect::from_min_size(pos2(list.min.x + 16.0, y), vec2(list.width() - 32.0, ROW_H));
-        let name = crate::menus::recent_name(path);
-        let resp = ui.interact(row, egui::Id::unique(("home-recent", i)), Sense::click()).on_hover_text(path.as_str());
-        app.auto.add(&format!("import.recent.{i}"), row, &name);
-        let is_sel = row_i == selected;
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::ListBoxOption, true, is_sel, &name));
-        if is_sel {
-            ui.painter().rect_filled(row, 12.0, t.row_selected);
-            // the selection is a shape as well as a fill: it stays visible while the field has focus
-            ui.painter().rect_stroke(row, 12.0, Stroke::new(3.0, t.playhead), StrokeKind::Inside);
-        } else if resp.hovered() {
-            ui.painter().rect_filled(row, 12.0, t.hover);
-        }
-        let well = Rect::from_min_size(pos2(row.min.x + 10.0, row.center().y - 22.0), vec2(78.0, 44.0));
-        ui.painter().rect_filled(well, 4.0, t.control_well);
-        match crate::home_thumbs::texture(app, &ctx, path) {
-            Some(texture) => {
-                egui::Image::new(&texture).corner_radius(4).paint_at(ui, well);
-            }
-            None => icons::paint(ui.painter(), Rect::from_center_size(well.center(), vec2(20.0, 20.0)), Icon::Sequence, t.text_dim),
-        }
-        let p = ui.painter().with_clip_rect(row.shrink(4.0));
-        p.text(pos2(well.max.x + 14.0, row.center().y - 10.0), Align2::LEFT_CENTER, display_name(path), Tokens::semibold(15.0), t.tab_text_active);
-        let exists = std::path::Path::new(path).exists();
-        let folder = std::path::Path::new(path).parent().and_then(|f| f.file_name()).map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
-        if exists {
-            p.text(pos2(well.max.x + 14.0, row.center().y + 12.0), Align2::LEFT_CENTER, folder, Tokens::ui(12.0), t.text_dim);
-        } else {
-            let warn = pos2(well.max.x + 14.0, row.center().y + 12.0);
-            warning(&p, pos2(warn.x + 6.0, warn.y), 12.0, t.danger);
-            p.text(pos2(warn.x + 18.0, warn.y), Align2::LEFT_CENTER, crate::i18n::t("File not found"), Tokens::ui(12.0), t.text);
-        }
-        if resp.hovered() && ui.input(|i| i.pointer.delta() != egui::Vec2::ZERO) {
-            selected = row_i;
-        }
-        if resp.clicked() {
-            open = Some(path.clone());
-        }
-        y += ROW_H + 4.0;
-    }
-    ctx.data_mut(|d| {
-        d.insert_temp(filter_id(), filter);
-        d.insert_temp(selected_id(), selected);
-    });
-
-    actions(app, ui, Rect::from_min_max(pos2(list.min.x, list.max.y - 196.0), list.max));
-    if let Some(&i) = shown.get(selected) {
-        detail(app, ui, Rect::from_min_max(pos2(list.max.x, rect.min.y), rect.max), &recent[i], &mut open);
-    }
-    if let Some(path) = open {
-        open_recent(app, &ctx, path);
-    }
+    field
 }
 
-/// The selected project on the right: its last picture, large, then its name, where it lives, and Open.
-fn detail(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, open: &mut Option<String>) {
+/// The selected project on the right: its last picture, large, then its name, the sequence and
+/// playhead it was left at, missing media with Locate, where it lives, and Open.
+fn detail(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, open: &mut Option<String>, locate: &mut Option<String>) {
     let t = app.tokens;
     let ctx = ui.ctx().clone();
     let x = rect.min.x + 64.0;
@@ -172,10 +188,64 @@ fn detail(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, ope
     let name = display_name(path);
     let top = picture.max.y + 36.0;
     ui.painter().text(pos2(x, top), Align2::LEFT_CENTER, &name, Tokens::semibold(28.0), t.tab_text_active);
-    if let Some(folder) = std::path::Path::new(path).parent() {
-        let folder = folder.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
-        ui.painter().text(pos2(x, top + 34.0), Align2::LEFT_CENTER, folder, Tokens::ui(13.0), t.text_dim);
+    let facts = crate::home_thumbs::facts(app, &ctx, path);
+    let mut y = top + 34.0;
+    let mut said = vec![name.clone()];
+    if let Some(f) = facts.as_ref().filter(|f| !f.sequence.is_empty()) {
+        let at = format!("{} · {}", f.sequence, f.playhead);
+        ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, &at, Tokens::mono(13.0), t.text_dim);
+        said.push(at);
+        y += 26.0;
     }
+    if let Some(n) = facts.as_ref().map(|f| f.missing_media).filter(|n| *n > 0) {
+        let missing = rows::missing_text(n);
+        rows::warning(ui.painter(), pos2(x + 7.0, y), 14.0, t.danger);
+        ui.painter().text(pos2(x + 22.0, y), Align2::LEFT_CENTER, &missing, Tokens::semibold(14.0), t.text);
+        said.push(missing);
+        if locate_link(app, ui, pos2(x, y + 24.0)) {
+            *locate = Some(path.to_string());
+        }
+        y += 52.0;
+    }
+    let folder = folder_name(path);
+    ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, &folder, Tokens::ui(13.0), t.text_dim);
+    announce(ui, Rect::from_min_size(pos2(x, top - 16.0), vec2(w * 0.5, 32.0)), said.join(", "));
+    if open_button(app, ui, picture, top) {
+        *open = Some(path.to_string());
+    }
+    let legend = format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"));
+    ui.painter().text(pos2(x, rect.max.y - 32.0), Align2::LEFT_CENTER, legend, Tokens::ui(12.0), t.text_faint);
+}
+
+/// What the detail pane says, for assistive technology: politely announced when it changes.
+fn announce(ui: &mut egui::Ui, rect: Rect, text: String) {
+    let resp = ui.interact(rect, egui::Id::unique("home-detail"), Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
+    ui.ctx().accesskit_node_builder(resp.id, |node| node.set_live(egui::accesskit::Live::Polite));
+}
+
+/// "Locate…" under the missing media: opens the project, then Link Media.
+fn locate_link(app: &mut FilmcraftApp, ui: &mut egui::Ui, at: egui::Pos2) -> bool {
+    let t = app.tokens;
+    let label = crate::i18n::t("Locate…");
+    let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(13.0), t.accent_hover);
+    let r = Rect::from_min_size(pos2(at.x, at.y - g.size().y / 2.0), g.size());
+    let resp = ui.interact(r.expand(4.0), egui::Id::unique("home-locate"), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, label));
+    app.auto.add("home.locate", r, label);
+    ui.painter().galley(r.min, g, t.accent_hover);
+    if resp.hovered() || resp.has_focus() {
+        ui.painter().line_segment([r.left_bottom(), r.right_bottom()], Stroke::new(1.0, t.accent_hover));
+    }
+    if resp.has_focus() {
+        ui.painter().rect_stroke(r.expand(4.0), 4.0, Stroke::new(2.0, t.focus), StrokeKind::Outside);
+    }
+    resp.clicked()
+}
+
+/// The primary button, Open ↩, right of the name. True when pressed.
+fn open_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, picture: Rect, top: f32) -> bool {
+    let t = app.tokens;
     let label = crate::i18n::t("Open");
     let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::semibold(17.0), Color32::WHITE);
     let button = Rect::from_min_size(pos2(picture.max.x - (g.size().x + 76.0), top - 24.0), vec2(g.size().x + 76.0, 48.0));
@@ -183,129 +253,14 @@ fn detail(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, ope
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.auto.add("home.open", button, label);
     ui.painter().rect_filled(button, 24.0, if resp.hovered() { t.accent_hover } else { t.accent });
+    if resp.has_focus() {
+        ui.painter().rect_stroke(button.expand(3.0), 27.0, Stroke::new(2.0, t.focus), StrokeKind::Outside);
+    }
     ui.painter().galley(pos2(button.min.x + 26.0, button.center().y - g.size().y / 2.0), g, Color32::WHITE);
     let key = Rect::from_min_size(pos2(button.max.x - 42.0, button.center().y - 10.0), vec2(22.0, 20.0));
     ui.painter().rect_stroke(key, 5.0, Stroke::new(1.0, Color32::from_white_alpha(140)), StrokeKind::Inside);
     ui.painter().text(key.center(), Align2::CENTER_CENTER, "↩", Tokens::mono(12.0), Color32::WHITE);
-    if resp.clicked() {
-        *open = Some(path.to_string());
-    }
-    let legend = format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"));
-    ui.painter().text(pos2(x, rect.max.y - 32.0), Align2::LEFT_CENTER, legend, Tokens::ui(12.0), t.text_faint);
-}
-
-/// The other ways to start, each with its key from the current shortcuts.
-fn actions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
-    let t = app.tokens;
-    let ctx = ui.ctx().clone();
-    ui.painter().line_segment([rect.left_top(), rect.right_top()], Stroke::new(1.0, t.separator));
-    let rows = [
-        ("file.open", crate::i18n::t("Open Another Project"), "home.openOther"),
-        ("file.newProject", crate::i18n::t("New Project"), "home.newProject"),
-        ("file.import", crate::i18n::t("Import Media"), "import.file.import"),
-        ("file.openDemoProject", crate::i18n::t("Demo Project"), "import.file.openDemoProject"),
-    ];
-    let mut y = rect.min.y + 18.0;
-    for (cmd, label, id) in rows {
-        let row = Rect::from_min_size(pos2(rect.min.x + 24.0, y), vec2(rect.width() - 48.0, 30.0));
-        let resp = ui.interact(row, egui::Id::unique(("home-action", cmd)), Sense::click());
-        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-        app.auto.add(id, row, label);
-        if resp.hovered() {
-            ui.painter().rect_filled(row, 6.0, t.hover);
-        }
-        ui.painter().text(pos2(row.min.x + 8.0, row.center().y), Align2::LEFT_CENTER, label, Tokens::ui(13.0), t.text);
-        if let Some(keys) = app.session.shortcuts.primary(cmd) {
-            ui.painter().text(pos2(row.max.x - 8.0, row.center().y), Align2::RIGHT_CENTER, crate::menus::shortcut_text(&keys), Tokens::mono(12.0), t.text_dim);
-        }
-        if resp.clicked() {
-            let _ = crate::menus::invoke(app, &ctx, cmd, json!({}));
-            if matches!(cmd, "file.newProject" | "file.openDemoProject" | "file.import") {
-                app.ui.mode = crate::state::Mode::Edit;
-            }
-        }
-        y += 32.0;
-    }
-    debug_assert!(y <= rect.max.y - 24.0, "the actions overlap the links");
-    links(app, ui, pos2(rect.min.x + 32.0, rect.max.y - 16.0));
-}
-
-/// Source code and handbook, small, at the foot of the list.
-fn links(app: &mut FilmcraftApp, ui: &mut egui::Ui, at: egui::Pos2) {
-    let t = app.tokens;
-    let ctx = ui.ctx().clone();
-    let mut x = at.x;
-    for (id, label, url) in crate::links::ALL.iter() {
-        let label = crate::i18n::t(label);
-        let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(11.5), t.text_faint);
-        let r = Rect::from_min_size(pos2(x, at.y - g.size().y), g.size());
-        let resp = ui.interact(r.expand(4.0), egui::Id::unique(("home-link", *id)), Sense::click()).on_hover_text(*url);
-        app.auto.add(&format!("import.link.{}", id.trim_start_matches("help.")), r, label);
-        let colour = if resp.hovered() { t.text } else { t.text_faint };
-        ui.painter().galley_with_override_text_color(r.min, g, colour);
-        if resp.clicked() {
-            crate::links::open(app, &ctx, url);
-        }
-        x = r.max.x + 18.0;
-    }
-}
-
-/// No recent project: the empty timeline is the drop target, Import one key away.
-fn first_run(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
-    let t = app.tokens;
-    let ctx = ui.ctx().clone();
-    tape_logo(ui, pos2(rect.center().x - 150.0, rect.min.y + 110.0), 64.0);
-    let w = (rect.width() - 160.0).min(1040.0);
-    let x0 = rect.center().x - w / 2.0;
-    let track = Rect::from_min_size(pos2(x0, rect.min.y + 300.0), vec2(w, 120.0));
-    let resp = ui.interact(track, egui::Id::unique("home-drop"), Sense::click());
-    let label = crate::i18n::t("Import Media");
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    app.auto.add("import.file.import", track, label);
-    ui.painter().rect_filled(track, 10.0, if resp.hovered() { t.hover } else { t.panel_bg });
-    ui.painter().rect_stroke(track, 10.0, Stroke::new(2.0, t.button_border), StrokeKind::Inside);
-    let keys = app.session.shortcuts.primary("file.import").map(|k| crate::menus::shortcut_text(&k)).unwrap_or_default();
-    ui.painter().text(track.center() - vec2(0.0, 0.0), Align2::CENTER_CENTER, format!("{label}   {keys}"), Tokens::semibold(16.0), t.tab_text_active);
-    for (i, name) in ["V1", "A1", "A2"].iter().enumerate() {
-        let y = if i == 0 { track.center().y } else { track.max.y + 26.0 + (i as f32 - 1.0) * 46.0 };
-        ui.painter().text(pos2(x0 - 16.0, y), Align2::RIGHT_CENTER, *name, Tokens::mono(12.0), t.text_dim);
-        if i > 0 {
-            let lane = Rect::from_min_size(pos2(x0, y - 20.0), vec2(w, 40.0));
-            ui.painter().rect_filled(lane, 10.0, t.control_surface);
-        }
-    }
-    if resp.clicked() {
-        let _ = crate::menus::invoke(app, &ctx, "file.import", json!({}));
-        app.ui.mode = crate::state::Mode::Edit;
-    }
-    actions(app, ui, Rect::from_min_max(pos2(x0, rect.max.y - 190.0), pos2(x0 + 360.0, rect.max.y)));
-}
-
-/// A warning triangle with an exclamation mark, centred on `c`: the shape, not only the colour, says "warning".
-fn warning(p: &egui::Painter, c: egui::Pos2, size: f32, colour: Color32) {
-    let h = size / 2.0;
-    let stroke = Stroke::new(1.6, colour);
-    p.add(egui::Shape::closed_line(vec![pos2(c.x, c.y - h), pos2(c.x + h, c.y + h), pos2(c.x - h, c.y + h)], stroke));
-    p.line_segment([pos2(c.x, c.y - h * 0.3), pos2(c.x, c.y + h * 0.35)], stroke);
-    p.circle_filled(pos2(c.x, c.y + h * 0.65), 0.9, colour);
-}
-
-/// The wordmark on a slightly turned paper tape, as on the installer: the brand's one playful touch.
-fn tape_logo(ui: &mut egui::Ui, at: egui::Pos2, height: f32) {
-    let Some(texture) = crate::panels::dialogs::wordmark_texture(ui.ctx()) else { return };
-    let size = texture.size_vec2() * (height / texture.size_vec2().y);
-    let pad = vec2(height * 0.55, height * 0.3);
-    let rect = Rect::from_min_size(at, size + pad * 2.0);
-    let angle: f32 = -2.0_f32.to_radians();
-    let c = rect.center();
-    let turn = |p: egui::Pos2| {
-        let d = p - c;
-        c + vec2(d.x * angle.cos() - d.y * angle.sin(), d.x * angle.sin() + d.y * angle.cos())
-    };
-    let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom()].map(turn);
-    ui.painter().add(egui::Shape::convex_polygon(corners.to_vec(), Color32::from_rgb(0xf6, 0xf5, 0xf2), Stroke::NONE));
-    let image = egui::Image::new(&texture).rotate(angle, vec2(0.5, 0.5)).alt_text("Cutset");
-    image.paint_at(ui, Rect::from_center_size(c, size));
+    resp.clicked()
 }
 
 fn open_recent(app: &mut FilmcraftApp, ctx: &egui::Context, path: String) {
@@ -320,15 +275,27 @@ fn open_recent(app: &mut FilmcraftApp, ctx: &egui::Context, path: String) {
     }
 }
 
+/// Open the project, then Link Media for its missing files. With unsaved changes to answer first,
+/// the project opens as from the list, and asks for its missing media itself.
+fn locate_media(app: &mut FilmcraftApp, ctx: &egui::Context, path: String) {
+    let asks_first = app.session.is_dirty();
+    open_recent(app, ctx, path.clone());
+    if !asks_first && app.session.path.as_deref() == Some(path.as_str()) {
+        let _ = crate::menus::invoke(app, ctx, "media.linkMedia", json!({}));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::filtered;
 
     #[test]
     fn the_filter_keeps_matching_projects_in_recent_order() {
-        let recent = ["/a/Interview Pilot.fcproj", "/b/promo cut.fcproj", "/c/interview-64s.fcproj"].map(String::from);
-        assert_eq!(filtered(&recent, ""), vec![0, 1, 2]);
+        let recent = ["/a/Interview Pilot.fcproj", "/b/promo cut.fcproj", "/c/interview-64s.fcproj", "/d/インタビュー.fcproj"].map(String::from);
+        assert_eq!(filtered(&recent, ""), vec![0, 1, 2, 3]);
         assert_eq!(filtered(&recent, "INTERVIEW"), vec![0, 2]);
+        assert_eq!(filtered(&recent, "いんたびゅー"), vec![3], "hiragana finds katakana");
+        assert_eq!(filtered(&recent, "ビュー"), vec![3]);
         assert!(filtered(&recent, "zzz").is_empty());
     }
 }

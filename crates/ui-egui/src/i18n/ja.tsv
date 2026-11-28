@@ -3793,3 +3793,14 @@
 	Saved	保存済み
 	{n} media missing	素材 {n}件 見つからない
 	{n} to confirm	確認待ち {n}件
+	Recent Projects	最近の案件
+	{n} media files missing	素材が{n}件見つかりません
+	{h} h {m} min	{h}時間{m}分
+	{m} min {s} s	{m}分{s}秒
+	{s} s	{s}秒
+	{m}/{d}	{m}月{d}日
+	{y}/{m}/{d}	{y}年{m}月{d}日
+	Sequence Shape	画面の形
+	Match Media	素材に合わせる
+	Save to	保存先
+	Documents	書類

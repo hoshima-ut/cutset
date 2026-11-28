@@ -621,9 +621,7 @@ fn app_creator(
                 .map(|p| p.to_string_lossy().to_string())
         }));
         app.hooks.pick_save = Some(Box::new(|name: &str| {
-            rfd::FileDialog::new()
-                .add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"]))
-                .set_file_name(name)
+            save_project_dialog(rfd::FileDialog::new().add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"])), name)
                 .save_file()
                 .map(|p| p.to_string_lossy().to_string())
         }));
@@ -800,6 +798,24 @@ fn register_hardware_decoders() -> filmcraft_platform::Availability {
     hardware
 }
 
+/// The Save dialog of a project: a full path (a saved project) opens in its folder; a bare name (a
+/// new project) in the project folder Home shows, `Documents/Cutset`, made on first use.
+fn save_project_dialog(dialog: rfd::FileDialog, name: &str) -> rfd::FileDialog {
+    let path = std::path::Path::new(name);
+    let file = path.file_name().map_or(name.into(), std::ffi::OsStr::to_string_lossy);
+    let dir = match path.parent().filter(|d| d.is_dir()) {
+        Some(dir) => Some(dir.to_path_buf()),
+        None => filmcraft_engine::media_browser::std_home_dir()
+            .map(|home| filmcraft_ui_egui::home_facts::default_project_dir(&home))
+            .filter(|dir| std::fs::create_dir_all(dir).map_err(|e| log::warn!("project folder {}: {e}", dir.display())).is_ok()),
+    };
+    let dialog = dialog.set_file_name(file);
+    match dir {
+        Some(dir) => dialog.set_directory(dir),
+        None => dialog,
+    }
+}
+
 /// Local UTC offset at a unix time (auto-save file names and recovery times use local time).
 fn local_offset(unix: i64) -> i32 {
     chrono::Local.timestamp_opt(unix, 0).single().map(|d| d.offset().local_minus_utc()).unwrap_or(0)
@@ -862,7 +878,7 @@ fn run_dialog_off_thread(dialog: filmcraft_ui_egui::native_dialogs::FileDialog) 
                     .into_iter()
                     .collect(),
                 FileDialog::SaveProject { name } => {
-                    rfd::FileDialog::new().add_filter(&project, &project_exts).set_file_name(name).save_file().map(path).into_iter().collect()
+                    save_project_dialog(rfd::FileDialog::new().add_filter(&project, &project_exts), &name).save_file().map(path).into_iter().collect()
                 }
                 FileDialog::SaveAs { filter, exts, name, .. } => {
                     rfd::FileDialog::new().add_filter(&filter, &exts).set_file_name(name).save_file().map(path).into_iter().collect()

@@ -63,6 +63,11 @@ impl FilmcraftApp {
         if crate::framework::keyboard_taken(ctx) || self.dialog == Some(Dialog::Shortcuts) || self.ui.clip_dialog.is_some() {
             return;
         }
+        // Home is a key scope of its own: a key without Cmd is Home's (its list, its filter), never
+        // an editor shortcut such as Space or a one-letter tool
+        if self.ui.mode == crate::state::Mode::Import && !ctx.input(|i| i.modifiers.command) {
+            return;
+        }
         // A focused text field takes every unmodified key, including the ones our shortest
         // shortcuts use, so an input method can compose there (Vietnamese Telex, Korean, …; #243).
         // `egui_wants_keyboard_input` above is not enough: it is read before this pass lays the UI

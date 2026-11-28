@@ -287,7 +287,11 @@ pub fn install_hooks(app: &mut FilmcraftApp) {
         None
     }));
     // Saving writes the file in memory and offers it as a download (`fs::WebServices`).
-    app.hooks.pick_save = Some(Box::new(|name: &str| Some(format!("/projects/{name}"))));
+    // (a saved project's dialog gets its full path: only the file name is kept)
+    app.hooks.pick_save = Some(Box::new(|name: &str| {
+        let file = std::path::Path::new(name).file_name().map_or(name.into(), std::ffi::OsStr::to_string_lossy);
+        Some(format!("/projects/{file}"))
+    }));
     app.hooks.pick_save_as = Some(Box::new(|_filter: &str, _exts: &[&str], name: &str| {
         let file = std::path::Path::new(name).file_name().map_or(name.into(), std::ffi::OsStr::to_string_lossy);
         Some(format!("/exports/{file}"))

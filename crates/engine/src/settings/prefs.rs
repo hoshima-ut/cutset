@@ -35,6 +35,10 @@ pub struct GeneralPrefs {
     /// Most recently run commands, by id (newest first; the command search lists them; not shown
     /// in the dialog).
     pub recent_commands: Vec<String>,
+    /// The shape of the first sequence Cutset makes from media dropped on an empty timeline
+    /// (Home, first run): `matchMedia` (default), `landscape` (16:9), `portrait` (9:16) or
+    /// `square` (1:1). Not shown in the dialog.
+    pub new_sequence_shape: String,
 }
 
 impl Default for GeneralPrefs {
@@ -58,6 +62,7 @@ impl Default for GeneralPrefs {
             show_mask_tracker_preview: true,
             recent_projects: Vec::new(),
             recent_commands: Vec::new(),
+            new_sequence_shape: "matchMedia".into(),
         }
     }
 }

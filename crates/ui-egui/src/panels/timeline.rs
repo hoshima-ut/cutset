@@ -854,7 +854,9 @@ fn empty_state(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     {
         // a multi-selection makes the sequence from its first item and follows it, back to back, in one undo step
         let items: Vec<u64> = crate::panels::dragged_selection(app, item).iter().map(|i| i.0).collect();
-        if let Err(e) = app.session.execute("file.newSequence", json!({"fromItems": items})) {
+        // in the shape chosen on Home's first run
+        let params = crate::sequence_shape::with_shape(app, items.first().copied().unwrap_or(item.0), json!({"fromItems": items}));
+        if let Err(e) = app.session.execute("file.newSequence", params) {
             app.ui.status = e.to_string();
         }
     }
@@ -865,7 +867,8 @@ fn empty_state(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         && let Some((first, rest)) = items.split_first()
     {
         app.pending_timeline_drop = None;
-        if let Err(e) = app.session.execute("file.newSequence", json!({"fromItem": first.0})) {
+        let params = crate::sequence_shape::with_shape(app, first.0, json!({"fromItem": first.0}));
+        if let Err(e) = app.session.execute("file.newSequence", params) {
             app.ui.status = e.to_string();
         } else {
             let mut t = app.session.project.item(*first).map(|i| i.duration()).unwrap_or(Tick::ZERO);

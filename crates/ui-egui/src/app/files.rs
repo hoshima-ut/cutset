@@ -54,6 +54,12 @@ impl FilmcraftApp {
             "file.saveAs" | "file.save" | "file.saveCopy" => {
                 let suggested =
                     if id == "file.saveCopy" { format!("{} copy.fcproj", self.session.project.name) } else { format!("{}.fcproj", self.session.project.name) };
+                // a saved project's dialog opens in its folder (a full path); a new one's in the
+                // project folder Home shows (the host's choice for a bare name)
+                let suggested = match self.session.path.as_deref().and_then(|p| std::path::Path::new(p).parent()) {
+                    Some(dir) => dir.join(&suggested).to_string_lossy().into_owned(),
+                    None => suggested,
+                };
                 let cmd = if id == "file.saveCopy" { "file.saveCopy" } else { "file.saveAs" };
                 self.pick(FileDialog::SaveProject { name: suggested }, move |app, paths| {
                     let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };

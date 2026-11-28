@@ -40,6 +40,8 @@ serde_json = { workspace = true }
 log = { workspace = true }
 rayon = { workspace = true }
 web-time = "1"
+# Home's "last opened" day in local time (AGENTS.md: calendar math through chrono).
+chrono = { workspace = true }
 # Unicode Bidirectional Algorithm for Arabic and Hebrew captions in reading order (MIT OR Apache-2.0).
 unicode-bidi = "0.3.18"
 # Clipboard image conversion and PNG captures.
