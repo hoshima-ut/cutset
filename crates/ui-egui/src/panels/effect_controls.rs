@@ -1147,6 +1147,11 @@ pub fn lumetri_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 /// Properties panel (Premiere 26): a compact inspector for the selected clip.
 pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
+    // several clips selected: the properties they share, edited together (#34)
+    if let Some(m) = crate::panels::properties_multi::Multi::of(app) {
+        crate::panels::properties_multi::panel(app, ui, rect, &m);
+        return;
+    }
     let clips = selected_clips(app);
     let Some((clip, it, kind)) = clips.first().cloned() else {
         crate::dock::placeholder(ui, rect, &t, tl!("Select a clip to see its properties"));

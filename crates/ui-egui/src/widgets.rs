@@ -83,7 +83,26 @@ pub fn hot_number(ui: &mut Ui, label: &str, id: egui::Id, value: f64, options: H
     if let Some(buf) = editing.as_mut() {
         return hot_number_editor(ui, label, id, value, options.range, options.suffix, buf);
     }
-    hot_number_display(ui, id, value, options)
+    hot_number_display(ui, id, value, None, options)
+}
+
+/// A [`hot_number`] for a property several selected clips share (#34). When their values differ
+/// (`mixed`) it reads "Mixed" instead of a number, a click opens an empty field, a drag starts
+/// from `value` (the first clip's), and its accessible node carries the state as its value
+/// beside the property's name, `label`.
+pub fn hot_number_mixed(ui: &mut Ui, label: &str, id: egui::Id, value: f64, mixed: bool, options: HotNumberOptions<'_>) -> (Response, Option<f64>) {
+    let editing: Option<String> = ui.data(|d| d.get_temp(id.with("editing")));
+    if !mixed || editing.is_some() {
+        return hot_number(ui, label, id, value, options);
+    }
+    let shown = tl!("Mixed");
+    let (resp, out) = hot_number_display(ui, id, value, Some(shown), options);
+    resp.widget_info(|| {
+        let mut info = egui::WidgetInfo::labeled(egui::Role::SpinButton, resp.enabled(), label);
+        info.current_text_value = Some(shown.to_string());
+        info
+    });
+    (resp, out)
 }
 
 /// The single-line text editor shown after a click on a hot number.
@@ -233,9 +252,11 @@ pub fn select_all_on_focus(ui: &Ui, r: &Response, text: &str) {
 }
 
 /// The painted, draggable value shown while the field is not in text-edit mode.
-fn hot_number_display(ui: &mut Ui, id: egui::Id, value: f64, options: HotNumberOptions<'_>) -> (Response, Option<f64>) {
+/// The hot number's resting look; `shown` replaces the number (a mixed value), and a click then
+/// opens an empty field instead of one holding the number.
+fn hot_number_display(ui: &mut Ui, id: egui::Id, value: f64, shown: Option<&str>, options: HotNumberOptions<'_>) -> (Response, Option<f64>) {
     let HotNumberOptions { speed, range, decimals, suffix, tokens: t } = options;
-    let text = format!("{value:.decimals$}{suffix}");
+    let text = shown.map_or_else(|| format!("{value:.decimals$}{suffix}"), str::to_string);
     let galley = ui.painter().layout_no_wrap(text, Tokens::ui(12.0), t.hot_text);
     let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(4.0, 4.0), Sense::click_and_drag());
     let col = if resp.hovered() || resp.dragged() { t.accent_hover } else { t.hot_text };
@@ -256,7 +277,7 @@ fn hot_number_display(ui: &mut Ui, id: egui::Id, value: f64, options: HotNumberO
     }
     if resp.clicked() {
         ui.data_mut(|d| {
-            d.insert_temp(id.with("editing"), format!("{value:.decimals$}"));
+            d.insert_temp(id.with("editing"), if shown.is_some() { String::new() } else { format!("{value:.decimals$}") });
             d.insert_temp(id.with("select-all"), true);
         });
         ui.ctx().request_repaint();

@@ -395,6 +395,38 @@ pub(crate) fn tick_or_time_p(p: &Value, key: &str, rate: FrameRate, drop_frame: 
     }
 }
 
+/// The clips `effects.setParam` changes, and those it leaves alone: one `clip`, or each clip of
+/// `clips` that is not on a locked track (#34). A `clips` list that leaves nothing to change is
+/// refused, so a caller never mistakes a skipped edit for a done one.
+fn set_param_targets(s: &Session, p: &Value) -> Result<(Vec<ClipId>, Vec<ClipId>)> {
+    let cmd = "effects.setParam";
+    let listed = target_clips_p(s, p, cmd)?.ok_or_else(|| bad(cmd, "need `clip` or `clips`"))?;
+    if p.get("clips").is_none() {
+        return Ok((listed, Vec::new()));
+    }
+    let q = s.active_sequence().ok_or(EngineError::NoSequence)?;
+    let locked = |c: &ClipId| q.find_item(*c).and_then(|(t, _)| q.track(t)).is_some_and(|t| t.locked);
+    let (skipped, targets): (Vec<ClipId>, Vec<ClipId>) = listed.into_iter().partition(locked);
+    if targets.is_empty() {
+        return Err(bad(cmd, "every listed clip is on a locked track"));
+    }
+    Ok((targets, skipped))
+}
+
+/// `effects.setParam`'s `value` for one `axis` of a point parameter: that number on the axis and
+/// the clip's `current` value on the other, so clips with different Y all take a typed X (#34).
+fn with_axis(axis: Option<&str>, current: &ParamValue, value: Value) -> Result<Value> {
+    let Some(axis) = axis else { return Ok(value) };
+    let (ParamValue::Vec2(cur), Some(n)) = (current, value.as_f64()) else {
+        return Err(bad("effects.setParam", "`axis` needs a point parameter and a number `value`"));
+    };
+    match axis {
+        "x" => Ok(json!([n, cur.y])),
+        "y" => Ok(json!([cur.x, n])),
+        _ => Err(bad("effects.setParam", "`axis` must be \"x\" or \"y\"")),
+    }
+}
+
 pub(crate) fn clip_p(p: &Value, k: &str) -> Option<ClipId> {
     u64_p(p, k).map(ClipId)
 }
@@ -3827,14 +3859,15 @@ fn build() -> Vec<CommandSpec> {
             "Set Effect Parameter",
             [],
             None,
-            r##"{"clip":id,"effect":"motion"|index,"param":str,"mask":n?,"value":num|[x,y]|"#rrggbb"|bool|path|"option name" (a choice takes its index or its name),"time":ticks? (where the keyframe goes when the parameter is animated, kept there even outside the clip; default: the playhead, pinned to the clip; a parameter that is not animated gets a new static value whatever the time),"keyframe":bool? (true: write a keyframe at `time` and animate the parameter),"merge":bool|key?,"begin":bool?}"##,
+            r##"{"clip":id|"clips":[id] (every listed clip takes the value in one undo step; clips on locked tracks are skipped and listed in `skipped`),"effect":"motion"|index,"param":str,"mask":n?,"value":num|[x,y]|"#rrggbb"|bool|path|"option name" (a choice takes its index or its name),"time":ticks? (where the keyframe goes when the parameter is animated, kept there even outside the clip; default: the playhead, pinned to the clip; a parameter that is not animated gets a new static value whatever the time),"keyframe":bool? (true: write a keyframe at `time` and animate the parameter),"axis":"x"|"y"? (a point parameter: `value` is a number for that axis, and each clip keeps its other one),"merge":bool|key?,"begin":bool?}"##,
             has_seq,
             |s, p| {
-                let c = clip_p(p, "clip").ok_or_else(|| bad("effects.setParam", "need `clip`"))?;
+                let (targets, skipped) = set_param_targets(s, p)?;
                 let pid = str_p(p, "param").ok_or_else(|| bad("effects.setParam", "need `param`"))?.to_string();
                 let val = p.get("value").cloned().ok_or_else(|| bad("effects.setParam", "need `value`"))?;
                 let eff = p.get("effect").cloned().unwrap_or(json!("motion"));
                 let keyframe = bool_p(p, "keyframe").unwrap_or(false);
+                let axis = str_p(p, "axis").map(str::to_string);
                 // an explicit `time` outside the clip keeps its keyframe there, before the start as after
                 // the end, so a ramp across a cut keeps its slope (#1055); the playhead is pinned to the clip
                 let at = time_p(s, p, "");
@@ -3842,87 +3875,99 @@ fn build() -> Vec<CommandSpec> {
                 let pq = p.clone();
                 // `merge`: a drag of one parameter is one undo step (#201), and a key makes one of a
                 // drag that changes several (the Program monitor's handles); `begin` starts a new one
+                let ids = targets.iter().map(|c| c.0.to_string()).collect::<Vec<_>>().join(",");
                 let merge = match p.get("merge") {
-                    Some(Value::String(key)) => Some(format!("setParam:{}:{key}", c.0)),
-                    _ => bool_p(p, "merge").unwrap_or(false).then(|| format!("setParam:{}:{eff}:{pid}:{}", c.0, p.get("mask").unwrap_or(&Value::Null))),
+                    Some(Value::String(key)) => Some(format!("setParam:{ids}:{key}")),
+                    _ => bool_p(p, "merge").unwrap_or(false).then(|| format!("setParam:{ids}:{eff}:{pid}:{}", p.get("mask").unwrap_or(&Value::Null))),
                 };
                 if bool_p(p, "begin").unwrap_or(false) {
                     s.history.merge_key = None;
                 }
                 let (keyframes, value) = s.edit_sequence_as("Change Effect Parameter", merge.as_deref(), |q, _, _| {
-                    let (_, it) = q.find_item_mut(c).ok_or(filmcraft_edit::EditError::NoItem(c))?;
-                    let mt = it.effect_time_at(at.unwrap_or_else(|| ph.clamp(it.start, (it.end() - Tick(1)).max(it.start))));
-                    let e = match &eff {
-                        Value::Number(n) => it.effects.get_mut(n.as_u64().unwrap_or(0) as usize),
-                        Value::String(sid) => it.effects.iter_mut().find(|e| &e.effect == sid),
-                        _ => None,
-                    }
-                    .ok_or_else(|| bad("effects.setParam", "no such effect on clip"))?;
-                    // the parameter's definition (a mask's own parameters have none)
-                    let def = if pq.get("mask").is_none_or(Value::is_null) { e.def().and_then(|d| d.param(&pid)) } else { None };
-                    // a choice takes its option name as well as its index, as transition parameters do
-                    let val = match (def.map(|d| &d.kind), &val) {
-                        (Some(filmcraft_project::ParamKind::Choice(opts)), Value::String(name)) => {
-                            let i = opts
-                                .iter()
-                                .position(|o| o.eq_ignore_ascii_case(name))
-                                .ok_or_else(|| bad("effects.setParam", format!("`{pid}` must be one of {opts:?}")))?;
-                            json!(i)
+                    // every target in the one step; the first clip's outcome is reported
+                    let mut first = None;
+                    for &c in &targets {
+                        let (_, it) = q.find_item_mut(c).ok_or(filmcraft_edit::EditError::NoItem(c))?;
+                        let mt = it.effect_time_at(at.unwrap_or_else(|| ph.clamp(it.start, (it.end() - Tick(1)).max(it.start))));
+                        let e = match &eff {
+                            Value::Number(n) => it.effects.get_mut(n.as_u64().unwrap_or(0) as usize),
+                            Value::String(sid) => it.effects.iter_mut().find(|e| &e.effect == sid),
+                            _ => None,
                         }
-                        _ => val.clone(),
-                    };
-                    if keyframe && def.is_some_and(|d| !d.animatable) {
-                        return Err(bad("effects.setParam", format!("`{pid}` cannot be animated")));
-                    }
-                    if eff == json!("opacity") || eff == json!("motion") {
-                        e.enabled = true;
-                    }
-                    // instances saved before a parameter existed get it from the definition
-                    if !e.params.contains_key(&pid)
-                        && let Some(d) = e.def().and_then(|d| d.param(&pid))
-                    {
-                        e.params.insert(pid.clone(), filmcraft_project::Param::new(d.default.clone()));
-                    }
-                    let (keyframes, v) = {
-                        let prm = crate::masks::target_param(e, &pq, &pid).ok_or_else(|| bad("effects.setParam", format!("no param `{pid}`")))?;
-                        let v = json_to_param(&prm.value, &val).ok_or_else(|| bad("effects.setParam", "value has the wrong type"))?;
-                        // the parameter's hard range, which `effects.list` publishes: a value outside it
-                        // (a factor where a percentage is meant, #2679) is refused, not saved
-                        if let (Some(filmcraft_project::ParamKind::Float { min, max, .. }), ParamValue::Float(x)) = (def.map(|d| &d.kind), &v)
-                            && !(*min..=*max).contains(x)
-                        {
-                            return Err(bad("effects.setParam", format!("`{pid}` must be between {min} and {max}, got {x}")));
-                        }
-                        let keyframes = if keyframe {
-                            // the stopwatch and the value in one step
-                            prm.put_keyframe(mt, v.clone());
-                            prm.keyframes.len()
-                        } else {
-                            prm.set_at(mt, v.clone());
-                            prm.keyframes.len()
+                        .ok_or_else(|| bad("effects.setParam", "no such effect on clip"))?;
+                        // the parameter's definition (a mask's own parameters have none)
+                        let def = if pq.get("mask").is_none_or(Value::is_null) { e.def().and_then(|d| d.param(&pid)) } else { None };
+                        // a choice takes its option name as well as its index, as transition parameters do
+                        let val = match (def.map(|d| &d.kind), &val) {
+                            (Some(filmcraft_project::ParamKind::Choice(opts)), Value::String(name)) => {
+                                let i = opts
+                                    .iter()
+                                    .position(|o| o.eq_ignore_ascii_case(name))
+                                    .ok_or_else(|| bad("effects.setParam", format!("`{pid}` must be one of {opts:?}")))?;
+                                json!(i)
+                            }
+                            _ => val.clone(),
                         };
-                        (keyframes, v)
-                    };
-                    let accepted_value = param_value_to_json(&v);
-
-                    if e.effect == "ultra_key"
-                        && pid == "setting"
-                        && let ParamValue::Choice(setting) = v
-                        && let Some(rows) = filmcraft_project::effect::ultra_key_setting(setting)
-                    {
-                        for (id, value) in rows {
-                            if let Some(p) = e.param_mut(id) {
-                                p.value = ParamValue::Float(*value);
-                                p.keyframes.clear();
+                        if keyframe && def.is_some_and(|d| !d.animatable) {
+                            return Err(bad("effects.setParam", format!("`{pid}` cannot be animated")));
+                        }
+                        if eff == json!("opacity") || eff == json!("motion") {
+                            e.enabled = true;
+                        }
+                        // instances saved before a parameter existed get it from the definition
+                        if !e.params.contains_key(&pid)
+                            && let Some(d) = e.def().and_then(|d| d.param(&pid))
+                        {
+                            e.params.insert(pid.clone(), filmcraft_project::Param::new(d.default.clone()));
+                        }
+                        let (keyframes, v) = {
+                            let prm = crate::masks::target_param(e, &pq, &pid).ok_or_else(|| bad("effects.setParam", format!("no param `{pid}`")))?;
+                            let val = with_axis(axis.as_deref(), &prm.value_at(mt), val)?;
+                            let v = json_to_param(&prm.value, &val).ok_or_else(|| bad("effects.setParam", "value has the wrong type"))?;
+                            // the parameter's hard range, which `effects.list` publishes: a value outside it
+                            // (a factor where a percentage is meant, #2679) is refused, not saved
+                            if let (Some(filmcraft_project::ParamKind::Float { min, max, .. }), ParamValue::Float(x)) = (def.map(|d| &d.kind), &v)
+                                && !(*min..=*max).contains(x)
+                            {
+                                return Err(bad("effects.setParam", format!("`{pid}` must be between {min} and {max}, got {x}")));
+                            }
+                            let keyframes = if keyframe {
+                                // the stopwatch and the value in one step
+                                prm.put_keyframe(mt, v.clone());
+                                prm.keyframes.len()
                             } else {
-                                e.params.insert((*id).to_string(), filmcraft_project::Param::new(ParamValue::Float(*value)));
+                                prm.set_at(mt, v.clone());
+                                prm.keyframes.len()
+                            };
+                            (keyframes, v)
+                        };
+                        let accepted_value = param_value_to_json(&v);
+
+                        if e.effect == "ultra_key"
+                            && pid == "setting"
+                            && let ParamValue::Choice(setting) = v
+                            && let Some(rows) = filmcraft_project::effect::ultra_key_setting(setting)
+                        {
+                            for (id, value) in rows {
+                                if let Some(p) = e.param_mut(id) {
+                                    p.value = ParamValue::Float(*value);
+                                    p.keyframes.clear();
+                                } else {
+                                    e.params.insert((*id).to_string(), filmcraft_project::Param::new(ParamValue::Float(*value)));
+                                }
                             }
                         }
+                        first.get_or_insert((keyframes, accepted_value));
                     }
-                    Ok((keyframes, accepted_value))
+                    first.ok_or_else(|| bad("effects.setParam", "no clip to change"))
                 })?;
                 // 0 keyframes: the value is static (`time` was not used)
-                Ok(json!({"keyframes": keyframes, "param": pid, "value": value}))
+                let mut out = json!({"keyframes": keyframes, "param": pid, "value": value});
+                if p.get("clips").is_some() {
+                    out["clips"] = json!(targets.iter().map(|c| c.0).collect::<Vec<_>>());
+                    out["skipped"] = json!(skipped.iter().map(|c| c.0).collect::<Vec<_>>());
+                }
+                Ok(out)
             }
         ),
         cmd!("effects.toggleAnimation", "Toggle Animation", [], None, r#"{"clip":id,"effect":str|index,"param":str,"mask":n?}"#, has_seq, |s, p| {

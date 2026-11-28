@@ -1472,6 +1472,8 @@ mod media_watch_tests;
 #[cfg(test)]
 mod mixer_tests;
 #[cfg(test)]
+mod multi_clip_param_tests;
+#[cfg(test)]
 mod multicam_tests;
 #[cfg(test)]
 mod named_targets_tests;
