@@ -1,0 +1,7 @@
+asset:        home-recent.png
+title:        Cutset home screen — returning editor (implemented)
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

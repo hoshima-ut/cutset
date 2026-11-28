@@ -611,7 +611,7 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
             return Ok(json!({"zoom": zoom}));
         }
         "mode.import" => {
-            app.ui.mode = Mode::Import;
+            app.set_mode(Mode::Import);
             return Ok(Value::Null);
         }
         "mode.edit" => {
@@ -793,7 +793,9 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut
         app.stop();
     }
     let save_path = params.get("path").and_then(Value::as_str).map(str::to_string);
+    home_before(app, id);
     let r = app.session.execute(id, params).map_err(|e| e.to_string());
+    home_after(app, id, r.is_ok());
     if let Err(e) = &r {
         app.ui.status = e.clone();
     }
@@ -1209,6 +1211,26 @@ pub fn menu_items_for(session: &filmcraft_engine::Session) -> Vec<MenuItem> {
         });
     }
     out
+}
+
+/// Before a command: leaving a project keeps its picture for Home.
+fn home_before(app: &mut FilmcraftApp, id: &str) {
+    if matches!(id, "file.closeProject" | "file.closeAllProjects") {
+        crate::home_thumbs::capture(app);
+    }
+}
+
+/// After a command: closing the project returns to Home, where the next one is a key away; opening
+/// or starting a project from Home goes to the editor.
+fn home_after(app: &mut FilmcraftApp, id: &str, ok: bool) {
+    if !ok {
+        return;
+    }
+    if matches!(id, "file.closeProject" | "file.closeAllProjects") {
+        app.ui.mode = Mode::Import;
+    } else if app.ui.mode == Mode::Import && matches!(id, "file.open" | "file.openDemoProject" | "file.newProject") {
+        app.ui.mode = Mode::Edit;
+    }
 }
 
 /// Shortcut text for menus in this OS's notation (`⇧⌘K` on macOS, `Ctrl+Shift+K` elsewhere).
@@ -1749,5 +1771,23 @@ mod tests {
         harness.run_steps(4);
         assert!(harness.query_by_label_contains("Save All").is_none(), "File menu should close");
         assert!(harness.query_by_label_contains("Undo").is_some(), "Edit menu should open on hover");
+    }
+}
+
+#[cfg(test)]
+mod home_tests {
+    use crate::state::Mode;
+
+    /// Closing the project returns to Home, so the next project is one key away.
+    #[test]
+    fn closing_the_project_returns_to_home() {
+        let mut app = crate::FilmcraftApp::new(filmcraft_engine::Session::default());
+        let ctx = egui::Context::default();
+        app.ui.mode = Mode::Edit;
+        super::invoke(&mut app, &ctx, "file.closeProject", serde_json::json!({})).unwrap();
+        assert_eq!(app.ui.mode, Mode::Import);
+        // and a project opened from Home goes to the editor
+        super::invoke(&mut app, &ctx, "file.openDemoProject", serde_json::json!({})).unwrap();
+        assert_eq!(app.ui.mode, Mode::Edit);
     }
 }

@@ -1,0 +1,7 @@
+asset:        home-first-run.png
+title:        Cutset home screen — first launch (implemented)
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) on a fresh data directory; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

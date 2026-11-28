@@ -14,6 +14,10 @@ impl FilmcraftApp {
             self.stop();
             self.stop_source();
         }
+        // leaving the editor for Home keeps a picture of where the project was, for Home to show
+        if mode == state::Mode::Import && self.ui.mode == state::Mode::Edit {
+            crate::home_thumbs::capture(self);
+        }
         self.ui.mode = mode;
     }
 

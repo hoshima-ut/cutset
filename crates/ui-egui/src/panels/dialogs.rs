@@ -462,7 +462,7 @@ fn about(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 }
 
 /// The same lettering used by the installer. Keep the texture in its owning UI context.
-fn wordmark_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
+pub(crate) fn wordmark_texture(ctx: &egui::Context) -> Option<egui::TextureHandle> {
     let key = egui::Id::unique("cutset-wordmark");
     if let Some(texture) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(key)) {
         return Some(texture);

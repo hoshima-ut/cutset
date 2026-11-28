@@ -526,6 +526,10 @@ fn app_creator(
         // voice-over recording reads the microphone through cpal
         session.voiceover.input = Some(Box::new(audio_in::CpalIn::new(&session.prefs.audio_hardware.device_class)));
         let (project, media) = args::project_and_media(&files);
+        // Settings ▸ General ▸ At Startup ▸ Show Home: with nothing to open, the app starts on Home
+        // (the inherited "Show Home" opened the demo project; Cutset's Home is a screen of its own, and the demo
+        // opens only with `--demo`)
+        let show_home = project.is_none() && media.is_empty() && !startup_flag && session.prefs.general.at_startup == "showHome";
         if let Some(p) = project {
             if let Err(e) = session.execute("file.open", json!({"path": p})) {
                 log::error!("{e}");
@@ -544,7 +548,7 @@ fn app_creator(
                 }
             }
         } else if !startup_flag && session.prefs.general.at_startup == "emptyProject" {
-        } else if demo {
+        } else if demo && !show_home {
             let _ = session.execute("file.openDemoProject", json!({}));
         }
         if !media.is_empty() {
@@ -564,6 +568,9 @@ fn app_creator(
             log::warn!("first-launch workspace not written: {e}");
         }
         let mut app = FilmcraftApp::new(session);
+        if show_home {
+            app.ui.mode = filmcraft_ui_egui::state::Mode::Import;
+        }
         // Development builds have no Cutset binary release channel.
         app.disable_updates();
         if let Some(health) = session_notice {
