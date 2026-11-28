@@ -33,7 +33,9 @@ CLIとエージェントは同じ書き出し・読込の命令を呼び、結�
 
 **境界**。XMLの読み書きの本体は共有ライブラリ storytold/craft-libs の `craft_timeline`（`fcp7`・`interchange`）にあり、Cutsetの `crates/interchange` は `timeline_model.rs` の `import_shared`・`export_shared` でつなぐ。`crates/interchange/src/fcp7.rs` は試験専用の旧実装で、照合先にしない。`.prproj` の容器・版判定・型付きの読取（[D][E]）も、規約9に従いcraft-libsに置く。Cutset側は[F]だけを持つ。配置の詳細は[prproj案件の読込](../../media-delivery/prproj案件の読込/design.md)。
 
-**経路の選び方**。Cutset→Premiereは既存のFCP7 XMLを主経路にする。PremiereはXMLを読み込んで通常の案件として編集でき、保存すれば `.prproj` になる。Premiere→Cutsetは、まず既存のXML経路で測る。`.prproj` 読込（IO-57）はH1の結果を条件に着手する。`.prproj` 書き出し（IO-58）はH6の条件を満たした場合だけ着手する。
+**業界の共通形式**。編集の受け渡しには、OpenTimelineIO（映像業界の団体ASWFが管理するオープンな標準）、AAF（AMWA・SMPTEの公開仕様、音声の仕上げ向け）、FCP7 XML（事実上の標準）、EDLがある。Premiere 26.0以降とCutsetはOTIOを読み書きできる。どれも共通部分（カット・トラック・素材の参照・基本の調整）を運び、各ソフト独自の効果やビンの整理は落ちる。`.prproj` の読込は、共通形式で落ちる部分を補い、相手が案件ファイルしか持っていないときにPremiereを通さず開くための補助と位置づける。Adobeは `.prproj` の仕様を公開していない。
+
+**経路の選び方**。Cutset→Premiereは既存のFCP7 XMLとOTIOを主経路にし、H1でどちらが多く運べるかを比べる。PremiereはXMLを読み込んで通常の案件として編集でき、保存すれば `.prproj` になる。Premiere→Cutsetは、まず既存のXML経路で測る。`.prproj` 読込（IO-57）はH1の結果を条件に着手する。`.prproj` 書き出し（IO-58）はH6の条件を満たした場合だけ着手する。
 
 ### 相手側由来の要素
 
