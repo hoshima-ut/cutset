@@ -1,0 +1,63 @@
+{
+  "schema": "craft-design-theme",
+  "schema_version": 1,
+  "id": "cutset",
+  "name": "Cutset",
+  "version": 1,
+  "variants": "both",
+  "contrast_intent": "standard",
+  "seeds": {
+    "accent": "#7c4dcc",
+    "neutral": "#6b6382",
+    "status": {
+      "bad": "#ff8080",
+      "good": "#85dc6a",
+      "info": "#b08cf5",
+      "warn": "#e8b046"
+    }
+  },
+  "shape": null,
+  "light": {
+    "accent.soft": "#e4dbf3",
+    "accent.solid": "#673b99",
+    "accent.text": "#673b99",
+    "caption.close_hover": "#c42b1c",
+    "caption.close_text": "#ffffff",
+    "line.border": "#d6d2de",
+    "line.control_edge": "#a9a4b6",
+    "line.divider": "#d6d2de",
+    "line.knob_edge": "#282830",
+    "state.hover": "#e6e2ee",
+    "state.pressed": "#d2cce0",
+    "state.selected": "#d9cdf0",
+    "surface.background": "#e2dfe8",
+    "surface.canvas": "#d6d2de",
+    "surface.panel": "#f2f0f6",
+    "surface.sunken": "#ffffff",
+    "text.faint": "#6e6a7a",
+    "text.muted": "#403c4a",
+    "text.normal": "#16141c",
+    "text.on_accent": "#ffffff"
+  },
+  "dark": {
+    "accent.soft": "#3a2c55",
+    "accent.solid": "#7c4dcc",
+    "caption.close_hover": "#c42b1c",
+    "caption.close_text": "#ffffff",
+    "line.border": "#2a2833",
+    "line.control_edge": "#67627a",
+    "line.divider": "#26242e",
+    "line.knob_edge": "#0f0e14",
+    "state.hover": "#24222c",
+    "state.pressed": "#3a3548",
+    "state.selected": "#2e2840",
+    "surface.background": "#111016",
+    "surface.canvas": "#08080b",
+    "surface.panel": "#17161c",
+    "surface.sunken": "#0f0e14",
+    "text.faint": "#9893a6",
+    "text.muted": "#b4b0c0",
+    "text.normal": "#e4e2ea",
+    "text.on_accent": "#ffffff"
+  }
+}

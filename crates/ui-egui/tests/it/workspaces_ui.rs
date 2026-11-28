@@ -122,6 +122,7 @@ fn save_switch_reset_rename_delete_and_restart() {
             "Learning",
             "Lined Script",
             "Review",
+            "Simple",
             "Vertical",
             "Reset to Saved Layout",
             "Save Changes to this Workspace",

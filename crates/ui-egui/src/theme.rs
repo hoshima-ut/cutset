@@ -568,10 +568,12 @@ mod tests {
         assert_eq!(Tokens::for_kind(ThemeKind::Medium).plot_bg, dark.plot_bg, "Medium keeps the established dark plot treatment");
     }
 
+    /// The inherited FilmCraft palettes stay as they were; Cutset's own palette is layered on top in
+    /// `theme_cutset` and tested there.
     #[test]
     fn dark_and_medium_keep_existing_audio_and_effect_palettes() {
         for kind in [ThemeKind::Dark, ThemeKind::Medium] {
-            let t = Tokens::for_kind(kind);
+            let t = Tokens::inherited(kind);
             // Existing painted colors, recorded independently of the Light palette.
             assert_eq!(t.pill_active_bg, Color32::from_gray(0x3a));
             assert_eq!(t.clip_bar_bg, Color32::from_rgb(58, 58, 70));

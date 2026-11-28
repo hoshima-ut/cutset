@@ -67,6 +67,13 @@ impl FilmcraftApp {
         let status_h = if self.ui.show_status_bar { 20.0 } else { 0.0 };
         let body = egui::Rect::from_min_max(egui::pos2(full.min.x + 1.0, header.max.y + 1.0), egui::pos2(full.max.x - 1.0, full.max.y - status_h - 2.0));
         match self.ui.mode {
+            // Cutset's Simple workspace keeps the panels it closes on a rail at the right edge
+            state::Mode::Edit if crate::panel_rail::shown_in(&self.ui.workspace) => {
+                let rail = egui::Rect::from_min_max(egui::pos2(body.max.x - crate::panel_rail::WIDTH, body.min.y), body.max);
+                let dock = egui::Rect::from_min_max(body.min, egui::pos2(rail.min.x - 1.0, body.max.y));
+                self.dock_area(ui, dock);
+                crate::panel_rail::show(self, ui, rail);
+            }
             state::Mode::Edit => self.dock_area(ui, body),
             state::Mode::Import => panels::import_mode::show(self, ui, body),
             state::Mode::Export => panels::export_mode::show(self, ui, body),

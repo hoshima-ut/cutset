@@ -84,6 +84,28 @@ pub fn night(base: Tokens) -> Tokens {
         in_out_shade: rgb(0x393545),
         monitor_bg: Color32::from_gray(0x16),
         timecode: rgb(0xc3a6ff),
+        // Control surfaces, plots and wells share the violet graphite instead of neutral greys.
+        // Meter and level colours themselves are untouched.
+        pill_active_bg: rgb(0x2e2840),
+        clip_bar_bg: rgb(0x3a3150),
+        control_surface: rgb(0x1c1a23),
+        control_well: rgb(0x0f0e14),
+        control_border: rgb(0x4a4559),
+        control_handle_bg: rgb(0x24222c),
+        plot_bg: rgb(0x141219),
+        plot_grid: rgb(0x24212c),
+        plot_axis: rgb(0x3a3548),
+        meter_bg: rgb(0x0a090d),
+        meter_readout_bg: rgb(0x121117),
+        meter_clip_off: rgb(0x2a2833),
+        panner_bg: rgb(0x141219),
+        panner_border: rgb(0x5a5470),
+        eq_track: rgb(0x2a2833),
+        keyframe_plot_bg: rgb(0x141219),
+        keyframe_plot_grid: rgb(0x24212c),
+        keyframe_plot_axis: rgb(0x2e2b38),
+        slider_disabled_track: rgb(0x3a3548),
+        disabled_clip_bg: rgb(0x24222c),
         ..base
     }
 }
@@ -99,6 +121,26 @@ pub fn dusk(base: Tokens) -> Tokens {
         timecode: n.timecode,
         playhead: n.playhead,
         track_target: n.track_target,
+        pill_active_bg: n.pill_active_bg,
+        clip_bar_bg: n.clip_bar_bg,
+        control_surface: n.control_surface,
+        control_well: n.control_well,
+        control_border: n.control_border,
+        control_handle_bg: n.control_handle_bg,
+        plot_bg: n.plot_bg,
+        plot_grid: n.plot_grid,
+        plot_axis: n.plot_axis,
+        meter_bg: n.meter_bg,
+        meter_readout_bg: n.meter_readout_bg,
+        meter_clip_off: n.meter_clip_off,
+        panner_bg: n.panner_bg,
+        panner_border: n.panner_border,
+        eq_track: n.eq_track,
+        keyframe_plot_bg: n.keyframe_plot_bg,
+        keyframe_plot_grid: n.keyframe_plot_grid,
+        keyframe_plot_axis: n.keyframe_plot_axis,
+        slider_disabled_track: n.slider_disabled_track,
+        disabled_clip_bg: n.disabled_clip_bg,
         ..base
     }
 }
@@ -213,6 +255,27 @@ mod tests {
             let t = Tokens::for_kind(kind);
             let apart = (hue(t.playhead) - hue(t.focus)).abs();
             assert!(apart.min(1.0 - apart) > 0.2, "{kind:?}: playhead and focus share a hue");
+        }
+    }
+
+    /// Night's surfaces carry the violet cast; only the monitor surround (and black) stay neutral.
+    #[test]
+    fn night_surfaces_are_violet_not_grey() {
+        let t = Tokens::for_kind(ThemeKind::Dark);
+        let violet = |c: Color32| c.b() > c.r() && c.r() >= c.g();
+        for (name, c) in [
+            ("panel", t.panel_bg),
+            ("control surface", t.control_surface),
+            ("control well", t.control_well),
+            ("plot", t.plot_bg),
+            ("keyframe plot", t.keyframe_plot_bg),
+            ("meter readout", t.meter_readout_bg),
+            ("active pill", t.pill_active_bg),
+            ("pressed", t.pressed),
+            ("hover", t.hover),
+            ("field", t.field_bg),
+        ] {
+            assert!(violet(c), "{name} {c:?} is not violet");
         }
     }
 

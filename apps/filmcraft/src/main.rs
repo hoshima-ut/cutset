@@ -557,6 +557,12 @@ fn app_creator(
                 Err(e) => log::error!("recovery failed: {e}"),
             }
         }
+        // Cutset's first launch opens the Simple workspace (Program and Timeline first, the rest on the rail)
+        if let Some(dir) = session.prefs_path.as_ref().and_then(|p| p.parent())
+            && let Err(e) = filmcraft_ui_egui::dock::WorkspacePrefs::ensure_first_launch(&dir.join(filmcraft_ui_egui::dock::WORKSPACES_FILE))
+        {
+            log::warn!("first-launch workspace not written: {e}");
+        }
         let mut app = FilmcraftApp::new(session);
         // Development builds have no Cutset binary release channel.
         app.disable_updates();

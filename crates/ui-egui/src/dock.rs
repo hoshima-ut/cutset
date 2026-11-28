@@ -165,8 +165,8 @@ fn vsplit(size: SplitSize, a: Node<PanelKind>, b: Node<PanelKind>) -> Node<Panel
     Node::split(Axis::Y, size, a, b)
 }
 
-pub const WORKSPACES: [&str; 11] =
-    ["Editing", "Assembly", "Color", "Effects", "Audio", "Captions and Graphics", "Vertical", "Script", "Learning", "Review", "All Panels"];
+pub const WORKSPACES: [&str; 12] =
+    ["Simple", "Editing", "Assembly", "Color", "Effects", "Audio", "Captions and Graphics", "Vertical", "Script", "Learning", "Review", "All Panels"];
 
 /// The user's workspaces file, beside `preferences.json` in the data directory.
 pub const WORKSPACES_FILE: &str = "workspaces.json";
@@ -226,6 +226,15 @@ impl WorkspacePrefs {
             return Self::default();
         };
         serde_json::from_slice(&bytes).unwrap_or_default()
+    }
+    /// Cutset's first launch: with no workspaces file at `path` yet, write one that opens the Simple
+    /// workspace. An existing file, readable or not, is left alone. Called by the desktop app at
+    /// startup, so harnesses that start from an empty data directory keep the inherited default.
+    pub fn ensure_first_launch(path: &std::path::Path) -> std::io::Result<()> {
+        if path.exists() {
+            return Ok(());
+        }
+        Self { current: "Simple".into(), ..Self::default() }.save(path)
     }
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
         if let Some(d) = path.parent() {
@@ -610,6 +619,14 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
         )
     };
     match name {
+        // Cutset's first-launch layout: the Program monitor and the Timeline get the room; one
+        // narrow tab group on each side holds the panels used every day, and the rest open from
+        // the Window menu.
+        "Simple" => vsplit(
+            Ratio(0.6),
+            hsplit(Ratio(0.22), tabs(&[Project, Source, Effects], 0), hsplit(Ratio(0.74), tabs(&[Program], 0), tabs(&[Properties, EffectControls], 0))),
+            bottom_editing(),
+        ),
         "Assembly" => vsplit(
             Ratio(0.52),
             hsplit(
@@ -996,6 +1013,58 @@ mod tests {
         // #1822: Program alone on the right of the root split, spanning the window's height
         let Some(Node::Split { axis: Axis::X, second, .. }) = workspace("Vertical").root else { panic!("a side-by-side root split") };
         assert!(matches!(*second, Node::Tabs { ref panels, .. } if panels == &[PanelKind::Program]), "{second:?}");
+    }
+
+    /// The share of the dock a panel's frame gets in a layout's split tree.
+    fn share(node: &Node<PanelKind>, panel: PanelKind) -> f32 {
+        match node {
+            Node::Split { size, first, second, .. } => {
+                let a = match size {
+                    SplitSize::Ratio(r) => *r,
+                    // fixed tools and meters columns: a small share of a typical window
+                    _ => 0.05,
+                };
+                share(first, panel) * a + share(second, panel) * (1.0 - a)
+            }
+            other => {
+                if Layout::new(Some(other.clone()), Vec::new()).contains(&panel) {
+                    1.0
+                } else {
+                    0.0
+                }
+            }
+        }
+    }
+
+    /// Cutset's first-launch workspace gives the Program monitor and the Timeline more room than the
+    /// inherited Editing layout, and keeps fewer panels open; the rest open from the Window menu.
+    #[test]
+    fn the_simple_workspace_favours_the_program_and_timeline() {
+        let simple = workspace("Simple");
+        let editing = workspace("Editing");
+        simple.validate().unwrap();
+        let (s, e) = (simple.root.as_ref().unwrap(), editing.root.as_ref().unwrap());
+        assert!(share(s, PanelKind::Program) > share(e, PanelKind::Program));
+        assert!(share(s, PanelKind::Program) > share(s, PanelKind::Project) && share(s, PanelKind::Program) > share(s, PanelKind::Properties));
+        assert!(share(s, PanelKind::Timeline) >= share(e, PanelKind::Timeline));
+        let count = |l: &Layout| PanelKind::ALL.iter().filter(|p| l.contains(p)).count();
+        assert!(count(&simple) < count(&editing));
+    }
+
+    /// A first launch (no workspaces file yet) opens the Simple workspace; a file that exists keeps
+    /// whatever it names.
+    #[test]
+    fn a_first_launch_uses_the_simple_workspace() {
+        let dir = std::env::temp_dir().join(format!("cutset-ws-{}", std::process::id()));
+        let first = dir.join("first").join(WORKSPACES_FILE);
+        WorkspacePrefs::ensure_first_launch(&first).unwrap();
+        assert_eq!(WorkspacePrefs::load(&first).current, "Simple");
+        let existing = WorkspacePrefs { current: "Editing".into(), ..WorkspacePrefs::default() };
+        let path = dir.join(WORKSPACES_FILE);
+        existing.save(&path).unwrap();
+        WorkspacePrefs::ensure_first_launch(&path).unwrap();
+        assert_eq!(WorkspacePrefs::load(&path).current, "Editing");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

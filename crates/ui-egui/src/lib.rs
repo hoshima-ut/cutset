@@ -66,6 +66,7 @@ pub mod menus;
 pub mod native_dialogs;
 pub mod notices;
 pub mod os_window;
+mod panel_rail;
 pub mod panels;
 pub mod perf;
 #[cfg(not(target_arch = "wasm32"))]

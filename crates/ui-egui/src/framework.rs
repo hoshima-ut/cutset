@@ -78,9 +78,25 @@ pub fn install_headless_with(ctx: &Context, system: Arc<dyn WindowSystem>) {
 /// Scale, View ▸ Reset Interface Zoom, [`zoom_keys`]); the runtime writes it back unchanged. With
 /// `--control-input-only` the runtime drops the window system's input of the OS windows it hosts (a floated panel);
 /// the app's `raw_input_hook` drops the main window's.
+/// Cutset's theme for the parts the craft runtime draws (dock tabs, menus, dialogs), so they match `theme_cutset`.
+/// `None` if the file does not parse, which keeps the runtime's own theme.
+static CUTSET_THEME: LazyLock<Option<Arc<craft_theme::ThemeDef>>> = LazyLock::new(|| match craft_theme::format::parse(CUTSET_THEME_JSON.as_bytes()) {
+    Ok(file) => Some(Arc::new(file.theme)),
+    Err(errors) => {
+        log::warn!("the Cutset theme file is invalid, keeping the runtime's theme: {}", errors.0.len());
+        None
+    }
+});
+
+/// Cutset's craft theme: violet surfaces and the wordmark purple, matching `theme_cutset`.
+const CUTSET_THEME_JSON: &str = include_str!("cutset-theme.json");
+
 pub fn before_input(ctx: &Context, app: &FilmcraftApp) {
     let mode = if app.ui.dark { Mode::Dark } else { Mode::Light };
-    let root = RootEnv::new().mode(mode).scale(Scale::new(ctx.zoom_factor()));
+    let mut root = RootEnv::new().mode(mode).scale(Scale::new(ctx.zoom_factor()));
+    if let Some(theme) = CUTSET_THEME.as_ref() {
+        root = root.library_theme(Arc::clone(theme));
+    }
     let window_input = if app.control_input_only { WindowInput::Dropped } else { WindowInput::Live };
     embed::before_input(ctx, |_output| {
         FrameInput::new(root).commands(CommandInput::new().overrides(Arc::clone(&OVERRIDES))).host(Arc::clone(&HOST)).window_input(window_input)
@@ -308,5 +324,14 @@ pub fn zoom_keys(ctx: &Context) {
     }
     if ctx.input_mut(|input| input.consume_shortcut(&ZOOM_OUT)) {
         egui::gui_zoom::zoom_out(ctx);
+    }
+}
+
+#[cfg(test)]
+mod cutset_theme_tests {
+    /// The bundled theme parses, so the craft runtime's parts take Cutset's colours.
+    #[test]
+    fn the_cutset_theme_file_parses() {
+        assert!(super::CUTSET_THEME.is_some());
     }
 }
