@@ -134,14 +134,19 @@ fn edl_clips_named_only_by_clip_name_are_missing_not_made_offline() {
     s.execute("file.saveAs", json!({"path": path})).unwrap();
     assert!(open(&path).offline.prompt, "opening the project asks for the missing files");
 
-    // The EDL gives neither a duration nor a picture size, so those checks are off.
+    // The EDL gives neither a duration nor a picture size, so those checks are off for the file
+    // the user picks. A file found automatically must match exactly (#28), and an EDL's guesses
+    // don't, so the found files wait for confirmation instead of being linked.
     let checks = json!({"duration": false, "metadata": false});
     let r = s.execute("media.autoRelink", json!({"folder": media.to_string_lossy(), "match": checks})).unwrap();
-    assert_eq!(r["relinked"].as_array().unwrap().len(), 2, "{r}");
+    assert_eq!(r["needsConfirmation"].as_array().unwrap().len(), 2, "the folder search finds both: {r}");
+    assert_eq!(r["relinked"], json!([]), "{r}");
     let mut s = open(&path);
     let (item, name) = (m["missing"][0]["item"].as_u64().unwrap(), m["missing"][0]["fileName"].as_str().unwrap());
     let r = s.execute("media.relink", json!({"item": item, "path": media.join(name).to_string_lossy(), "match": checks})).unwrap();
-    assert_eq!(r["remaining"], json!([]), "relinking one finds the other in its folder: {r}");
+    let other = m["missing"][1]["item"].clone();
+    assert_eq!(r["needsConfirmation"][0]["item"], other, "relinking one finds the other in its folder: {r}");
+    assert_eq!(r["remaining"], json!([other]));
     let _ = std::fs::remove_dir_all(&root);
 }
 

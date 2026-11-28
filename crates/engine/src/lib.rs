@@ -48,6 +48,7 @@ pub mod project_panel;
 pub mod project_tools;
 pub mod proxies;
 pub mod relink;
+mod relink_strict;
 pub mod remix;
 pub mod scene_detect;
 pub mod scopes;
@@ -1500,6 +1501,8 @@ mod project_manager_tests;
 mod project_panel_tests;
 #[cfg(test)]
 mod proxies_tests;
+#[cfg(test)]
+mod relink_strict_tests;
 #[cfg(test)]
 mod relink_tests;
 #[cfg(test)]

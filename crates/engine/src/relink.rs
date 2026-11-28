@@ -10,6 +10,9 @@
 //!   fingerprint ("Clip ID"), duration, media start (timecode) and stream metadata.
 //! - **Relink others automatically.** Linking one file derives a folder remap (the old path's
 //!   prefix → the new one) and applies it to every other missing file, checking each one.
+//! - **Strict automatic matches.** Relink Others and `media.autoRelink` connect a file only when
+//!   it is exactly the clip's media ([`crate::relink_strict`]); a found file that differs is
+//!   returned in `needsConfirmation` instead. Each batch is one undo step.
 //! - **Search.** [`search`] walks a folder for files named like the missing ones.
 
 use std::collections::BTreeMap;
@@ -22,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, str_p, u64_p};
+use crate::relink_strict::{auto_candidate, confirmation_row};
 use crate::{EngineError, MediaPool, Result, Services, Session};
 
 /// Bytes hashed at each end of the file.
@@ -190,6 +194,10 @@ pub struct Candidate {
     /// The fingerprint matched the one recorded at import (None = nothing recorded / not read).
     pub identity_match: Option<bool>,
     pub problems: Vec<String>,
+    /// The compared properties that differ, by name (`fileName`, `extension`, `clipId`,
+    /// `duration`, `startTimecode`, `frameSize`, `frameRate`, `videoStream`, `audioChannels`,
+    /// `reelName`). Empty when the file could not be read or opened.
+    pub differs: Vec<&'static str>,
     /// Ranking: identity match first, then name, extension, duration.
     pub score: u32,
     #[serde(skip)]
@@ -216,9 +224,11 @@ pub fn check_candidate(s: &Session, item: ItemId, path: &str, o: &MatchOptions) 
     let ext_ok = oe.eq_ignore_ascii_case(ne);
     if o.file_name && !name_ok {
         c.problems.push(format!("file name differs ({nn} vs {on})"));
+        c.differs.push("fileName");
     }
     if o.extension && !ext_ok {
         c.problems.push(format!("extension differs (.{ne} vs .{oe})"));
+        c.differs.push("extension");
     }
     match identity_of(&*s.services, path) {
         Ok(id) => {
@@ -232,6 +242,7 @@ pub fn check_candidate(s: &Session, item: ItemId, path: &str, o: &MatchOptions) 
                     } else {
                         "not the same file: the content fingerprint differs".to_string()
                     });
+                    c.differs.push("clipId");
                 }
             }
         }
@@ -247,9 +258,11 @@ pub fn check_candidate(s: &Session, item: ItemId, path: &str, o: &MatchOptions) 
                 let fd = m.info.frame_rate().frame_duration();
                 if o.duration && m.info.duration > Tick::ZERO && (info.duration - m.info.duration).0.abs() > fd.0 {
                     c.problems.push(format!("duration differs ({:.3}s vs {:.3}s)", info.duration.seconds(), m.info.duration.seconds()));
+                    c.differs.push("duration");
                 }
                 if o.media_start && info.start_timecode != m.info.start_timecode {
                     c.problems.push(format!("media start differs ({:?} vs {:?})", info.start_timecode, m.info.start_timecode));
+                    c.differs.push("startTimecode");
                 }
                 if o.metadata {
                     if let (Some(a), Some(b)) = (&info.video, &m.info.video)
@@ -264,14 +277,22 @@ pub fn check_candidate(s: &Session, item: ItemId, path: &str, o: &MatchOptions) 
                             b.height,
                             b.frame_rate.label()
                         ));
+                        if (a.width, a.height) != (b.width, b.height) {
+                            c.differs.push("frameSize");
+                        }
+                        if a.frame_rate != b.frame_rate {
+                            c.differs.push("frameRate");
+                        }
                     }
                     if info.video.is_some() != m.info.video.is_some() {
                         c.problems.push("video stream presence differs".into());
+                        c.differs.push("videoStream");
                     }
                     if let (Some(a), Some(b)) = (info.audio(), m.info.audio())
                         && a.channels != b.channels
                     {
                         c.problems.push(format!("audio channels differ ({} vs {})", a.channels, b.channels));
+                        c.differs.push("audioChannels");
                     }
                 }
                 c.info = Some(info);
@@ -408,11 +429,13 @@ fn apply(s: &mut Session, plans: Vec<Plan>, align_timecode: bool, confirmed_item
     Ok(rows)
 }
 
-/// Other missing items that the remap (or the new file's folder) finds, checked.
-fn others(s: &Session, skip: ItemId, old: &str, new: &str, o: &MatchOptions) -> Vec<Plan> {
+/// Other missing items that the remap (or the new file's folder) finds, checked strictly
+/// ([`auto_candidate`]): the exact matches to relink, and the found files to confirm.
+fn others(s: &Session, skip: ItemId, old: &str, new: &str, o: &MatchOptions) -> (Vec<Plan>, Vec<Value>) {
     let remap = derive_remap(old, new);
     let new_dir = Path::new(new).parent().map(Path::to_path_buf);
     let mut out = Vec::new();
+    let mut confirm = Vec::new();
     for m in scan(&s.project, &s.media, &*s.services) {
         let id = ItemId(m.item);
         if id == skip || m.status != "missing" {
@@ -427,19 +450,25 @@ fn others(s: &Session, skip: ItemId, old: &str, new: &str, o: &MatchOptions) -> 
         if let Some(d) = &new_dir {
             tries.push(d.join(&m.file_name).to_string_lossy().into_owned());
         }
+        tries.dedup();
+        let mut waiting = Vec::new();
         for p in tries {
             if s.services.file_size(&p).is_err() {
                 continue;
             }
-            if let Ok(c) = check_candidate(s, id, &p, o)
-                && c.ok
-            {
-                out.push(Plan { item: id, cand: c });
-                break;
+            match auto_candidate(s, id, &p, o) {
+                Ok(c) if c.ok => {
+                    out.push(Plan { item: id, cand: c });
+                    waiting.clear();
+                    break;
+                }
+                Ok(c) => waiting.extend(confirmation_row(id, &c)),
+                Err(_) => {}
             }
         }
+        confirm.append(&mut waiting);
     }
-    out
+    (out, confirm)
 }
 
 /// `media.relink`: link `item` to `path` (checked unless `force`), then the others.
@@ -467,8 +496,11 @@ pub fn relink(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let mut plans = vec![Plan { item, cand: c }];
     let mut needs_review = Vec::new();
+    let mut needs_confirmation = Vec::new();
     if o.relink_others {
-        for plan in others(s, item, &old, &path, &o) {
+        let (found, waiting) = others(s, item, &old, &path, &o);
+        needs_confirmation = waiting;
+        for plan in found {
             if needs_script_review(s, plan.item, plan.cand.identity) {
                 needs_review.push(json!({"item": plan.item.0, "path": plan.cand.path, "reason": SCRIPT_MARKS_RELINK_REVIEW}));
             } else {
@@ -478,21 +510,32 @@ pub fn relink(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let confirmed_item = bool_p(p, "confirmScriptSameFootage").unwrap_or(false).then_some(item);
     let rows = apply(s, plans, o.align_timecode, confirmed_item, "Link Media")?;
-    Ok(json!({"relinked": rows, "needsReview": needs_review, "remaining": s.offline.missing.iter().map(|i| i.0).collect::<Vec<_>>()}))
+    Ok(json!({
+        "relinked": rows,
+        "needsReview": needs_review,
+        "needsConfirmation": needs_confirmation,
+        "remaining": s.offline.missing.iter().map(|i| i.0).collect::<Vec<_>>()
+    }))
 }
 
 /// `media.autoRelink`: `{from, to}` remaps a folder prefix; `{folder}` searches a folder tree.
+/// Only exact matches ([`auto_candidate`]) are relinked, as one undo step; a found file that
+/// differs is listed in `needsConfirmation` for the user to accept with `media.relink`.
 pub fn auto_relink(s: &mut Session, p: &Value) -> Result<Value> {
     let o = MatchOptions::from_params(p);
     let missing: Vec<Missing> = scan(&s.project, &s.media, &*s.services).into_iter().filter(|m| m.status == "missing").collect();
     let mut plans = Vec::new();
     let mut failed = Vec::new();
+    let mut needs_confirmation = Vec::new();
     if let (Some(from), Some(to)) = (str_p(p, "from"), str_p(p, "to")) {
         for m in &missing {
             let Some(np) = apply_remap(&m.path, from, to) else { continue };
-            match check_candidate(s, ItemId(m.item), &np, &o) {
+            match auto_candidate(s, ItemId(m.item), &np, &o) {
                 Ok(c) if c.ok => plans.push(Plan { item: ItemId(m.item), cand: c }),
-                Ok(c) => failed.push(json!({"item": m.item, "path": np, "problems": c.problems})),
+                Ok(c) => match confirmation_row(ItemId(m.item), &c) {
+                    Some(row) => needs_confirmation.push(row),
+                    None => failed.push(json!({"item": m.item, "path": np, "problems": c.problems})),
+                },
                 Err(e) => failed.push(json!({"item": m.item, "path": np, "problems": [e.to_string()]})),
             }
         }
@@ -501,16 +544,21 @@ pub fn auto_relink(s: &mut Session, p: &Value) -> Result<Value> {
         for m in &missing {
             let key = m.file_name.to_ascii_lowercase();
             let mut best: Option<Candidate> = None;
+            let mut waiting = Vec::new();
             for cand in index.get(&key).into_iter().flatten() {
-                if let Ok(c) = check_candidate(s, ItemId(m.item), &cand.to_string_lossy(), &o)
-                    && c.ok
-                    && best.as_ref().is_none_or(|b| c.score > b.score)
-                {
-                    best = Some(c);
+                match auto_candidate(s, ItemId(m.item), &cand.to_string_lossy(), &o) {
+                    Ok(c) if c.ok => {
+                        if best.as_ref().is_none_or(|b| c.score > b.score) {
+                            best = Some(c);
+                        }
+                    }
+                    Ok(c) => waiting.extend(confirmation_row(ItemId(m.item), &c)),
+                    Err(_) => {}
                 }
             }
             match best {
                 Some(c) => plans.push(Plan { item: ItemId(m.item), cand: c }),
+                None if !waiting.is_empty() => needs_confirmation.append(&mut waiting),
                 None => failed.push(json!({"item": m.item, "path": m.path, "problems": ["no matching file found"]})),
             }
         }
@@ -528,7 +576,13 @@ pub fn auto_relink(s: &mut Session, p: &Value) -> Result<Value> {
     });
     let rows = if plans.is_empty() { Vec::new() } else { apply(s, plans, o.align_timecode, None, "Link Media")? };
     refresh(s);
-    Ok(json!({"relinked": rows, "failed": failed, "needsReview": needs_review, "remaining": s.offline.missing.iter().map(|i| i.0).collect::<Vec<_>>()}))
+    Ok(json!({
+        "relinked": rows,
+        "failed": failed,
+        "needsReview": needs_review,
+        "needsConfirmation": needs_confirmation,
+        "remaining": s.offline.missing.iter().map(|i| i.0).collect::<Vec<_>>()
+    }))
 }
 
 /// Files under `root` by lower-case file name (breadth-first, at most `limit` files).

@@ -346,6 +346,17 @@ linked, because the list's source times are timecodes; relink it with Align Time
 same frames as importing the EDL next to its media. One relink, together with the files it pulls
 along, is one undo step.
 
+Files found automatically (by Relink Others and by `media.autoRelink`) are linked only on an exact
+match, because camera file names repeat from card to card: file name and extension, duration, start
+timecode, frame size (with frame rate and audio channels) and reel name must all agree, whatever
+`match` says (`match` can still add the Clip ID check). A property the clip never recorded, or a
+recorded reel name (files carry none the engine reads), counts as a difference. A found file that
+differs is not linked; it is returned in `needsConfirmation` as `{item, path, differs, problems}`,
+where `differs` names the properties (`fileName`, `extension`, `clipId`, `duration`,
+`startTimecode`, `frameSize`, `frameRate`, `videoStream`, `audioChannels`, `reelName`). Accept one
+with `media.relink {item, path}`. The file the user picks for `media.relink` is checked with `match`
+as before.
+
 Script takes refer to the same Project media items as sequence clips. Relinking an offline item to
 its original file preserves Script marks and candles. If a relink candidate cannot be verified as
 the same file and a linked Script take has marks, the command stops before changing any media.

@@ -21,5 +21,6 @@
 ソースで確認した試験の入口。機能全体の合格判定はこのページの具体例で行う。
 
 - [auto_relink_by_prefix_and_by_folder_search](../../../../crates/engine/src/relink_tests.rs#L91) は <code>media.autoRelink</code> を呼ぶ。
+- [relink_strict_tests](../../../../crates/engine/src/relink_strict_tests.rs) は、名前だけ同じ別素材（尺・開始タイムコード・リール名の違い）を自動でつながず <code>needsConfirmation</code> に並べること、完全一致はつなぐこと、一回の取り消しで自動接続が全部戻ることを確かめる（#28）。
 - [forced_relink_takes_the_new_files_properties](../../../../crates/engine/src/relink_tests.rs#L169) は <code>media.relink</code> を呼ぶ。
 - [make_offline_delete_only_removes_the_media_the_item_was_linked_to](../../../../crates/engine/src/relink_tests.rs#L440) は <code>media.makeOffline</code> を呼ぶ。
