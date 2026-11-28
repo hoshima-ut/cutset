@@ -27,6 +27,13 @@
       "specs": ["IO-55"],
       "requires": ["HARNESS-CONTRACT"],
       "acceptance": ["AAF-OMF-ROUNDTRIP"]
+    },
+    {
+      "id": "HANDOFF-RECORDS",
+      "title": "引き継ぎ表の様式と記録の整合を検査する",
+      "specs": ["UX-15"],
+      "requires": ["HARNESS-CONTRACT"],
+      "acceptance": ["HANDOFF-RECORDS"]
     }
   ],
   "acceptance": [
@@ -49,6 +56,11 @@
       "id": "AAF-OMF-ROUNDTRIP",
       "description": "AAFとOMFの書き出し・読み込みで、音声配置・ハンドル・トラック・開始時刻・ネストが案件に戻る。音声ポスト側での実データ照合は別に記録する。",
       "checks": ["AAF-OMF-TESTS"]
+    },
+    {
+      "id": "HANDOFF-RECORDS",
+      "description": "引き継ぎ表の様式と、記録が揃って整合していることの検査（全要素キーの判定、未確認なし、骨格はそのまま、欠落・値違いは一覧に出ている）をローカルで再現できる。Premiereで実際に開けたことは示さない。",
+      "checks": ["HANDOFF-RECORDS-TESTS"]
     }
   ],
   "checks": [
@@ -56,6 +68,7 @@
     {"id": "PREVIEW-TESTS", "argv": ["python3", "tools/test_cutset_trial.py"]},
     {"id": "FCP7-XML-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "fcp7::", "min_tests": 19}},
     {"id": "FCPXML-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "fcpxml", "min_tests": 23}},
-    {"id": "AAF-OMF-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "aaf_omf::", "min_tests": 17}}
+    {"id": "AAF-OMF-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "aaf_omf::", "min_tests": 17}},
+    {"id": "HANDOFF-RECORDS-TESTS", "argv": ["python3", "tools/test_handoff_records.py"]}
   ]
 }

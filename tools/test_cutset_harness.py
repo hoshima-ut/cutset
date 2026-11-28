@@ -25,13 +25,15 @@ if __name__ == "__main__":
 
 
 def manifest():
-    """The Python part of the real graph: fixture repositories have no Rust workspace."""
+    """The Python part of the real graph: fixture repositories have no Rust workspace, and their
+    catalog holds only FEATURE, so tasks keep only that feature in their specs."""
     cfg = json.loads((ROOT / "docs/specs/data/graph.json").read_text(encoding="utf-8"))
     rust = {check["id"] for check in cfg["checks"] if "cargo" in check}
     criteria = {row["id"] for row in cfg["acceptance"] if set(row["checks"]) & rust}
     return dict(checks=[c for c in cfg["checks"] if c["id"] not in rust],
                 acceptance=[a for a in cfg["acceptance"] if a["id"] not in criteria],
-                tasks=[t for t in cfg["tasks"] if not set(t["acceptance"]) & criteria])
+                tasks=[dict(t, specs=[s for s in t["specs"] if s == FEATURE["id"]])
+                       for t in cfg["tasks"] if not set(t["acceptance"]) & criteria])
 
 
 class GraphTest(unittest.TestCase):
@@ -130,6 +132,7 @@ class LoopTest(unittest.TestCase):
             (directory / name).write_text(text, encoding="utf-8")
         self.write("tools/test_cutset_harness.py", PASS)
         self.write("tools/test_cutset_trial.py", PASS)
+        self.write("tools/test_handoff_records.py", PASS)
         self.write("docs/specs/data/catalog.json", json.dumps({"features": [FEATURE]}))
         self.write("docs/specs/data/graph.json", json.dumps(manifest()))
         self.git("init", "-q")
@@ -160,7 +163,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual([row["task"] for row in runs], ["HARNESS-CONTRACT"])
         self.assertEqual(self.cli("ready")["tasks"]["CHECK-PREVIEW"], "ready")
         runs = self.cli("loop", "--limit", "5")["runs"]
-        self.assertEqual([row["task"] for row in runs], ["CHECK-PREVIEW"])
+        self.assertEqual([row["task"] for row in runs], ["CHECK-PREVIEW", "HANDOFF-RECORDS"])
         self.assertEqual(self.cli("loop")["stop"], "no_ready_checks")
         self.assertEqual(self.cli("ready")["tasks"]["CHECK-PREVIEW"], "review_pending")
         evidence = "evidence:CHECK-PREVIEW.PREVIEW-TESTS"

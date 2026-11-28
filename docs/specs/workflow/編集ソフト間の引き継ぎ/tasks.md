@@ -4,7 +4,7 @@
 
 ## 実装と検証
 
-ハーネスの作業IDは `BUILD-UX-15`、受入IDは `AC-UX-15`。`AC-UX-15` には、引き継ぎ表を検査する `tools/test_handoff_records.py` を登録するまで検査を付けない。この検査は記録が揃って整合していること（現行の見本ごとに両方向の記録がある、全要素キーに判定がある、「未確認」がない、骨格がすべて「そのまま」、「欠落」の行は両方の一覧に出ている）だけを示し、Premiereで実際に開けたことは示さない。機械で判定できる範囲は[prproj案件の読込](../../media-delivery/prproj案件の読込/tasks.md)の受入IDに分けて登録する。
+ハーネスの作業IDは `BUILD-UX-15`、受入IDは `AC-UX-15`。引き継ぎ表の様式と検査は作業 `HANDOFF-RECORDS`（受入 `HANDOFF-RECORDS`、検証 `HANDOFF-RECORDS-TESTS`）で登録済み。`AC-UX-15` には、実際の記録が[記録の置き場所](../../../verification/handoff/README.md)に入るまで検査を付けない。この検査は記録が揃って整合していること（現行の見本ごとに両方向の記録がある、全要素キーに判定がある、「未確認」がない、骨格がすべて「そのまま」、「欠落」の行は両方の一覧に出ている）だけを示し、Premiereで実際に開けたことは示さない。機械で判定できる範囲は[prproj案件の読込](../../media-delivery/prproj案件の読込/tasks.md)の受入IDに分けて登録する。
 
 - [ ] 役割の指名と、時間の閾値の仮置きをオーナーが承認する。
 - [ ] H0 見本の置き場所・台帳・個人情報の検査を整え、基準案件A・Bと見本を作る。
@@ -12,7 +12,8 @@
 - [ ] H2〜H4 `.prproj` 読込（[IO-57](../../media-delivery/prproj案件の読込/tasks.md)）。
 - [ ] H5 XML側の補強と引き継ぎフォルダー。
 - [ ] H6 `.prproj` 書き出し（[IO-58](../../media-delivery/prproj案件の書き出し/requirements.md)）の着手判断。
-- [ ] 引き継ぎ表の検査 `tools/test_handoff_records.py` をハーネスの許可リストと回帰試験に加え、`AC-UX-15` に登録する。
+- [x] 引き継ぎ表の様式（`docs/verification/handoff/README.md`・`TEMPLATE.csv`）と検査 `tools/handoff_records.py` を置き、合成した記録で欠け・未確認・欠落の未報告・見出し違い・未知の要素キーを失敗にする `tools/test_handoff_records.py` を、ハーネスの許可リストと回帰試験に加えた（作業 `HANDOFF-RECORDS`）。
+- [ ] H1の記録が入ったら、`HANDOFF-RECORDS-TESTS` を `AC-UX-15` に登録する。そのときは記録が1件も無い状態を不合格にする。
 
 ## 具体的な試験
 

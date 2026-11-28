@@ -1,0 +1,1 @@
+record_id,direction,route,base_case,input_sha256,output_sha256,cutset_revision,premiere_environment,category,element_key,location,expected,observed,judgement,fix_description,fix_minutes,listed_before_export,reported_after_import,trouble_level,evidence_path,recorder,date

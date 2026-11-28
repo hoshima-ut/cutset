@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = {
     ("python3", "tools/test_cutset_harness.py"),
     ("python3", "tools/test_cutset_trial.py"),
+    ("python3", "tools/test_handoff_records.py"),
 }
 ID = re.compile(r"[A-Z][A-Z0-9-]*\Z")
 MAX_STEPS = 10
