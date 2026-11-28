@@ -184,16 +184,7 @@ pub(crate) fn merge_report(dst: &mut crate::Report, src: craft_aaf::Report) {
             craft_aaf::report::Level::Info => crate::Level::Info,
             craft_aaf::report::Level::Warning => crate::Level::Warning,
         };
-        let key = if dst.entries.len() >= crate::MAX_REPORT_ENTRIES && !dst.entries.iter().any(|x| x.level == level && x.message == e.message) {
-            "further diagnostics omitted"
-        } else {
-            &e.message
-        };
-        if let Some(existing) = dst.entries.iter_mut().find(|x| x.level == level && x.message == key) {
-            existing.count = existing.count.saturating_add(e.count);
-        } else {
-            dst.entries.push(crate::ReportEntry { level, message: key.to_string(), count: e.count });
-        }
+        dst.push_n(level, e.message, e.count);
     }
 }
 

@@ -24,6 +24,13 @@ fn report_json(r: &filmcraft_interchange::Report) -> Vec<String> {
     r.entries.iter().map(|e| if e.count > 1 { format!("{} (×{})", e.message, e.count) } else { e.message.clone() }).collect()
 }
 
+/// The report as entries: level, message, count, and the element key and location (sequence,
+/// track, clip) when the entry has them, to match against the handoff records. `report` keeps
+/// the same entries as lines.
+pub(crate) fn report_entries(r: &filmcraft_interchange::Report) -> Value {
+    serde_json::to_value(&r.entries).unwrap_or(Value::Null)
+}
+
 fn is_file_media(item: &filmcraft_project::ProjectItem) -> bool {
     matches!(&item.kind, ItemKind::Media(m) if matches!(m.media, MediaRef::File { .. }))
 }
@@ -170,6 +177,7 @@ pub fn import(s: &mut Session, path: &str, bytes: &[u8], format: Format, bin: Op
         "linkedMedia": linked,
         "offlineMedia": offline,
         "report": report_json(&report),
+        "reportEntries": report_entries(&report),
     }))
 }
 
@@ -196,7 +204,7 @@ pub fn export(s: &mut Session, p: &Value) -> Result<Value> {
     let resolved = crate::doc_path::resolved_project(&s.project, |p| s.media.follow(p));
     let (bytes, report) = filmcraft_interchange::export(&resolved, seq, format, &opts).map_err(|e| EngineError::Other(e.to_string()))?;
     s.services.write_file(&path, &bytes).map_err(|e| EngineError::Other(e.to_string()))?;
-    Ok(json!({"path": path, "bytes": bytes.len(), "report": report_json(&report)}))
+    Ok(json!({"path": path, "bytes": bytes.len(), "report": report_json(&report), "reportEntries": report_entries(&report)}))
 }
 
 #[cfg(test)]

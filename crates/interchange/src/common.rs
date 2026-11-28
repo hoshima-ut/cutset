@@ -697,7 +697,6 @@ pub(crate) fn set_param(ti: &mut TrackItem, effect: &str, param: &str, value: Pa
 }
 
 /// Whether a parameter differs from its definition default or is animated.
-#[cfg(test)]
 pub(crate) fn param_modified(ti: &TrackItem, effect: &str, param_id: &str) -> bool {
     let Some(p) = param(ti, effect, param_id) else { return false };
     if p.is_animated() {

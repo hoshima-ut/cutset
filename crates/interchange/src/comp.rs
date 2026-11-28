@@ -19,6 +19,7 @@ use filmcraft_time::{FrameRate, Tick};
 
 use crate::common::{Builder, MediaSpec, base_item, db_to_gain, file_name, file_stem, gain_to_db, param, set_param, settings_for, transition_effect};
 use crate::essence::{EssenceData, EssenceKey, MediaOptions};
+use crate::report_keys::{self as keys, Location};
 use crate::{ImportOptions, Imported, Report};
 
 /// Picture or sound.
@@ -189,13 +190,25 @@ struct Exporter<'a> {
     nested: HashMap<ItemId, usize>,
     /// The sequences being written, outermost first.
     open: Vec<ItemId>,
+    /// The clip whose source is being written, for the report.
+    at: Location,
 }
 
 pub(crate) fn from_project(p: &Project, seq_id: ItemId, name: &str, media: &MediaOptions, nests: Nests, report: &mut Report) -> crate::Result<Document> {
     let seq = p.sequence(seq_id).ok_or(crate::Error::NoSequence(seq_id))?;
     let rate = seq.settings.frame_rate;
-    let mut ex =
-        Exporter { p, media, doc: Document::default(), memo: HashMap::new(), report, seq_rate: rate, nests, nested: HashMap::new(), open: vec![seq_id] };
+    let mut ex = Exporter {
+        p,
+        media,
+        doc: Document::default(),
+        memo: HashMap::new(),
+        report,
+        seq_rate: rate,
+        nests,
+        nested: HashMap::new(),
+        open: vec![seq_id],
+        at: Location::default(),
+    };
     let comp = ex.composition(seq, name, true);
     ex.doc.compositions.push(comp);
     Ok(ex.doc)
@@ -261,13 +274,15 @@ impl Exporter<'_> {
                 comp.tracks.push(CTrack { kind: CKind::Picture, name: "V1".into(), number: 1, channels: 0, items });
             } else if media.mixdown_video.is_none() {
                 for (i, t) in seq.video_tracks.iter().enumerate() {
-                    let items = self.track(t, TrackKind::Video, None);
+                    let at = Location::sequence(name).on_track(TrackKind::Video, i);
+                    let items = self.track(t, TrackKind::Video, None, &at);
                     comp.tracks.push(CTrack { kind: CKind::Picture, name: format!("V{}", i + 1), number: i as u32 + 1, channels: 0, items });
                 }
             }
         }
         let mut n = 0;
-        for t in &seq.audio_tracks {
+        for (ti, t) in seq.audio_tracks.iter().enumerate() {
+            let at = Location::sequence(name).on_track(TrackKind::Audio, ti);
             let ch = match t.channels {
                 AudioChannels::Mono => 1,
                 AudioChannels::Surround51 => 6,
@@ -276,12 +291,12 @@ impl Exporter<'_> {
             if media.breakout_to_mono {
                 for c in 0..ch {
                     n += 1;
-                    let items = self.track(t, TrackKind::Audio, Some(c));
+                    let items = self.track(t, TrackKind::Audio, Some(c), &at);
                     comp.tracks.push(CTrack { kind: CKind::Sound, name: audio_track_name(&t.name, n, ch, Some(c)), number: n, channels: 1, items });
                 }
             } else {
                 n += 1;
-                let items = self.track(t, TrackKind::Audio, None);
+                let items = self.track(t, TrackKind::Audio, None, &at);
                 comp.tracks.push(CTrack { kind: CKind::Sound, name: audio_track_name(&t.name, n, ch, None), number: n, channels: ch, items });
             }
         }
@@ -333,7 +348,7 @@ impl Exporter<'_> {
             return Some(i);
         }
         if self.nests == Nests::Rendered {
-            self.report.warn(format!("the sound of the nested sequence \"{name}\" was not rendered (left as a gap)"));
+            self.report.warn_at(keys::SKELETON_NEST, self.at.clone(), format!("the sound of the nested sequence \"{name}\" was not rendered (left as a gap)"));
             return None;
         }
         let memo_key = (format!("seq:{}", item.0), ckind, 0, channel);
@@ -344,7 +359,11 @@ impl Exporter<'_> {
             Some(&i) => i,
             None => {
                 if self.open.contains(&item) || self.open.len() >= MAX_NESTING {
-                    self.report.warn(format!("the nested sequence \"{name}\" is inside itself or nested too deeply (left as a gap)"));
+                    self.report.warn_at(
+                        keys::SKELETON_NEST,
+                        self.at.clone(),
+                        format!("the nested sequence \"{name}\" is inside itself or nested too deeply (left as a gap)"),
+                    );
                     return None;
                 }
                 self.open.push(item);
@@ -400,10 +419,12 @@ impl Exporter<'_> {
                 let channel = sub.map(|s| c.source_channels.get(s as usize).map(|&x| x as u32).unwrap_or(s));
                 return self.nest_source(c, item, &it.name, nested, ckind, channel);
             }
-            _ => {
+            other => {
+                let key = if matches!(other, ItemKind::AdjustmentLayer { .. }) { keys::ORIGIN_ADJUSTMENT_LAYER } else { keys::TEXT_TITLE };
+                let at = self.at.clone();
                 match crate::common::uncarried_clip(self.p, c, self.seq_rate) {
-                    Some(clip) => self.report.warn(format!("{clip} is not exported (left as a gap)")),
-                    None => self.report.warn("graphics, titles and adjustment layers are not exported (left as gaps)"),
+                    Some(clip) => self.report.warn_at(key, at, format!("{clip} is not exported (left as a gap)")),
+                    None => self.report.warn_at(key, at, "graphics, titles and adjustment layers are not exported (left as gaps)"),
                 }
                 return None;
             }
@@ -411,7 +432,7 @@ impl Exporter<'_> {
         let path = match &m.media {
             MediaRef::File { path } => path.clone(),
             MediaRef::Generator(_) => {
-                self.report.warn("synthetic media (bars, colour mattes, …) is not exported (left as gaps)");
+                self.report.warn_at(keys::SKELETON_MEDIA, self.at.clone(), "synthetic media (bars, colour mattes, …) is not exported (left as gaps)");
                 return None;
             }
         };
@@ -432,7 +453,11 @@ impl Exporter<'_> {
         // Original linked file locators cannot name a container stream. Leave an explicit
         // unsupported-feature report rather than reference its first audio stream.
         if ckind == CKind::Sound && c.audio_stream > 0 && ess.is_none() {
-            self.report.warn("selected container audio streams require separate or embedded audio essence (left as gaps)");
+            self.report.warn_at(
+                keys::SKELETON_CHANNELS,
+                self.at.clone(),
+                "selected container audio streams require separate or embedded audio essence (left as gaps)",
+            );
             return None;
         }
         let stream = if ckind == CKind::Sound { c.audio_stream } else { 0 };
@@ -515,7 +540,7 @@ impl Exporter<'_> {
                 let speed = if c.speed.abs() > 1e-9 { c.speed.abs() } else { 1.0 };
                 let linear = !p.keyframes.iter().all(|k| k.interp == Interpolation::Hold);
                 if p.keyframes.iter().any(|k| !matches!(k.interp, Interpolation::Linear | Interpolation::Hold)) {
-                    self.report.info("Bezier volume keyframes were exported as linear");
+                    self.report.info_at(keys::AUDIO_LEVEL, self.at.clone(), "Bezier volume keyframes were exported as linear");
                 }
                 let points = p
                     .keyframes
@@ -535,9 +560,19 @@ impl Exporter<'_> {
         }
     }
 
-    fn track(&mut self, t: &Track, kind: TrackKind, sub: Option<u32>) -> Vec<CItem> {
-        // exportable clips with their sources
-        let clips: Vec<(&TrackItem, usize)> = t.items.iter().filter_map(|c| self.source_of(c, kind, sub).map(|s| (c, s))).collect();
+    /// `t` as a timeline slot; `at` names the track in the report.
+    fn track(&mut self, t: &Track, kind: TrackKind, sub: Option<u32>, at: &Location) -> Vec<CItem> {
+        // exportable clips with their sources, and where each is for the report
+        let mut clips: Vec<(&TrackItem, usize)> = Vec::new();
+        let mut places: Vec<Location> = Vec::new();
+        for (n, c) in t.items.iter().enumerate() {
+            let place = at.clone().at_clip(n, &c.name);
+            self.at = place.clone();
+            if let Some(s) = self.source_of(c, kind, sub) {
+                clips.push((c, s));
+                places.push(place);
+            }
+        }
         let idx_of: HashMap<ClipId, usize> = clips.iter().enumerate().map(|(i, (c, _))| (c.id, i)).collect();
         let mut tin: Vec<Option<(Side, &Transition)>> = vec![None; clips.len()];
         let mut tout: Vec<Option<(Side, &Transition)>> = vec![None; clips.len()];
@@ -553,7 +588,11 @@ impl Exporter<'_> {
                     let c = clips[b].0;
                     let len = (tr.end().min(c.end()) - tr.start.max(c.start)).max(Tick::ZERO);
                     if tr.start != c.start {
-                        self.report.info("a fade-in transition not starting at its clip was moved to the clip start");
+                        self.report.info_at(
+                            keys::EDIT_TRANSITION,
+                            places[b].clone(),
+                            "a fade-in transition not starting at its clip was moved to the clip start",
+                        );
                     }
                     if len > Tick::ZERO {
                         tin[b] = Some((Side::OneSided(len), tr));
@@ -563,13 +602,13 @@ impl Exporter<'_> {
                     let c = clips[a].0;
                     let len = (tr.end().min(c.end()) - tr.start.max(c.start)).max(Tick::ZERO);
                     if tr.end() != c.end() {
-                        self.report.info("a fade-out transition not ending at its clip was moved to the clip end");
+                        self.report.info_at(keys::EDIT_TRANSITION, places[a].clone(), "a fade-out transition not ending at its clip was moved to the clip end");
                     }
                     if len > Tick::ZERO {
                         tout[a] = Some((Side::OneSided(len), tr));
                     }
                 }
-                _ => self.report.warn("a transition without an exported clip was dropped"),
+                _ => self.report.warn_at(keys::EDIT_TRANSITION, at.clone(), "a transition without an exported clip was dropped"),
             }
         }
         let mut out = Vec::new();
@@ -600,14 +639,19 @@ impl Exporter<'_> {
                 _ => e,
             };
             if c.speed != 1.0 || c.reverse || c.frame_hold.is_some() {
-                self.report.warn("speed changes, reverse playback and frame holds are not exported (clips play at 100%)");
+                self.report.warn_at(
+                    keys::EDIT_SPEED,
+                    places[i].clone(),
+                    "speed changes, reverse playback and frame holds are not exported (clips play at 100%)",
+                );
             }
             let source = self.doc.sources[src].clone();
             // clips play at 100% here, so timeline and media advance together
             let start = c.source_in + (seg_start - s) - source.offset;
             if start < Tick::ZERO {
-                self.report.warn("a clip uses media before the start of its (trimmed) essence");
+                self.report.warn_at(keys::SKELETON_CUT, places[i].clone(), "a clip uses media before the start of its (trimmed) essence");
             }
+            self.at = places[i].clone();
             let mut gain = if kind == TrackKind::Audio { self.gain_of(c, &source) } else { None };
             if let Some(Gain::Varying { points, .. }) = &mut gain {
                 for p in points.iter_mut() {
@@ -821,7 +865,10 @@ fn build_sequence(
                 _ => AudioChannels::Stereo,
             };
         }
-        build_track(b, &mut track, kind, t, sources, item_of, report);
+        // what the track loses is reported at the track
+        let mut notes = Report::default();
+        build_track(b, &mut track, kind, t, sources, item_of, &mut notes);
+        report.extend_at(notes, &Location::sequence(&comp.name).on_track(kind, idx));
         seq.tracks_mut(kind).push(track);
     }
     if seq.video_tracks.is_empty() {

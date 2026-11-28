@@ -12,6 +12,7 @@ mod otio;
 mod point_markers;
 mod prproj;
 mod rates;
+mod report_keys;
 mod support;
 mod uncarried_clips;
 mod wav_extensible;

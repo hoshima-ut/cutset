@@ -24,6 +24,7 @@ use filmcraft_project::{ClipId, ItemId, Project, Sequence, SequenceSettings, Tra
 use filmcraft_time::{Tick, TimeRange};
 
 use crate::commands::{bad, bool_p, str_p, u64_p};
+use crate::interchange::report_entries;
 use crate::{EngineError, Result, Session};
 
 /// Where exported audio goes.
@@ -434,7 +435,7 @@ pub fn export_aaf(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let (bytes, report) = filmcraft_interchange::aaf::export(&s.project, seq, &opts).map_err(|e| EngineError::Other(e.to_string()))?;
     s.services.write_file(&path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    Ok(json!({"path": path, "bytes": bytes.len(), "mediaFiles": files, "report": report_json(&report)}))
+    Ok(json!({"path": path, "bytes": bytes.len(), "mediaFiles": files, "report": report_json(&report), "reportEntries": report_entries(&report)}))
 }
 
 /// `file.exportOmf`
@@ -458,7 +459,7 @@ pub fn export_omf(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(EngineError::Other("the OMF file would exceed 2 GB; use separate audio files or trim the audio".into()));
     }
     s.services.write_file(&path, &bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
-    Ok(json!({"path": path, "bytes": bytes.len(), "mediaFiles": files, "report": report_json(&report)}))
+    Ok(json!({"path": path, "bytes": bytes.len(), "mediaFiles": files, "report": report_json(&report), "reportEntries": report_entries(&report)}))
 }
 
 /// `file.importAaf` (and OMF): import a document as sequences.

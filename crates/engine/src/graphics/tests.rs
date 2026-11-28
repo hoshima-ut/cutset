@@ -992,3 +992,25 @@ fn applied_effects_render_the_same_before_or_after_the_intrinsic_ones() {
     }
     check(s, clip, "video clip");
 }
+
+/// The command's structured report files the lost title under its element key, at its track, so
+/// it can be matched against the handoff records.
+#[test]
+fn interchange_export_files_the_title_under_its_element_key() {
+    let d = std::env::temp_dir().join(format!("fc-title-keys-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    let mut s = demo();
+    let r = s.execute("graphics.newText", json!({"text": "Opening line", "time": 0, "seconds": 2.0})).unwrap();
+    let clip = ClipId(r["clip"].as_u64().unwrap());
+    let q = s.active_sequence().unwrap();
+    let (track, _) = q.find_item(clip).unwrap();
+    let number = q.video_tracks.iter().position(|t| t.id == track).unwrap() + 1;
+    for format in ["xml", "aaf"] {
+        let path = d.join(format!("cut.{format}")).to_string_lossy().to_string();
+        let r = s.execute("file.exportInterchange", json!({"format": format, "path": path})).unwrap();
+        let entries = r["reportEntries"].as_array().unwrap();
+        let titled = entries.iter().filter(|e| e["key"] == "text.title" && e["location"]["track"] == format!("V{number}")).count();
+        assert_eq!(titled, 1, "{format}: {}", r["reportEntries"]);
+    }
+    let _ = std::fs::remove_dir_all(&d);
+}

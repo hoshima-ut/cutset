@@ -42,6 +42,8 @@ mod otio;
 
 mod common;
 mod comp;
+pub mod report_keys;
+mod report_locate;
 mod timeline_model;
 pub use craft_audio::essence_pcm as wav;
 #[cfg(test)]
@@ -55,6 +57,7 @@ use serde::{Deserialize, Serialize};
 
 pub use common::{file_url_to_path, path_to_file_url, resolve_path};
 pub use comp::ExtractedMedia;
+pub use report_keys::Location;
 
 /// Warn once when an export cannot carry exact marker metadata, including nested/source markers.
 fn warn_marker_metadata_loss(project: &Project, sequence: ItemId, report: &mut Report) {
@@ -222,6 +225,20 @@ pub struct ReportEntry {
     pub message: String,
     /// How many times this message occurred.
     pub count: u32,
+    /// The element of the handoff element list this entry is about (`edit.speed`, `text.title`,
+    /// `origin.effect`, …; see [`report_keys`]). `None` when the message maps to no element.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// Where it happened: sequence, track, clip. `None` when the reader or writer does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<Location>,
+}
+
+impl ReportEntry {
+    /// Whether `other` is the same note (it would merge into this one with a count).
+    fn same_as(&self, other: &ReportEntry) -> bool {
+        self.level == other.level && self.message == other.message && self.key == other.key && self.location == other.location
+    }
 }
 
 /// What an import/export could not represent exactly. Identical messages are merged with a count.
@@ -242,19 +259,26 @@ impl Report {
     pub fn push(&mut self, level: Level, message: impl Into<String>) {
         self.push_n(level, message, 1);
     }
-    /// Record `count` occurrences of one message in a single step.
+    /// Record `count` occurrences of one message in a single step. Its element key comes from the
+    /// message's form ([`report_keys::element_key`]); it has no location.
     pub fn push_n(&mut self, level: Level, message: impl Into<String>, count: u32) {
+        let message = message.into();
+        let key = report_keys::element_key(&message);
+        self.push_at(level, key, None, message, count);
+    }
+    /// Record `count` occurrences of one message about element `key` at `location`. Entries merge
+    /// when level, message, key and location are all the same.
+    pub fn push_at(&mut self, level: Level, key: Option<&str>, location: Option<Location>, message: impl Into<String>, count: u32) {
         if count == 0 {
             return;
         }
-        let mut message = message.into();
-        if self.entries.len() >= MAX_REPORT_ENTRIES && !self.entries.iter().any(|e| e.level == level && e.message == message) {
-            message = "further diagnostics omitted".into();
+        let mut entry = ReportEntry { level, message: message.into(), count, key: key.map(str::to_owned), location };
+        if self.entries.len() >= MAX_REPORT_ENTRIES && !self.entries.iter().any(|e| e.same_as(&entry)) {
+            entry = ReportEntry { level, message: "further diagnostics omitted".into(), count, key: None, location: None };
         }
-        if let Some(e) = self.entries.iter_mut().find(|e| e.level == level && e.message == message) {
-            e.count = e.count.saturating_add(count);
-        } else {
-            self.entries.push(ReportEntry { level, message, count });
+        match self.entries.iter_mut().find(|e| e.same_as(&entry)) {
+            Some(e) => e.count = e.count.saturating_add(count),
+            None => self.entries.push(entry),
         }
     }
     pub fn warn(&mut self, message: impl Into<String>) {
@@ -262,6 +286,48 @@ impl Report {
     }
     pub fn info(&mut self, message: impl Into<String>) {
         self.push(Level::Info, message);
+    }
+    /// A warning about element `key` at `location`.
+    pub fn warn_at(&mut self, key: &str, location: Location, message: impl Into<String>) {
+        self.push_at(Level::Warning, Some(key), Some(location), message, 1);
+    }
+    /// A note about element `key` at `location`.
+    pub fn info_at(&mut self, key: &str, location: Location, message: impl Into<String>) {
+        self.push_at(Level::Info, Some(key), Some(location), message, 1);
+    }
+    /// Add the entries of `other`, placing those without a location at `location`.
+    pub fn extend_at(&mut self, other: Report, location: &Location) {
+        for e in other.entries {
+            let at = e.location.unwrap_or_else(|| location.clone());
+            self.push_at(e.level, e.key.as_deref(), Some(at), e.message, e.count);
+        }
+    }
+    /// The entries about element `key`.
+    pub fn keyed<'a>(&'a self, key: &'a str) -> impl Iterator<Item = &'a ReportEntry> {
+        self.entries.iter().filter(move |e| e.key.as_deref() == Some(key))
+    }
+    /// Give the entries from index `from` on that have a key but no location the places `locate`
+    /// finds for them: one entry per place. A reader may say the same thing twice about one clip,
+    /// so a count beyond the places goes to the last place. Used where a shared reader or writer
+    /// reports a loss without saying where it was.
+    pub(crate) fn locate_from(&mut self, from: usize, mut locate: impl FnMut(&ReportEntry) -> Vec<Location>) {
+        if from >= self.entries.len() {
+            return;
+        }
+        let tail = self.entries.split_off(from);
+        for e in tail {
+            let mut places = if e.key.is_some() && e.location.is_none() { locate(&e) } else { Vec::new() };
+            places.truncate(MAX_REPORT_ENTRIES.saturating_sub(self.entries.len()));
+            let Some(last) = places.pop() else {
+                self.push_at(e.level, e.key.as_deref(), e.location, e.message, e.count);
+                continue;
+            };
+            let rest = e.count.saturating_sub(u32::try_from(places.len()).unwrap_or(u32::MAX)).max(1);
+            for place in places {
+                self.push_at(e.level, e.key.as_deref(), Some(place), e.message.clone(), 1);
+            }
+            self.push_at(e.level, e.key.as_deref(), Some(last), e.message, rest);
+        }
     }
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
@@ -360,11 +426,19 @@ pub(crate) fn bound_start_timecodes(imported: &mut Imported, report: &mut Report
         let name = item.name.clone();
         if let Some(seq) = item.as_sequence_mut() {
             if !common::plausible_rate(seq.settings.frame_rate) {
-                report.warn(format!("sequence \"{name}\" has an implausible frame rate ({}); the default was used", seq.settings.frame_rate));
+                report.warn_at(
+                    report_keys::SKELETON_SEQUENCE,
+                    Location::sequence(&name),
+                    format!("sequence \"{name}\" has an implausible frame rate ({}); the default was used", seq.settings.frame_rate),
+                );
                 seq.settings.frame_rate = FrameRate::default();
             }
             if seq.start_timecode.unsigned_abs() > MAX_START_TIMECODE {
-                report.warn(format!("sequence \"{name}\" has an out-of-range start timecode ({} frames); it starts at 0", seq.start_timecode));
+                report.warn_at(
+                    report_keys::SKELETON_START_TC,
+                    Location::sequence(&name),
+                    format!("sequence \"{name}\" has an out-of-range start timecode ({} frames); it starts at 0", seq.start_timecode),
+                );
                 seq.start_timecode = 0;
             }
         } else if let Some(media) = item.as_media_mut() {
