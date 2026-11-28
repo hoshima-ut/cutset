@@ -573,19 +573,19 @@ fn app_creator(
         }
         // Development builds have no Cutset binary release channel.
         app.disable_updates();
-        if let Some(health) = session_notice {
-            if health.previous_unclean || health.warning {
-                let message = if health.previous_unclean {
-                    "The previous Cutset Nightly session did not finish normally. Open Help → Reveal Log Files to inspect the session log."
-                } else {
-                    "Cutset Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
-                };
-                let mut notice = filmcraft_ui_egui::notices::Notice::new(filmcraft_ui_egui::os_window::name(), vec![message.to_owned()]);
-                // Cleared only once a kept pass drew the notice: closing before that keeps the
-                // interruption record for the next launch instead of dropping it unseen.
-                notice.shown = Some(health.shown.clone());
-                app.notice = Some(notice);
-            }
+        if let Some(health) = session_notice
+            && (health.previous_unclean || health.warning)
+        {
+            let message = if health.previous_unclean {
+                "The previous Cutset Nightly session did not finish normally. Open Help → Reveal Log Files to inspect the session log."
+            } else {
+                "Cutset Nightly could not record session health in its private profile. You can still edit, but abnormal-exit detection is unavailable."
+            };
+            let mut notice = filmcraft_ui_egui::notices::Notice::new(filmcraft_ui_egui::os_window::name(), vec![message.to_owned()]);
+            // Cleared only once a kept pass drew the notice: closing before that keeps the
+            // interruption record for the next launch instead of dropping it unseen.
+            notice.shown = Some(health.shown.clone());
+            app.notice = Some(notice);
         }
         app.graphics_notice = notice;
         if recover == Some(false) {

@@ -33,6 +33,15 @@ impl Driver {
         self.harness.output().viewport_output.get(&egui::ViewportId::ROOT).is_some_and(|v| v.commands.contains(cmd))
     }
 
+    /// The app let the window's close go on: it did not hold the window (a hold cancels the close and brings the
+    /// window forward with `Minimized(false)` to ask), and off macOS nothing cancelled the close. On macOS the craft
+    /// runtime cancels every close the app allows and quits through `-[NSApplication terminate:]` instead
+    /// (`craft_quit::quit`), so there the `CancelClose` is the quit going through.
+    fn close_went_through(&self) -> bool {
+        let held = self.sent(&egui::ViewportCommand::Minimized(false));
+        !held && (cfg!(target_os = "macos") || !self.sent(&egui::ViewportCommand::CancelClose))
+    }
+
     /// Make an unsaved change.
     fn edit(&mut self) {
         let c = self.v1(0);
@@ -394,13 +403,14 @@ fn quitting_with_unsaved_changes_asks_to_save() {
     assert!(d.app().session.is_dirty() && !d.app().quit_confirmed);
     d.request_close();
     assert!(d.sent(&egui::ViewportCommand::CancelClose), "asks again");
+    assert!(!d.close_went_through(), "a held close does not go through");
     d.frames(2);
     // Don't Save discards the changes (and their recovery snapshot) and closes the window
     d.click("quit.dontSave");
     assert!(d.app().quit_confirmed && !d.app().session.is_dirty());
     assert!(d.app().ui.clip_dialog.is_none());
     d.request_close();
-    assert!(!d.sent(&egui::ViewportCommand::CancelClose), "the confirmed quit goes through");
+    assert!(d.close_went_through(), "the confirmed quit goes through");
 }
 
 /// #1943: the macOS menu bar's Quit (Cmd+Q) sends `app.quit` to the command inbox; with unsaved
@@ -444,7 +454,7 @@ fn quit_save_on_a_new_project_uses_the_save_dialog_and_scripted_quit_does_not_as
     assert!(path.exists(), "saved to the chosen file");
     let _ = std::fs::remove_file(&path);
     d.request_close();
-    assert!(!d.sent(&egui::ViewportCommand::CancelClose));
+    assert!(d.close_went_through());
     // the control channel's app.quit quits without the prompt
     let mut d = Driver::demo();
     d.edit();
