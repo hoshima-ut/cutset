@@ -846,8 +846,11 @@ pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let mut wrote = false;
     for (cmd, mut p) in actions {
         // a drag of a property is one undo step: the first change of each press begins a new one,
-        // the rest fold into it (like Effect Controls, #201 / #887)
-        if matches!(cmd.as_str(), "graphics.set" | "graphics.setCharStyle") && down {
+        // the rest fold into it (like Effect Controls, #201 / #887); so are the template
+        // properties and the Responsive Design and Roll/Crawl frame counts (#33)
+        if matches!(cmd.as_str(), "graphics.set" | "graphics.setCharStyle" | "graphics.template.set" | "graphics.setResponsiveTime" | "graphics.setRoll")
+            && down
+        {
             p["merge"] = json!(true);
             p["begin"] = json!(begun != press);
             wrote = true;

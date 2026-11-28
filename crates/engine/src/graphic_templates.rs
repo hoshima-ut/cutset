@@ -269,8 +269,9 @@ fn mt_at_playhead(s: &Session, it: &TrackItem) -> Tick {
 }
 
 /// Set template controls `values` ({control id or name: value}) on `clip`, each as its own
-/// property change (callers fold the undo steps).
-fn set_controls(s: &mut Session, clip: ClipId, values: &serde_json::Map<String, Value>) -> Result<usize> {
+/// property change (callers fold the undo steps); `merge` folds them into the previous change
+/// with that key (a drag).
+fn set_controls(s: &mut Session, clip: ClipId, values: &serde_json::Map<String, Value>, merge: Option<&str>) -> Result<usize> {
     let it = clip_item(s, clip)?;
     let link = it.graphic.as_ref().and_then(|m| m.template.clone()).ok_or_else(|| bad("graphics.template.set", "the graphic was not made from a template"))?;
     let tl = s.playhead().clamp(it.start, it.end() - Tick(1));
@@ -305,7 +306,7 @@ fn set_controls(s: &mut Session, clip: ClipId, values: &serde_json::Map<String, 
                 props.insert(c.param.clone(), v.clone());
             }
         }
-        set_props(s, clip, ei, &props, tl, "Change Template Property", None)?;
+        set_props(s, clip, ei, &props, tl, "Change Template Property", merge)?;
         n += 1;
     }
     Ok(n)
@@ -342,7 +343,7 @@ fn apply_template(s: &mut Session, p: &Value) -> Result<Value> {
     })?;
     if let Some(vals) = p.get("values").and_then(Value::as_object) {
         let vals = vals.clone();
-        if let Err(e) = set_controls(s, clip, &vals) {
+        if let Err(e) = set_controls(s, clip, &vals, None) {
             // undo the whole apply
             fold_undo(s, before, "Apply Graphics Template");
             let _ = s.execute("edit.undo", json!({}));
@@ -615,8 +616,23 @@ fn dur_p(s: &Session, p: &Value, key: &str) -> Option<Tick> {
     p.get(key).and_then(Value::as_i64).map(Tick)
 }
 
-fn edit_meta(s: &mut Session, clip: ClipId, label: &str, f: impl FnOnce(&mut GraphicMeta, &TrackItem) -> Result<()>) -> Result<GraphicMeta> {
-    s.edit_sequence(label, |q, _, _| {
+/// The merge key of a pointer gesture (`merge`: a drag is one undo step), or None; `begin`
+/// starts a new step (#201, #33).
+fn gesture_key(s: &mut Session, p: &Value, key: String) -> Option<String> {
+    if bool_p(p, "begin").unwrap_or(false) {
+        s.history.merge_key = None;
+    }
+    bool_p(p, "merge").unwrap_or(false).then_some(key)
+}
+
+fn edit_meta(
+    s: &mut Session,
+    clip: ClipId,
+    label: &str,
+    merge: Option<&str>,
+    f: impl FnOnce(&mut GraphicMeta, &TrackItem) -> Result<()>,
+) -> Result<GraphicMeta> {
+    s.edit_sequence_as(label, merge, |q, _, _| {
         let (_, it) = q.find_item_mut(clip).ok_or(filmcraft_edit::EditError::NoItem(clip))?;
         let mut m = it.graphic.as_deref().cloned().unwrap_or_default();
         f(&mut m, it)?;
@@ -633,7 +649,8 @@ fn set_roll(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let (pre, ei, eo, post) = (dur_p(s, p, "preroll"), dur_p(s, p, "easeIn"), dur_p(s, p, "easeOut"), dur_p(s, p, "postroll"));
     let (so, eoff) = (bool_p(p, "startOffScreen"), bool_p(p, "endOffScreen"));
-    let m = edit_meta(s, clip, "Roll/Crawl Options", |m, _| {
+    let merge = gesture_key(s, p, format!("graphics.setRoll:{}", clip.0));
+    let m = edit_meta(s, clip, "Roll/Crawl Options", merge.as_deref(), |m, _| {
         if let Some(x) = mode {
             m.roll.mode = x;
         }
@@ -659,7 +676,8 @@ fn set_responsive_time(s: &mut Session, p: &Value) -> Result<Value> {
     if intro.is_none() && outro.is_none() {
         return Err(bad("graphics.setResponsiveTime", "need `introFrames` / `outroFrames` (or seconds / ticks)"));
     }
-    let m = edit_meta(s, clip, "Responsive Design - Time", |m, it| {
+    let merge = gesture_key(s, p, format!("graphics.setResponsiveTime:{}", clip.0));
+    let m = edit_meta(s, clip, "Responsive Design - Time", merge.as_deref(), |m, it| {
         if !m.has_responsive_time() {
             m.design_in = it.source_in;
             m.design_duration = Tick((it.duration.0 as f64 * it.speed.abs()).round() as i64);
@@ -1232,7 +1250,7 @@ pub fn commands() -> Vec<CommandSpec> {
             "graphics.template.set",
             "Set Template Property",
             &[],
-            r#"{"clip":id?,"control":id|name,"value":any} or {"clip":id?,"values":{control: value}}"#,
+            r#"{"clip":id?,"control":id|name,"value":any,"merge":bool? (a drag: one undo step),"begin":bool? (start a new undo gesture)} or {"clip":id?,"values":{control: value},"merge":bool?,"begin":bool?}"#,
             has_graphic,
             |s, p| {
                 let clip = target_clip(s, p).ok_or_else(|| bad("graphics.template.set", "no graphic clip"))?;
@@ -1243,8 +1261,10 @@ pub fn commands() -> Vec<CommandSpec> {
                 if vals.is_empty() {
                     return Err(bad("graphics.template.set", "need `control` and `value`, or `values`"));
                 }
+                let names = vals.keys().map(String::as_str).collect::<Vec<_>>().join(",");
+                let merge = gesture_key(s, p, format!("graphics.template.set:{}:{names}", clip.0));
                 let before = s.history.undo.len();
-                let n = set_controls(s, clip, &vals);
+                let n = set_controls(s, clip, &vals, merge.as_deref());
                 fold_undo(s, before, "Change Template Property");
                 Ok(json!({"clip": clip.0, "set": n?}))
             },
@@ -1260,7 +1280,7 @@ pub fn commands() -> Vec<CommandSpec> {
             "graphics.setRoll",
             "Roll/Crawl Options",
             &[],
-            r#"{"clip":id?,"mode":"off|roll|crawlLeft|crawlRight"?,"startOffScreen":bool?,"endOffScreen":bool?,"prerollFrames":n?,"easeInFrames":n?,"easeOutFrames":n?,"postrollFrames":n? (or …Seconds, or ticks as preroll/easeIn/easeOut/postroll)}"#,
+            r#"{"clip":id?,"mode":"off|roll|crawlLeft|crawlRight"?,"startOffScreen":bool?,"endOffScreen":bool?,"prerollFrames":n?,"easeInFrames":n?,"easeOutFrames":n?,"postrollFrames":n? (or …Seconds, or ticks as preroll/easeIn/easeOut/postroll),"merge":bool?,"begin":bool? (start a new undo gesture)}"#,
             has_graphic,
             set_roll,
         ),
@@ -1268,7 +1288,7 @@ pub fn commands() -> Vec<CommandSpec> {
             "graphics.setResponsiveTime",
             "Responsive Design - Time",
             &[],
-            r#"{"clip":id?,"introFrames":n?,"outroFrames":n? (or introSeconds / outroSeconds, or ticks as intro / outro)}"#,
+            r#"{"clip":id?,"introFrames":n?,"outroFrames":n? (or introSeconds / outroSeconds, or ticks as intro / outro),"merge":bool?,"begin":bool? (start a new undo gesture)}"#,
             has_graphic,
             set_responsive_time,
         ),

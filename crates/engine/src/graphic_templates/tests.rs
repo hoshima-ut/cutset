@@ -40,6 +40,24 @@ fn clip_of(v: &Value) -> ClipId {
     ClipId(v["clip"].as_u64().unwrap())
 }
 
+/// #33: the Properties panel sends a dragged template property with `merge` (the first change of
+/// a press with `begin`), so the drag is one undo step and one Undo brings back the value.
+#[test]
+fn a_merged_template_property_drag_is_one_undo_step() {
+    let mut s = demo("gt-merge-drag");
+    let c = clip_of(&s.execute("graphics.template.apply", json!({"template": "builtin:end-credits-roll"})).unwrap());
+    let heading = |s: &mut Session| s.execute("graphics.template.controls", json!({"clip": c.0})).unwrap()["controls"][0]["value"].clone();
+    let before = heading(&mut s);
+    let undo = s.history.undo.len();
+    for (i, v) in ["A", "AB", "ABC"].into_iter().enumerate() {
+        s.execute("graphics.template.set", json!({"clip": c.0, "control": "heading", "value": v, "merge": true, "begin": i == 0})).unwrap();
+    }
+    assert_eq!(s.history.undo.len(), undo + 1, "one undo step for the whole drag");
+    assert_eq!(heading(&mut s), "ABC");
+    s.execute("edit.undo", json!({})).unwrap();
+    assert_eq!(heading(&mut s), before);
+}
+
 #[test]
 fn template_exports_keep_distinct_non_ascii_names() {
     let mut s = demo("gt-unicode-export");
