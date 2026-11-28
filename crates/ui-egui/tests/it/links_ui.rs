@@ -32,8 +32,9 @@ fn community_links_everywhere() {
     for (id, label, _) in links::ALL {
         assert!(text.contains(id) && text.contains(label), "Help menu lists {id}");
     }
-    // Header: the project button is always there.
-    assert_eq!(d.ids("header.github"), vec!["header.github".to_string()]);
+    // Header: Cutset keeps the header for the edit's own state; the links above (Help) and below
+    // (About, Home) are where the source and handbook are reached.
+    assert!(d.ids("header.github").is_empty(), "no link button in the header");
     d.snapshot("header");
     // About dialog: source and handbook.
     d.ok("engine.execute", json!({"command": "app.about", "params": {}}));

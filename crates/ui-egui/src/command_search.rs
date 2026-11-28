@@ -139,8 +139,35 @@ fn tier(text: &[(char, bool)], query: &[char], compact: &[char]) -> Option<Tier>
 
 /// How well `item` matches: the best tier over its names, its menu path and its id; a match in a
 /// name beats the same match in the path or the id.
+/// Everyday editing words a command is also found by: the names editors say out loud, in Japanese
+/// and English, besides the menu label. Generic craft vocabulary, not another product's wording.
+pub fn aliases(id: &str) -> &'static [&'static str] {
+    match id {
+        "sequence.addEdit" => &["カット", "切る", "分割", "cut", "split"],
+        "sequence.addEditAllTracks" => &["全トラックでカット", "cut all tracks"],
+        "edit.rippleDelete" => &["詰めて削除", "リップル削除", "ripple delete", "close gap"],
+        "sequence.lift" => &["持ち上げ", "抜き取り", "lift"],
+        "sequence.extract" => &["抜き出し", "詰めて抜く", "extract"],
+        "clip.speedDuration" => &["速度", "スピード", "スロー", "早送り", "speed", "slow motion", "duration"],
+        "clip.audioGain" => &["音量", "ゲイン", "volume", "gain"],
+        "markers.markIn" => &["イン点", "in point"],
+        "markers.markOut" => &["アウト点", "out point"],
+        "sequence.matchFrame" => &["元素材を開く", "match frame"],
+        "file.exportMedia" => &["書き出し", "エクスポート", "レンダリング", "export", "render"],
+        "media.linkMedia" => &["再リンク", "リンク切れ", "relink", "offline"],
+        "trim.applyDefaultTransition" => &["ディゾルブ", "トランジション", "クロスフェード", "dissolve", "transition", "crossfade"],
+        "transcript.removePauses" => &["無音", "間を詰める", "silence", "pauses"],
+        _ => &[],
+    }
+}
+
 fn score(item: &Item, query: &[char], compact: &[char]) -> Option<(Tier, bool)> {
-    let names = [&item.label, &item.english].into_iter().filter_map(|t| tier(&fold(t), query, compact)).max().map(|t| (t, true));
+    let names = [item.label.as_str(), item.english.as_str()]
+        .into_iter()
+        .chain(aliases(&item.id).iter().copied())
+        .filter_map(|t| tier(&fold(t), query, compact))
+        .max()
+        .map(|t| (t, true));
     let others = [&item.path, &item.id].into_iter().filter_map(|t| tier(&fold(t), query, compact)).max().map(|t| (t, false));
     names.max(others)
 }
@@ -537,6 +564,16 @@ mod tests {
 
     fn ids(items: &[Item], order: &[usize]) -> Vec<String> {
         order.iter().map(|&i| items[i].id.clone()).collect()
+    }
+
+    /// Editors find a command by the word they say, even when the menu calls it something else.
+    #[test]
+    fn everyday_words_find_their_command() {
+        let items = vec![item("sequence.addEdit", "Add Edit"), item("edit.rippleDelete", "Ripple Delete"), item("clip.speedDuration", "Speed/Duration…")];
+        for (word, id) in [("カット", "sequence.addEdit"), ("split", "sequence.addEdit"), ("詰めて", "edit.rippleDelete"), ("スロー", "clip.speedDuration")]
+        {
+            assert_eq!(ids(&items, &ranked(&items, word, &[])).first().map(String::as_str), Some(id), "{word}");
+        }
     }
 
     #[test]
