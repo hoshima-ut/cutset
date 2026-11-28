@@ -568,6 +568,8 @@ fn app_creator(
             log::warn!("first-launch workspace not written: {e}");
         }
         let mut app = FilmcraftApp::new(session);
+        // the first launches show the next-step strip (#30)
+        app.count_launch();
         if show_home {
             app.ui.mode = filmcraft_ui_egui::state::Mode::Import;
         }

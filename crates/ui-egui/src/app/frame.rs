@@ -65,7 +65,15 @@ impl FilmcraftApp {
             header::show(self, ui, header);
         }
         let status_h = if self.ui.show_status_bar { 20.0 } else { 0.0 };
-        let body = egui::Rect::from_min_max(egui::pos2(full.min.x + 1.0, header.max.y + 1.0), egui::pos2(full.max.x - 1.0, full.max.y - status_h - 2.0));
+        crate::first_steps::follow(self);
+        // the next-step strip of the first launches sits under the editor, above the status bar
+        let steps_h = if self.ui.first_steps.shown && self.ui.mode == state::Mode::Edit { crate::first_steps::HEIGHT } else { 0.0 };
+        let body =
+            egui::Rect::from_min_max(egui::pos2(full.min.x + 1.0, header.max.y + 1.0), egui::pos2(full.max.x - 1.0, full.max.y - status_h - steps_h - 2.0));
+        if steps_h > 0.0 {
+            let strip = egui::Rect::from_min_max(egui::pos2(full.min.x, body.max.y + 1.0), egui::pos2(full.max.x, full.max.y - status_h));
+            crate::first_steps::show(self, ui, strip);
+        }
         match self.ui.mode {
             // Cutset's Simple workspace keeps the panels it closes on a rail at the right edge
             state::Mode::Edit if crate::panel_rail::shown_in(&self.ui.workspace) => {

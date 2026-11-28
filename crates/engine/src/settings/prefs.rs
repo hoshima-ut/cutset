@@ -39,6 +39,11 @@ pub struct GeneralPrefs {
     /// (Home, first run): `matchMedia` (default), `landscape` (16:9), `portrait` (9:16) or
     /// `square` (1:1). Not shown in the dialog.
     pub new_sequence_shape: String,
+    /// How many times Cutset has started (counted up to a few): the first three launches show the
+    /// next-step strip at the bottom of the editor. Not shown in the dialog.
+    pub first_steps_launches: u32,
+    /// The next-step strip was closed with its × and is not shown again. Not shown in the dialog.
+    pub first_steps_closed: bool,
 }
 
 impl Default for GeneralPrefs {
@@ -63,6 +68,8 @@ impl Default for GeneralPrefs {
             recent_projects: Vec::new(),
             recent_commands: Vec::new(),
             new_sequence_shape: "matchMedia".into(),
+            first_steps_launches: 0,
+            first_steps_closed: false,
         }
     }
 }

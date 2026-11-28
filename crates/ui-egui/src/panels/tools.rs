@@ -46,6 +46,12 @@ fn tooltip(app: &FilmcraftApp, tool: Tool) -> String {
     }
 }
 
+/// The hover hint of a Tools-panel button: the shown tool's name and key, then, for a group, the
+/// name and key of each other tool in it, one a line.
+fn group_tooltip(app: &FilmcraftApp, current: Tool, group: &[Tool]) -> String {
+    std::iter::once(current).chain(group.iter().copied().filter(|t| *t != current)).map(|t| tooltip(app, t)).collect::<Vec<_>>().join("\n")
+}
+
 fn flyout_label(app: &FilmcraftApp, tool: Tool) -> String {
     let label = app.ui.language.tr(tool.label());
     match shortcut_text(app, tool) {
@@ -66,9 +72,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         let Some(at) = button_pos(rect, i, count) else { break };
         let current = if group.contains(&app.ui.tool) { app.ui.tool } else { group[0] };
         let r = Rect::from_min_size(at, vec2(SIZE, SIZE));
-        let tip = tooltip(app, current);
+        let tip = group_tooltip(app, current, &group);
         let resp = ui.interact(r, egui::Id::unique(("tool", format!("{:?}", group[0]))), Sense::click_and_drag()).on_hover_text(tip);
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, resp.enabled(), app.ui.tool == current, current.label()));
+        let name = app.ui.language.tr(current.label()).to_owned();
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, resp.enabled(), app.ui.tool == current, &name));
         for tl in &group {
             if *tl == current {
                 app.auto.add_response(&format!("tools.{tl:?}"), &resp, tl.label());
@@ -151,6 +158,21 @@ mod tests {
             app.session.execute("shortcuts.clear", serde_json::json!({"command": command})).unwrap();
             assert_eq!(tooltip(&app, tool), label);
             assert_eq!(flyout_label(&app, tool), label);
+        }
+    }
+
+    #[test]
+    fn a_group_hint_names_every_tool_in_it_with_its_key_the_shown_one_first() {
+        let app = FilmcraftApp::new(filmcraft_engine::Session::default());
+        for group in Tool::groups() {
+            let shown = *group.last().unwrap();
+            let tip = group_tooltip(&app, shown, &group);
+            let lines: Vec<&str> = tip.lines().collect();
+            assert_eq!(lines.len(), group.len(), "{tip}");
+            assert_eq!(lines[0], tooltip(&app, shown));
+            for tool in &group {
+                assert!(lines.contains(&tooltip(&app, *tool).as_str()), "{tool:?} missing from {tip}");
+            }
         }
     }
 

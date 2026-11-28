@@ -449,6 +449,9 @@ pub struct UiState {
     pub marker_properties: Option<crate::panels::marker_properties::Draft>,
     #[serde(skip)]
     pub custom_label_color: Option<crate::panels::custom_colors::Draft>,
+    /// The next-step strip of the first launches (`first_steps`).
+    #[serde(skip)]
+    pub first_steps: crate::first_steps::State,
     #[serde(default)]
     pub language: crate::i18n::Language,
     pub tool: Tool,
@@ -1023,6 +1026,7 @@ impl Default for UiState {
             markers_panel: Default::default(),
             palette_manager: None,
             custom_label_color: None,
+            first_steps: Default::default(),
             language: crate::i18n::Language::default(),
             tool: Tool::Selection,
             mode: Mode::Edit,

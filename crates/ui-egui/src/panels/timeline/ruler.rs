@@ -21,6 +21,42 @@ pub fn ruler_steps(frame_px: f64, base: i64) -> (i64, i64) {
     (minor, label_step)
 }
 
+/// Split (#30): a labelled button showing the key Add Edit has in the current keymap, that runs
+/// Add Edit at the playhead. Its right edge is at `right_top`; returns its left edge.
+fn split_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, t: &Tokens) -> f32 {
+    let name = tl!("Split");
+    let key = app.session.shortcuts.primary("sequence.addEdit").map(|k| crate::menus::shortcut_text(&k));
+    let font = Tokens::ui(12.0);
+    let name_g = ui.painter().layout_no_wrap(name.to_owned(), font.clone(), t.text);
+    let key_g = key.as_ref().map(|k| ui.painter().layout_no_wrap(k.clone(), font.clone(), t.text_dim));
+    let inner = name_g.size().x + key_g.as_ref().map_or(0.0, |g| g.size().x + 6.0);
+    let r = Rect::from_min_max(pos2(right_top.x - inner - 16.0, right_top.y), pos2(right_top.x, right_top.y + 20.0));
+    let label = key.as_ref().map_or_else(|| name.to_owned(), |k| format!("{name} {k}"));
+    let resp = ui.interact(r, egui::Id::unique("tl-split"), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+    app.auto.add_response("timeline.split", &resp, &label);
+    let p = ui.painter();
+    p.rect_filled(r, 4.0, if resp.hovered() { t.button_hover } else { t.panel_bg });
+    p.rect_stroke(r, 4.0, Stroke::new(1.0, t.button_border), egui::StrokeKind::Inside);
+    if resp.has_focus() {
+        p.rect_stroke(r.expand(1.0), 5.0, Stroke::new(1.5, t.focus), egui::StrokeKind::Outside);
+    }
+    let mut x = r.min.x + 8.0;
+    let name_w = name_g.size().x;
+    p.galley(pos2(x, r.center().y - name_g.size().y / 2.0), name_g, t.text);
+    if let Some(g) = key_g {
+        x += name_w + 6.0;
+        p.galley(pos2(x, r.center().y - g.size().y / 2.0), g, t.text_dim);
+    }
+    if resp.clicked() {
+        let ctx = ui.ctx().clone();
+        if let Err(e) = crate::menus::invoke(app, &ctx, "sequence.addEdit", json!({})) {
+            app.ui.status = e;
+        }
+    }
+    r.min.x
+}
+
 /// Draw editable timecode, the timeline toolbar and ruler. Rejected timecode edits report a status message; toolbar command errors are ignored.
 pub(super) fn draw_top(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, seq: &Sequence, layout: &Layout, t: &Tokens, seq_id: ItemId) {
     let p = ui.painter().clone();
@@ -31,7 +67,9 @@ pub(super) fn draw_top(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, se
     p.rect_filled(Rect::from_min_max(rect.min, pos2(rect.max.x, ruler.max.y)), 0.0, t.panel_bg);
     // current timecode: Premiere's big blue timecode
     let tc = format_time(app.session.playhead(), rate, seq.settings.drop_frame, seq.settings.display, seq.settings.sample_rate as i64);
-    let tc_rect = Rect::from_min_size(pos2(rect.min.x + 14.0, rect.min.y + 4.0), vec2(hw - 20.0, 20.0));
+    // the labelled Split button shares the timecode's row, at the right of the header column
+    let split_x = split_button(app, ui, pos2(rect.min.x + hw - 6.0, rect.min.y + 4.0), t);
+    let tc_rect = Rect::from_min_size(pos2(rect.min.x + 14.0, rect.min.y + 4.0), vec2((split_x - 4.0 - (rect.min.x + 14.0)).max(40.0), 20.0));
     let tc_id = egui::Id::unique(("timeline-tc", seq_id));
     match crate::widgets::timecode_field(
         ui,
