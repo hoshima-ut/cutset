@@ -11,6 +11,9 @@
 //! - `fixtures [crate…]`: pre-generate the ffmpeg fixture matrix of the oracle tests (runs each
 //!   crate's ignored `generate_fixtures` test, i.e. the same generators the tests use) and print
 //!   what was made, reused or skipped.
+//! - `fixtures --handoff [--out DIR] [--seconds N]`: the synthetic media of the handoff base cases
+//!   and `.prproj` samples, with `manifest.json` and `media.sha256` (`handoff/`). ffmpeg only, no
+//!   other build.
 //! - `parity [--area menus|effects|transitions] [--reference FILE] [--out FILE] [--min PERCENT]`:
 //!   measured parity of our shipped menu bar, or of the effects / transitions the Effects panel
 //!   lists, against a reference list (default: the local `plan/premiere/<area>.json`), presence and
@@ -21,6 +24,7 @@
 //! - `ci`: fmt check, clippy -D warnings, tests (`cargo nextest run` when installed) and doctests,
 //!   the i18n report, layers, assets, wasm.
 
+mod handoff;
 mod ico;
 mod parity;
 mod version;
@@ -567,7 +571,10 @@ fn main() -> ExitCode {
         "layers" => layers(),
         "wasm" => wasm(),
         "assets" => assets(),
-        "fixtures" => fixtures(&std::env::args().skip(2).collect::<Vec<_>>()),
+        "fixtures" => {
+            let rest: Vec<String> = std::env::args().skip(2).collect();
+            if rest.iter().any(|a| a == "--handoff") { handoff::run(&rest) } else { fixtures(&rest) }
+        }
         "ci" => ci(),
         "i18n-report" => {
             i18n_report(false);
@@ -589,7 +596,7 @@ fn main() -> ExitCode {
             ico::run(&rest.iter().map(String::as_str).collect::<Vec<_>>())
         }
         _ => Err(
-            "usage: cargo xtask <layers|assets|wasm|web [--dev] [--serve PORT]|fixtures [crate…]|parity [--area menus|effects|transitions] [--reference FILE] [--out FILE] [--min PERCENT]|ico OUT IN…|version [set X.Y.Z]|ci|bench [args]|bench-playback [args]>"
+            "usage: cargo xtask <layers|assets|wasm|web [--dev] [--serve PORT]|fixtures [crate…]|fixtures --handoff [--out DIR] [--seconds N]|parity [--area menus|effects|transitions] [--reference FILE] [--out FILE] [--min PERCENT]|ico OUT IN…|version [set X.Y.Z]|ci|bench [args]|bench-playback [args]>"
                 .into(),
         ),
     };

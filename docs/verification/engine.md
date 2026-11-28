@@ -121,6 +121,10 @@ are never linked or shipped ([clean-room.md](https://github.com/storytold/craft-
   `prores`, `mpeg2v`, `ac3` and `codecs` (MXF, Ogg and MPEG TS / PS), and prints one `made` / `cached` / `skipped` line per fixture plus a summary. The
   `aac` and `opus` oracles here generate small per-test signals on demand, and craft-libs H.264
   encoder tests generate their own signals; none are part of the fixture matrix.
+- `cargo xtask fixtures --handoff [--out DIR] [--seconds N]` instead makes the synthetic media of
+  the editor-handoff base cases and `.prproj` samples (default `target/fixtures/handoff/`), with
+  `manifest.json` (requested attributes, ffmpeg arguments, sha256) and `media.sha256`. It runs
+  ffmpeg directly and builds nothing else (no release build); see `docs/verification/prproj-samples.md` §3.
 - Fixture sources are synthetic: `testsrc2`, `mandelbrot`, SMPTE bars, noise and fades, sine tones.
   H.264 and HEVC fixtures need ffmpeg built with libx264 and libx265. VideoToolbox fixtures are
   generated only on macOS. The Media Foundation parity tests (`crates/platform/tests/it/media_foundation.rs`,

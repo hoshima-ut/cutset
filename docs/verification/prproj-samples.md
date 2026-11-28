@@ -32,24 +32,39 @@ mkdir -p /Users/Shared/cutset-handoff/media /Users/Shared/cutset-handoff/samples
 | `/Users/Shared/cutset-handoff/media/` | 合成素材。名前を変えない |
 | `/Users/Shared/cutset-handoff/samples/<見本名>/` | 見本1件分のファイル一式（下の「6. 渡すファイル」） |
 
-**素材**。合成素材は [#6](https://github.com/hoshima-ut/cutset/issues/6) で `cargo xtask fixtures` に加わる。2026-11-29 時点で #6 は未完了で、素材はまだ生成できない。#6 が入ったら、Cutset のチェックアウトで生成先を共通フォルダーにして実行する（ffmpeg が必要）。自分で生成できない場合は、開発者が生成した素材一式と sha256 の一覧を受け取り、同じパスに置く。
+**素材**。合成素材は Cutset のチェックアウトで次の命令一つで作る（[#6](https://github.com/hoshima-ut/cutset/issues/6)）。必要なのは ffmpeg（別のプロセスとして実行するだけ）と、`xtask` のデバッグ版のビルドだけ。リリース版のビルドは要らない。自分で生成できない場合は、開発者が生成した素材一式と `media.sha256` を受け取り、同じパスに置く。
 
 ```sh
-FILMCRAFT_FIXTURES_DIR=/Users/Shared/cutset-handoff/media cargo xtask fixtures <#6 で決まる対象>
-cd /Users/Shared/cutset-handoff/media && shasum -a 256 -- * > media.sha256
+cargo xtask fixtures --handoff --out /Users/Shared/cutset-handoff/media
+cd /Users/Shared/cutset-handoff/media && shasum -a 256 -c media.sha256
 ```
 
-#6 で生成される予定の素材。ファイル名は仮で、#6 で確定する。この文書では呼び名（M1〜M7）で指す。
+`--out` を省くと `target/fixtures/handoff/` に作る（コミットしない）。命令は毎回すべて作り直す。同じ版の ffmpeg なら2回目も同じ sha256 になる（ffmpeg 9.0.2 で確認）。生成先には次の2つも書かれる。
 
-| 呼び名 | 内容 | 仮のファイル名 |
-| --- | --- | --- |
-| M1 | ソースタイムコード付き・4チャンネル音声の映像 | `m1-srctc-4ch.mov` |
-| M2 | 23.976 fps の映像 | `m2-23976.mov` |
-| M3 | 59.94 fps の映像 | `m3-5994.mov` |
-| M4 | 3840×2160 の映像 | `m4-uhd.mov` |
-| M5 | 可変フレームレートの縦長映像 | `m5-vfr-vertical.mp4` |
-| M6 | 44.1 kHz の音声 | `m6-44k1.wav` |
-| M7 | カラーバーと基準音 | `m7-bars-tone.mov` |
+- `manifest.json`：素材ごとのファイル名・呼び名・指定した属性（解像度・フレームレート・ソースタイムコード・チャンネル数・サンプリング周波数・音の高さと大きさ）・ffmpeg の引数・大きさ・sha256、ffmpeg の版。
+- `media.sha256`：同じ sha256 を `shasum -a 256 -c` で確かめられる形で。作成票の「素材の sha256 一覧」にはこのファイルを書く。
+
+映像はすべて H.264、音声は 16 ビットの PCM。カラーバー以外の映像は左上に経過時間とフレーム番号が焼き込まれていて、画面でフレームの位置を読める。生成される素材：
+
+| 呼び名 | ファイル名 | 内容 | 長さ |
+| --- | --- | --- | --- |
+| M1 | `m1-srctc-4ch.mov` | 1920×1080・29.97 fps ドロップフレーム、ソースタイムコード 10:00:00;00、音声4チャンネル（48 kHz、チャンネルごとに 440・550・660・880 Hz の音） | 60 秒 |
+| M2 | `m2-23976.mov` | 1920×1080・23.976 fps、ソースタイムコード 01:00:00:00（ノンドロップ）、ステレオ 48 kHz | 15 秒 |
+| M3 | `m3-5994.mov` | 1920×1080・59.94 fps ドロップフレーム、ソースタイムコード 12:00:00;00、ステレオ 48 kHz | 10 秒 |
+| M4 | `m4-uhd.mov` | 3840×2160・29.97 fps ドロップフレーム、ソースタイムコード 20:00:00;00、ステレオ 48 kHz | 6 秒 |
+| M5 | `m5-vfr-vertical.mp4` | 1080×1920 の縦長、可変フレームレート（フレームの間隔が 1/30 秒と 1/60 秒で混ざる、平均約 34 fps）、タイムコードなし・音声なし（スマートフォンの撮影に寄せた） | 12 秒 |
+| M6 | `m6-44k1.wav` | 44.1 kHz のステレオ音声 | 12 秒 |
+| M7 | `m7-bars-tone.mov` | SMPTE の HD カラーバーと 1 kHz・−20 dBFS の基準音（ステレオ 48 kHz）、1920×1080・29.97 fps ドロップフレーム、ソースタイムコード 00:59:50;00 | 12 秒 |
+
+同じ命令で、見本9と基準案件Aが使う複製とフォルダーも作る。
+
+| パス | 中身 |
+| --- | --- |
+| `s09/素材_日本語.mov` | M1 の複製。名前は NFC の日本語 |
+| `s09/ガイド_パン.mov` | M1 の複製。名前は NFD の日本語（濁点・半濁点を分けた形） |
+| `s09/🎬カット.mov` | M1 の複製。名前に絵文字 |
+| `s09-moved/` | 見本9で素材を移す先（空） |
+| `a-offline/m2-23976.mov` | M2 の複製。基準案件Aでオフラインにする素材 |
 
 ## 4. 作り方（共通）
 
@@ -77,20 +92,10 @@ cd /Users/Shared/cutset-handoff/media && shasum -a 256 -- * > media.sha256
 | `s06-markers-bins` | 見本6 | V1 に M1 の 0〜6 秒。シーケンスマーカー2つ（00:00:01;00 名前 `start`、00:00:04;00 名前 `cue`、色を別々に）、クリップマーカー1つ（素材の 3 秒、名前 `clip-mark`）。ビンを入れ子に作る：`01_media` の中に `video` と `audio`、M1 を `video` に入れ、シーケンスを `02_sequences` に入れる。M1 とシーケンスにそれぞれ別のラベル色 | [マーカー](https://helpx.adobe.com/premiere/desktop/organize-media/apply-labeling/overview-of-markers.html)、[クリップのマーカー](https://helpx.adobe.com/premiere/desktop/organize-media/apply-labeling/add-a-marker-to-a-clip.html)、[ラベル](https://helpx.adobe.com/premiere/desktop/get-started/preferences-and-settings/labels-preferences.html) |
 | `s07-nest` | 見本7 | シーケンス3つ。`S07-inner`：V1 に M1 の 0〜5 秒、A1 にリンクした音声。`S07-outer`：V1 に `S07-inner` を位置 2 秒に置き（ネスト）、その後ろに M2 の 0〜3 秒。`S07-other`：V1 に M7 の 0〜5 秒だけ（どこにも入れない） | [ネスト](https://helpx.adobe.com/premiere/desktop/edit-projects/edit-nested-sequences/nest-a-sequence-in-another-sequence.html) |
 | `s08-keyframes` | 見本8 | V1 に M1 の 0〜10 秒、A1 にリンクした音声チャンネル1。クリップの先頭（0 秒）と 5 秒にキーフレーム：位置 (960, 540)→(1160, 640)、スケール 100→150、回転 0°→15°、不透明度 100%→50%、音量 0 dB→−6 dB、パン 中央→左50 | [キーフレームの追加](https://helpx.adobe.com/premiere/desktop/add-video-effects/control-effects-and-transitions-using-keyframes/add-keyframes.html)、[モーション](https://helpx.adobe.com/premiere/desktop/add-video-effects/commonly-used-effects/apply-motion-effect.html)、[パン](https://helpx.adobe.com/premiere/desktop/add-audio-effects/apply-audio-effects/pan-or-balance-a-track-in-timeline.html) |
-| `s09-offline-names` | 見本9 | 下の命令で M1 の複製を3つ作り、3つとも V1 に 3 秒ずつ並べる。シーケンス名 `見本9_日本語🎬`。保存して Premiere を終了し、`素材_日本語.mov` を `media/s09-moved/` に移す。案件を開き直し、素材の場所を尋ねられたら探さずにオフラインのまま進め、保存する | — |
+| `s09-offline-names` | 見本9 | `media/s09/` にある M1 の複製3つ（「3」の表）を、3つとも V1 に 3 秒ずつ並べる。シーケンス名 `見本9_日本語🎬`。保存して Premiere を終了し、`素材_日本語.mov` を `media/s09-moved/` に移す。案件を開き直し、素材の場所を尋ねられたら探さずにオフラインのまま進め、保存する | — |
 | `s10-v<版>` | 見本10 | 対象の2つの版（#4 で決める）で同じ内容を保存する。古い版で `s01-minimal` と同じ内容を作って `s10-v<古い版>` として保存・書き出す。それを新しい版で開き、別名 `s10-v<新しい版>` で保存・書き出す。新しい版で開いた後は何も変更しない | [以前の版との互換](https://helpx.adobe.com/premiere/desktop/organize-media/create-projects/backward-compatibility-of-projects.html) |
 | `base-a` | 基準案件A | 下の「基準案件A」 | — |
 | `base-b` | 基準案件B | 下の「基準案件B」 | — |
-
-見本9の素材（NFC の日本語名、NFD の日本語名、絵文字の名前）：
-
-```sh
-mkdir -p /Users/Shared/cutset-handoff/media/s09 /Users/Shared/cutset-handoff/media/s09-moved
-cd /Users/Shared/cutset-handoff/media
-python3 -c 'import shutil, unicodedata as u; src = "m1-srctc-4ch.mov"; [shutil.copy(src, "s09/" + u.normalize(f, n)) for f, n in (("NFC", "素材_日本語.mov"), ("NFD", "ガイド_パン.mov"), ("NFC", "🎬カット.mov"))]'
-```
-
-M1 のファイル名が #6 で変わったら、`src` をその名前にする。
 
 ### 基準案件A（放送尺）
 
@@ -107,7 +112,7 @@ M1 のファイル名が #6 で変わったら、`src` をその名前にする�
 | 3 か所 | V2 | テロップ3枚（各 3 秒、01:00:01;00・01:00:11;00・01:00:21;00）。文言 `Title 1`・`Title 2`・`Title 3`、書体 Inter、大きさと位置は作成票に書く |
 | 3 か所 | 字幕トラック | 字幕3つ（テロップと同じ時刻、文言 `Caption 1`〜`Caption 3`） |
 | 01:00:05;00〜01:00:10;00 | V3 | 調整レイヤー1本、標準の効果を1つ（効果名と値を作成票に書く） |
-| 末尾 | V1 | オフライン素材1件：M2 の複製を `media/a-offline/` に置いて読み込み、3 秒置いた後、Premiere を終了して複製を消し、開き直してオフラインのまま保存 |
+| 末尾 | V1 | オフライン素材1件：生成済みの `media/a-offline/m2-23976.mov`（M2 の複製）を読み込み、3 秒置いた後、Premiere を終了して複製を消し、開き直してオフラインのまま保存 |
 
 マルチカメラは M1 と M2 の2アングルで作り、5 秒の位置で切り替える。参考：[マルチカメラのソースシーケンス](https://helpx.adobe.com/premiere/desktop/edit-projects/set-up-multi-camera-sequences-for-editing/create-a-multi-camera-source-sequence.html)、[調整レイヤー](https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-effects/create-adjustment-layers.html)、[字幕](https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/create-captions.html)。
 
@@ -202,7 +207,7 @@ grep -n -o -E '[A-Za-z0-9-]+\.local([^A-Za-z0-9]|$)|[A-Za-z0-9._%+-]+@[A-Za-z0-9
 ## 10. 確認リスト
 
 - [ ] 作成者の条件（ライセンス、MIT OR Apache-2.0 での公開、表記、読込コードに関わらない）に当てはまる
-- [ ] 素材は `/Users/Shared/cutset-handoff/media/` の合成素材だけで、`media.sha256` を作った
+- [ ] 素材は `/Users/Shared/cutset-handoff/media/` の合成素材だけで、`shasum -a 256 -c media.sha256` が通った
 - [ ] 案件の保存先と、保存先を選ぶ設定はすべて `/Users/Shared/cutset-handoff/samples/<見本名>/`
 - [ ] Stock・テンプレート・プリセット・LUT・Adobe Fonts・自分の素材を使っていない。テロップの書体は Inter
 - [ ] 見本1〜10と基準案件A・Bのそれぞれに `.prproj`・`.xml`・`.otio`（26.0 以降）がある

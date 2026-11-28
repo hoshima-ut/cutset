@@ -8,7 +8,8 @@
 
 - [ ] 役割の指名と、時間の閾値の仮置きをオーナーが承認する。
 - [x] H0 見本の置き場所・来歴の雛形・個人情報の検査と、見本作成者向けの[作成手順](../../../verification/prproj-samples.md)（基準案件A・Bと見本1〜10の組み方、作成票の様式、FCP7 XMLとOTIOの書き出し、渡し方）を整えた（[#5](https://github.com/hoshima-ut/cutset/issues/5)）。
-- [ ] H0 合成素材を生成し（[#6](https://github.com/hoshima-ut/cutset/issues/6)）、基準案件A・Bと見本を作る（[#7](https://github.com/hoshima-ut/cutset/issues/7)）。
+- [x] H0 基準案件A・Bと見本1〜10の合成素材（ソースタイムコード付き4チャンネル、23.976／59.94 fps、3840×2160、可変フレームレートの縦長、44.1 kHz、カラーバーと基準音、日本語・絵文字名の複製）を `cargo xtask fixtures --handoff` 一つで生成し、属性・ffmpeg の引数・sha256 を `manifest.json` と `media.sha256` に書く。属性と再生成の一致は `xtask` の試験で確かめる（[#6](https://github.com/hoshima-ut/cutset/issues/6)、[作成手順の3](../../../verification/prproj-samples.md#3-共通フォルダーと素材を用意する)）。
+- [ ] H0 基準案件A・Bと見本を作る（[#7](https://github.com/hoshima-ut/cutset/issues/7)）。
 - [ ] H1 今のXML経路で両方向の引き継ぎ表を作り、困り度順に並べる。H1判定を記録する。
 - [ ] H2〜H4 `.prproj` 読込（[IO-57](../../media-delivery/prproj案件の読込/tasks.md)）。
 - [ ] H5 XML側の補強と引き継ぎフォルダー。

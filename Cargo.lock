@@ -9951,6 +9951,7 @@ version = "0.20.1"
 dependencies = [
  "filmcraft-testkit",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
