@@ -1,0 +1,25 @@
+# 来歴の雛形。<見本>.prproj.attribution に写し、<> を埋め、この行と説明の行（# で始まる行）を消す。
+# 1行に「項目名: 値」。asset・title・author・source・license・added は cargo xtask assets が必須とする。
+# 個人のパス・メールアドレス・コンピューター名を書かない。
+asset:              <sNN-内容>.prproj
+title:              <見本の番号と内容。例：見本1 最小（1シーケンス・1クリップ）>
+author:             <作成者が公開に同意した表記>
+source:             Original work: <author> made it in the editing application below from Cutset synthetic media only, under /Users/Shared/cutset-handoff/ (UX-15 H0, issue #7).
+license:            MIT OR Apache-2.0
+license-file:       LICENSE-MIT, LICENSE-APACHE
+added:              <リポジトリに登録した日 YYYY-MM-DD>
+created:            <作成した日 YYYY-MM-DD>
+app-version:        <編集ソフトの版とビルド番号。例：26.0 (build 1)>
+os:                 <OSと版。例：macOS 15.6>
+ui-language:        <表示言語。例：ja-JP>
+sha256:             <.prproj の sha256（小文字16進64桁）>
+xml:                <sNN-内容>.xml
+xml-sha256:         <XML の sha256>
+otio:               <sNN-内容>.otio（書き出せない版では「なし」）
+otio-sha256:        <OTIO の sha256（なしのときは「なし」）>
+media-command:      <素材を生成した命令。例：FILMCRAFT_FIXTURES_DIR=/Users/Shared/cutset-handoff/media cargo xtask fixtures <対象>>
+media-revision:     <素材を生成した Cutset のコミット（先頭8桁以上）>
+media-sha256:       <素材の sha256 一覧を書いたファイル名、または「素材名 sha256」を ; で区切って並べる>
+sheet:              <sNN-内容>.sheet.md
+third-party-assets: none（書体・素材集・テンプレート・プリセットを使っていない）
+consent:            <作成者が MIT OR Apache-2.0 での公開と author の表記に同意した日 YYYY-MM-DD>

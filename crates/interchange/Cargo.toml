@@ -24,4 +24,5 @@ serde_json = { workspace = true }
 thiserror = { workspace = true }
 roxmltree = { workspace = true }
 [dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 proptest = { workspace = true }

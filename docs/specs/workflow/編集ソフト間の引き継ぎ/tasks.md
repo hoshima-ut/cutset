@@ -7,7 +7,8 @@
 ハーネスの作業IDは `BUILD-UX-15`、受入IDは `AC-UX-15`。引き継ぎ表の様式と検査は作業 `HANDOFF-RECORDS`（受入 `HANDOFF-RECORDS`、検証 `HANDOFF-RECORDS-TESTS`）で登録済み。`AC-UX-15` には、実際の記録が[記録の置き場所](../../../verification/handoff/README.md)に入るまで検査を付けない。この検査は記録が揃って整合していること（現行の見本ごとに両方向の記録がある、全要素キーに判定がある、「未確認」がない、骨格がすべて「そのまま」、「欠落」の行は両方の一覧に出ている）だけを示し、Premiereで実際に開けたことは示さない。機械で判定できる範囲は[prproj案件の読込](../../media-delivery/prproj案件の読込/tasks.md)の受入IDに分けて登録する。
 
 - [ ] 役割の指名と、時間の閾値の仮置きをオーナーが承認する。
-- [ ] H0 見本の置き場所・台帳・個人情報の検査を整え、基準案件A・Bと見本を作る。
+- [x] H0 見本の置き場所・来歴の雛形・個人情報の検査と、見本作成者向けの[作成手順](../../../verification/prproj-samples.md)（基準案件A・Bと見本1〜10の組み方、作成票の様式、FCP7 XMLとOTIOの書き出し、渡し方）を整えた（[#5](https://github.com/hoshima-ut/cutset/issues/5)）。
+- [ ] H0 合成素材を生成し（[#6](https://github.com/hoshima-ut/cutset/issues/6)）、基準案件A・Bと見本を作る（[#7](https://github.com/hoshima-ut/cutset/issues/7)）。
 - [ ] H1 今のXML経路で両方向の引き継ぎ表を作り、困り度順に並べる。H1判定を記録する。
 - [ ] H2〜H4 `.prproj` 読込（[IO-57](../../media-delivery/prproj案件の読込/tasks.md)）。
 - [ ] H5 XML側の補強と引き継ぎフォルダー。

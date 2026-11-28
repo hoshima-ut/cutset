@@ -28,6 +28,8 @@ cargo xtask assets   # 見本を加えたとき
 python3 tools/cutset_harness.py run PRPROJ-<段階>   # コミット済みのクリーンな作業ツリーで
 ```
 
+- [x] 見本の受け入れ準備（[#5](https://github.com/hoshima-ut/cutset/issues/5)）：置き場所の[説明](../../../../crates/interchange/tests/fixtures/prproj/README.md)と来歴の[雛形](../../../../crates/interchange/tests/fixtures/prproj/TEMPLATE.attribution.txt)、見本作成者向けの[作成手順](../../../verification/prproj-samples.md)（作成票の様式を含む）、試験 `prproj::fixtures::no_personal_paths`（合成した見本で、ユーザー名入りのパス・`.local` のホスト名・メールアドレスを失敗にし、共通パスだけなら通す）を置いた。200 KB を超える見本を置くコーパス用リポジトリの名前と公開範囲はオーナーの判断待ち。
+- [ ] 見本の作成と登録（[#7](https://github.com/hoshima-ut/cutset/issues/7)）：見本1〜10を受け取り、来歴・`ATTRIBUTION.md`・`cargo xtask assets`・個人情報の検査を通して登録する。
 - [ ] P1 容器と版：展開・上限・版判定・拒否理由、木構造の方針を記録する。
 - [ ] P1 不正入力：下の表をすべて試験にする。
 - [ ] P2 骨格：照合の基準で正解XMLと一致させる。
@@ -49,7 +51,7 @@ python3 tools/cutset_harness.py run PRPROJ-<段階>   # コミット済みのク
 9. 素材を移動してオフラインにした案件、日本語（NFDを含む）と絵文字のファイル名・シーケンス名
 10. 対象の2つの版で同じ内容を保存したもの
 
-**見本の置き場所と来歴**。200 KB未満の見本は `crates/interchange/tests/fixtures/prproj/` に置き、大きいものはコーパス用リポジトリにコミットとsha256を固定して置く。各見本に `X.attribution`（作成者が公開に同意した表記・ライセンス・Premiereの版とビルド番号・OS・言語設定・作成日・sha256・同時に書き出したXMLのsha256・素材を生成したコマンド・作成票）を付け、`ATTRIBUTION.md` に行を加えて `cargo xtask assets` を通す。作成者は素材を共通のパス `/Users/Shared/cutset-handoff/` に置いて案件を作る。試験 `prproj::fixtures::no_personal_paths` で、見本とXMLにそのパス以外のホームディレクトリ・ホスト名・メールアドレスが現れないことを確かめる。
+**見本の置き場所と来歴**。200 KB未満の見本は `crates/interchange/tests/fixtures/prproj/` に置き、大きいものはコーパス用リポジトリにコミットとsha256を固定して置く。各見本に `X.attribution`（作成者が公開に同意した表記・ライセンス・Premiereの版とビルド番号・OS・言語設定・作成日・sha256・同時に書き出したXMLのsha256・素材を生成したコマンド・作成票）を付け、`ATTRIBUTION.md` に行を加えて `cargo xtask assets` を通す。作成者は素材を共通のパス `/Users/Shared/cutset-handoff/` に置いて案件を作る（[作成手順](../../../verification/prproj-samples.md)）。試験 `prproj::fixtures::no_personal_paths`（[crates/interchange/tests/it/prproj/fixtures.rs](../../../../crates/interchange/tests/it/prproj/fixtures.rs)）で、見本とXML・OTIOにそのパス以外のホームディレクトリ・ホスト名・メールアドレスが現れないことを確かめる。来歴の雛形は、`cargo xtask assets` が実在しない見本の来歴を拒否するため `TEMPLATE.attribution.txt` とした。
 
 **不正入力**（`prproj::hostile::` に表でまとめる。すべて、パニックせずに `Err` を返すか報告付きで取り込み、途中の案件を作らない。壊れた入力はファイルとして置かず、試験の中で見本から作る）：
 
