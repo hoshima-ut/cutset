@@ -763,6 +763,8 @@ pub struct LinkMediaDraft {
     pub candidate: Option<usize>,
     /// Rows the user set offline in this session of the dialog (item ids).
     pub skipped: Vec<u64>,
+    /// Candidates waiting for confirmation that the user skipped in this dialog: (item, path).
+    pub skipped_confirm: Vec<(u64, String)>,
     pub message: String,
     /// Original `media.relink` request awaiting explicit review of Script marks.
     pub pending_script_mark_relink: Option<serde_json::Value>,
@@ -785,6 +787,7 @@ impl Default for LinkMediaDraft {
             candidates: vec![],
             candidate: None,
             skipped: vec![],
+            skipped_confirm: vec![],
             message: String::new(),
             pending_script_mark_relink: None,
         }

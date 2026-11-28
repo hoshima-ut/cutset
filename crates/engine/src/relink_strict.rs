@@ -9,6 +9,7 @@
 
 use filmcraft_project::ItemId;
 use filmcraft_time::Tick;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::relink::{Candidate, MatchOptions, check_candidate};
@@ -38,4 +39,31 @@ pub(crate) fn auto_candidate(s: &Session, item: ItemId, path: &str, o: &MatchOpt
 /// compared (the file could not be read or opened): that is a failure, not a candidate.
 pub(crate) fn confirmation_row(item: ItemId, c: &Candidate) -> Option<Value> {
     (!c.differs.is_empty()).then(|| json!({"item": item.0, "path": c.path, "differs": c.differs, "problems": c.problems}))
+}
+
+/// A found file waiting for the user to accept it for a missing clip (a `needsConfirmation` row).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Confirmation {
+    pub item: u64,
+    pub path: String,
+    /// The compared properties that differ (the names of [`Candidate::differs`]).
+    pub differs: Vec<String>,
+    pub problems: Vec<String>,
+}
+
+/// Keep `rows` for the Link Media dialog: drop what waits for a clip that is no longer missing,
+/// then add each new row (a file already listed for the same clip is updated, not repeated).
+pub(crate) fn remember(s: &mut Session, rows: &[Value]) {
+    let missing = s.offline.missing.clone();
+    s.offline.confirm.retain(|c| missing.contains(&ItemId(c.item)));
+    for row in rows.iter().filter_map(|r| serde_json::from_value::<Confirmation>(r.clone()).ok()) {
+        if !missing.contains(&ItemId(row.item)) {
+            continue;
+        }
+        match s.offline.confirm.iter_mut().find(|c| c.item == row.item && c.path == row.path) {
+            Some(c) => *c = row,
+            None => s.offline.confirm.push(row),
+        }
+    }
 }

@@ -25,7 +25,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::commands::{CommandSpec, always, bad, bool_p, str_p, u64_p};
-use crate::relink_strict::{auto_candidate, confirmation_row};
+pub use crate::relink_strict::Confirmation;
+use crate::relink_strict::{auto_candidate, confirmation_row, remember};
 use crate::{EngineError, MediaPool, Result, Services, Session};
 
 /// Bytes hashed at each end of the file.
@@ -80,6 +81,10 @@ pub struct OfflineState {
     /// The frontend should show the Link Media dialog (set when a project opens with missing
     /// media; cleared by relinking everything, Offline All or Cancel).
     pub prompt: bool,
+    /// Found files that are not exact matches, waiting for the user to accept one
+    /// (`needsConfirmation`); dropped once their clip is linked or no longer missing.
+    #[serde(default)]
+    pub confirm: Vec<Confirmation>,
 }
 
 /// One missing / offline media item.
@@ -143,6 +148,7 @@ pub fn scan(p: &Project, pool: &MediaPool, services: &dyn Services) -> Vec<Missi
 pub fn refresh(s: &mut Session) -> Vec<Missing> {
     let list = scan(&s.project, &s.media, &*s.services);
     s.offline.missing = list.iter().filter(|m| m.status != "proxyMissing").map(|m| ItemId(m.item)).collect();
+    remember(s, &[]);
     list
 }
 
@@ -510,6 +516,7 @@ pub fn relink(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let confirmed_item = bool_p(p, "confirmScriptSameFootage").unwrap_or(false).then_some(item);
     let rows = apply(s, plans, o.align_timecode, confirmed_item, "Link Media")?;
+    remember(s, &needs_confirmation);
     Ok(json!({
         "relinked": rows,
         "needsReview": needs_review,
@@ -576,6 +583,7 @@ pub fn auto_relink(s: &mut Session, p: &Value) -> Result<Value> {
     });
     let rows = if plans.is_empty() { Vec::new() } else { apply(s, plans, o.align_timecode, None, "Link Media")? };
     refresh(s);
+    remember(s, &needs_confirmation);
     Ok(json!({
         "relinked": rows,
         "failed": failed,
@@ -786,7 +794,7 @@ pub fn commands() -> Vec<CommandSpec> {
             run: |s, _| {
                 let list = refresh(s);
                 s.offline.prompt = !list.is_empty();
-                Ok(json!({"missing": list}))
+                Ok(json!({"missing": list, "needsConfirmation": s.offline.confirm}))
             },
             journal: false,
             named: crate::commands::NamedKeys::NONE,

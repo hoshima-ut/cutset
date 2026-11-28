@@ -17,11 +17,12 @@
 use egui::{Color32, RichText};
 use serde_json::{Value, json};
 
+use super::link_media_review as review;
 use crate::native_dialogs::FileDialog;
 use crate::state::{LinkMediaDraft, ProjectManagerDraft, ProxyDraft};
 use crate::{FilmcraftApp, RelinkHint};
 
-type Elems = Vec<(String, egui::Rect, String)>;
+pub(crate) type Elems = Vec<(String, egui::Rect, String)>;
 
 fn push(elems: &mut Elems, id: impl Into<String>, r: &egui::Response, label: impl Into<String>) {
     elems.push((id.into(), r.rect, label.into()));
@@ -154,6 +155,7 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
         return;
     }
     let rows: Vec<_> = missing_list(app).into_iter().filter(|r| !d.skipped.contains(&r.0)).collect();
+    let (rows, volumes) = review::by_volume(&rows, |r| r.3.as_str());
     if rows.is_empty() {
         app.ui.link_media = None;
         app.session.offline.prompt = false;
@@ -166,6 +168,8 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let accent = app.tokens.accent;
     let sel_path = d.candidate.and_then(|c| d.candidates.get(c)).map(|c| c.0.clone());
     let preview = sel_path.as_deref().and_then(|p| preview_texture(app, ctx, p));
+    let confirm_rows = review::pending(app, &d, &rows.iter().map(|r| r.0).collect::<Vec<_>>());
+    let mut choice = None;
     let rows_max_h = (ctx.content_rect().height() * 0.3).clamp(90.0, 320.0);
     let width = (ctx.content_rect().width() - 40.0).clamp(1.0, 760.0);
     egui::Window::new(tl!("Link Media"))
@@ -187,6 +191,9 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         }
                         ui.end_row();
                         for (k, (_, name, fname, path, status)) in rows.iter().enumerate() {
+                            if let Some(head) = &volumes[k] {
+                                review::volume_heading(ui, volumes[..k].iter().flatten().count(), head, &app.tokens, &mut elems);
+                            }
                             let r = ui.selectable_label(d.row == k, name);
                             push(&mut elems, format!("linkMedia.row.{k}"), &r, name.clone());
                             if r.clicked() && d.row != k {
@@ -201,6 +208,7 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
                         }
                     });
                 });
+                choice = review::show(app, ui, &confirm_rows, &mut elems);
                 ui.separator();
                 ui.horizontal_wrapped(|ui| {
                     ui.label(tl!("Match file properties:"));
@@ -309,6 +317,9 @@ fn link_media(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
     if crate::widgets::escape_closes(ctx) {
         action = Some("cancel");
+    }
+    if let Some(c) = choice {
+        review::apply(app, &mut d, &confirm_rows, c);
     }
     let (item, ..) = rows[d.row].clone();
     let relink = |app: &mut FilmcraftApp, d: &mut LinkMediaDraft, path: String| relink_to(app, d, &json!(item), path);

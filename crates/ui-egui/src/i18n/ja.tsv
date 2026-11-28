@@ -3781,3 +3781,15 @@
 	no sequence is open	シーケンスが開いていません
 	no clips selected	クリップが選択されていません
 	Finds a command by name and runs it.	命令を名前で探して実行します。
+	Needs Confirmation	確認待ち
+	Accept All	すべて承認
+	Accept	承認
+	Skip	スキップ
+	Clip ID	クリップ ID
+	Audio Channels	オーディオチャンネル
+	Reel Name	リール名
+	Other	その他
+	Unsaved	未保存
+	Saved	保存済み
+	{n} media missing	素材 {n}件 見つからない
+	{n} to confirm	確認待ち {n}件

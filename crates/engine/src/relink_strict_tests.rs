@@ -144,3 +144,27 @@ fn a_recorded_reel_name_the_file_cannot_confirm_waits_for_confirmation() {
     assert_eq!(differs(&r["needsConfirmation"][0]), ["reelName"], "{r}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn waiting_candidates_are_remembered_until_the_clip_is_linked() {
+    let root = tmp_dir("relink-strict-remembered");
+    let (path, items) = camera_project(&root);
+    std::fs::remove_dir_all(root.join("Card1")).unwrap();
+    let card2 = root.join("Card2");
+    other_card_c0001(&card2, 30);
+
+    let mut s = open(&path);
+    s.execute("media.autoRelink", json!({"folder": card2.to_string_lossy()})).unwrap();
+    assert_eq!(s.offline.confirm.len(), 1, "the Link Media dialog and the header can list it");
+    assert_eq!(s.offline.confirm[0].item, items[0].0);
+    let listed = s.execute("media.linkMedia", json!({})).unwrap();
+    assert_eq!(listed["needsConfirmation"].as_array().map_or(0, Vec::len), 1, "{listed}");
+    // searching again does not list the same file twice
+    s.execute("media.autoRelink", json!({"folder": card2.to_string_lossy()})).unwrap();
+    assert_eq!(s.offline.confirm.len(), 1);
+
+    let file = card2.join("C0001.mxf").to_string_lossy().into_owned();
+    s.execute("media.relink", json!({"item": items[0].0, "path": file, "force": true, "relinkOthers": false})).unwrap();
+    assert!(s.offline.confirm.is_empty(), "accepted: nothing waits for that clip");
+    let _ = std::fs::remove_dir_all(&root);
+}
