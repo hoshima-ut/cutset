@@ -40,6 +40,8 @@ Cutsetが作る一覧は、Cutset→Premiereでは書き出し前の一覧、Pre
 
 読込・書き出しの命令（`file.import`・`file.exportInterchange`・`file.exportAaf`・`file.exportOmf`）は、文の一覧 `report` に加えて `reportEntries` を返す。各項目は分かる範囲で要素キー `key` と場所 `location`（`sequence`・`track`（`V1`・`A2`）・`clip`（トラック内で1からの番号）・`clipName`）を持ち、表の `element_key`・`location` と突き合わせられる。書き出しの場所はCutsetのシーケンス、読込の場所は受け取った文書の並び。キーの対応は `crates/interchange/src/report_keys.rs`。要素一覧に当たらない文（構造の読み飛ばし、Cutset側の効果の欠落など）はキーを持たない。
 
+引き継ぎフォルダー（`file.exportHandoff`、書き出し ▸ 引き継ぎ用）の `04_handoff.tsv` は、雛形と同じ列で書き出し前の一覧を1行1要素・1場所に並べた下書き。方向・経路・分類・要素キー・場所・日付を埋め、判定は「未確認」、書き出し前の一覧は「出た」、読込後の報告は「対象外」にしてある。記録ID・sha256・版・観測値は記録者が埋め、名前を規則どおりにしてこのフォルダーに置く。`04_handoff.json` は同じ項目に文・件数・選んだ扱いを足したもの。
+
 ## 検査
 
 ```sh

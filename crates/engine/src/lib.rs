@@ -22,6 +22,7 @@ pub mod essential_sound;
 pub mod export_tools;
 pub mod graphic_templates;
 pub mod graphics;
+pub mod handoff;
 pub mod interchange;
 pub mod keyboard;
 mod keyframe_move;
@@ -1443,6 +1444,8 @@ mod export_tests;
 mod file_tests;
 #[cfg(test)]
 mod gap_selection_tests;
+#[cfg(test)]
+mod handoff_tests;
 #[cfg(test)]
 mod history_tests;
 #[cfg(test)]

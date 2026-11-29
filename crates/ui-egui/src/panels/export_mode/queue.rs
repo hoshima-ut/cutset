@@ -9,11 +9,24 @@ pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect
     let mut reg = Reg::default();
     let p = ui.painter();
     p.text(rect.min + vec2(14.0, 20.0), Align2::LEFT_CENTER, tl!("Destinations"), Tokens::semibold(13.0), t.text);
-    let mf = Rect::from_min_size(rect.min + vec2(8.0, 38.0), vec2(rect.width() - 16.0, 26.0));
-    p.rect_filled(mf, 4.0, t.row_selected);
-    p.text(pos2(mf.min.x + 10.0, mf.center().y), Align2::LEFT_CENTER, tl!("Media File"), Tokens::ui(12.5), t.text);
-    reg.add("export.destination.mediaFile", mf, "Media File");
-    let qtop = mf.max.y + 18.0;
+    let mut last = Rect::from_min_size(rect.min + vec2(8.0, 38.0), vec2(rect.width() - 16.0, 0.0));
+    for (i, id) in super::handoff::DESTINATIONS.into_iter().enumerate() {
+        let row = Rect::from_min_size(rect.min + vec2(8.0, 38.0 + 28.0 * i as f32), vec2(rect.width() - 16.0, 26.0));
+        let resp = ui.interact(row, egui::Id::unique(("export-destination", id)), egui::Sense::click());
+        let selected = app.ui.export.destination == id;
+        if selected || resp.hovered() {
+            ui.painter().rect_filled(row, 4.0, if selected { t.row_selected } else { t.row_alt });
+        }
+        let name = super::handoff::label(id);
+        ui.painter().text(pos2(row.min.x + 10.0, row.center().y), Align2::LEFT_CENTER, name, Tokens::ui(12.5), t.text);
+        reg.add(format!("export.destination.{id}"), row, name);
+        if resp.clicked() {
+            app.ui.export.destination = id.to_string();
+        }
+        last = row;
+    }
+    let p = ui.painter();
+    let qtop = last.max.y + 18.0;
     let n = app.session.export_queue.items.len();
     p.text(pos2(rect.min.x + 14.0, qtop), Align2::LEFT_CENTER, tlf!("Queue ({n})", n), Tokens::semibold(13.0), t.text);
     let body = Rect::from_min_max(pos2(rect.min.x + 8.0, qtop + 14.0), pos2(rect.max.x - 8.0, rect.max.y - 40.0));

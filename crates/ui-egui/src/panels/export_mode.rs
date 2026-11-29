@@ -36,6 +36,7 @@ use crate::frames::{FrameKey, Target};
 use crate::native_dialogs::FileDialog;
 use crate::theme::Tokens;
 
+pub mod handoff;
 mod presets;
 mod preview;
 mod queue;
@@ -83,6 +84,10 @@ pub struct ExportUi {
     /// Range follows them again (Source In/Out with marks set, else Entire Source; #2749). Part of
     /// the state, so a `ui.set` of other export fields keeps it (and a chosen Range stays).
     pub range_for: Option<(u64, Option<i64>, Option<i64>)>,
+    /// Destinations: `mediaFile`, `handoff` or `audioFinishing` ([`handoff::DESTINATIONS`]).
+    pub destination: String,
+    /// For Handoff: format, media copy, reference video and the choice per element.
+    pub handoff: handoff::HandoffDraft,
 }
 
 impl Default for ExportUi {
@@ -103,6 +108,8 @@ impl Default for ExportUi {
             quick_path: String::new(),
             quick_preset: String::new(),
             range_for: None,
+            destination: handoff::MEDIA_FILE.into(),
+            handoff: Default::default(),
         }
     }
 }
@@ -219,8 +226,12 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     sync_sequence(app);
     let before = settings_json(&app.ui.export.settings);
     queue_column(app, ui, left);
-    settings_column(app, ui, mid);
-    preview_column(app, ui, right, seq_id);
+    if app.ui.export.destination == handoff::MEDIA_FILE {
+        settings_column(app, ui, mid);
+        preview_column(app, ui, right, seq_id);
+    } else {
+        handoff::destination_column(app, ui, mid.union(right));
+    }
     // editing any setting turns the preset into "Custom"
     if settings_json(&app.ui.export.settings) != before
         && app.ui.export.preset != CUSTOM

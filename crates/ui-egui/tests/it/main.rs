@@ -31,6 +31,7 @@ mod graphics_handles_ui;
 mod graphics_notice_ui;
 mod graphics_templates_ui;
 mod graphics_ui;
+mod handoff_export_ui;
 mod home_ui;
 mod hot_number_ui;
 mod interchange_export_ui;
