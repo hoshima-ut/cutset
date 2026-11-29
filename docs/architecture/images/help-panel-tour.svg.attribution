@@ -1,0 +1,7 @@
+asset:        help-panel-tour.svg
+title:        Cutset design mock-up for first-use help (help-panel-tour)
+author:       Cutset contributors
+source:       Hand-written SVG mock-up for docs/architecture/first-use-help.md.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-30
