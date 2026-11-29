@@ -1,0 +1,7 @@
+asset:        home-recovery-versions.png
+title:        Cutset home screen — the recovery versions of a project that cannot open
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

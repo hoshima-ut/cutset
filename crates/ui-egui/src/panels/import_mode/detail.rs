@@ -1,6 +1,7 @@
 //! The selected project on Home's right: its last picture, large, then its name, the sequence and
 //! playhead it was left at, missing media with Locate…, where it lives, and Open. A project that
-//! cannot be opened shows its state word, with Locate… and Remove from List in Open's place, and
+//! cannot be opened shows its state word, with Locate…, Recovery Versions… (when it has readable
+//! auto-saves) and Remove from List in Open's place, and
 //! assistive technology hears it at once (assertive); other changes are polite.
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
@@ -19,6 +20,8 @@ pub(super) enum Action {
     LocateProject(String),
     /// Remove from List.
     Forget(String),
+    /// The project's recovery versions, to open one as a copy.
+    RecoveryVersions(String),
 }
 
 pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, state: RowState) -> Option<Action> {
@@ -69,8 +72,18 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
     if button(app, ui, pos2(right, top), primary, auto, keycap) {
         action = Some(if state.cannot_open() { Action::LocateProject(path.to_string()) } else { Action::Open(path.to_string()) });
     }
-    if state.cannot_open() && secondary(app, ui, pos2(right, top + 40.0)) {
-        action = Some(Action::Forget(path.to_string()));
+    if state.cannot_open() {
+        // the versions before Remove from List, so Tab reaches them first
+        let mut below = top + 40.0;
+        if super::recovery_versions(app, &ctx, path) > 0 {
+            if secondary(app, ui, pos2(right, below), tl!("Recovery Versions…"), "home.recoveryVersions") {
+                action = Some(Action::RecoveryVersions(path.to_string()));
+            }
+            below += 44.0;
+        }
+        if secondary(app, ui, pos2(right, below), tl!("Remove from List"), "home.forget") {
+            action = Some(Action::Forget(path.to_string()));
+        }
     }
     let legend = format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"));
     ui.painter().text(pos2(x, rect.max.y - 32.0), Align2::LEFT_CENTER, legend, Tokens::ui(12.0), super::palette::quiet(&t, t.tl_ruler_bg));
@@ -144,15 +157,15 @@ fn button(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, labe
     resp.clicked()
 }
 
-/// Remove from List, an outlined button under the primary one. True when pressed.
-fn secondary(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2) -> bool {
+/// An outlined button under the primary one (Recovery Versions…, Remove from List), right-aligned
+/// to `right_top.x`; `auto` is its automation id. True when pressed.
+fn secondary(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, label: &str, auto: &str) -> bool {
     let t = app.tokens;
-    let label = crate::i18n::t("Remove from List");
     let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(14.0), t.text);
     let button = Rect::from_min_size(pos2(right_top.x - (g.size().x + 40.0), right_top.y), vec2(g.size().x + 40.0, 36.0));
-    let resp = ui.interact(button, egui::Id::unique("home-forget"), Sense::click());
+    let resp = ui.interact(button, egui::Id::unique(("home-secondary", auto)), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    app.auto.add("home.forget", button, label);
+    app.auto.add(auto, button, label);
     if resp.hovered() {
         ui.painter().rect_filled(button, 18.0, t.hover);
     }

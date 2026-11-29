@@ -1,7 +1,8 @@
 //! File ▸ Open Recovery Version as Copy… (#36): the open project's auto-saves as rows of facts the
 //! engine read from each file (`file.recoveryVersions`), and Open as Copy, which opens the chosen
 //! one as a separately named project (`file.openRecoveryAs`). Unsaved changes are asked about
-//! first, as for Open Project.
+//! first, as for Open Project. Home opens the same list for a project it cannot open
+//! ([`open_for`]); the copy then opens in Edit, as a project opened from Home does.
 //!
 //! Automation ids: `recoveryVersions.row.<n>`, `recoveryVersions.openCopy`, `recoveryVersions.cancel`.
 
@@ -22,31 +23,52 @@ const COLUMNS: [f32; 4] = [12.0, 140.0, 240.0, 460.0];
 pub struct VersionList {
     pub rows: Vec<Value>,
     pub choice: usize,
+    /// The project the versions belong to, when it is not the open one (Home).
+    pub project: Option<String>,
     /// The chosen row takes the keyboard focus on the next frame.
     focus: bool,
 }
 
-fn readable(row: &Value) -> bool {
+/// Whether a listed version can be opened.
+pub fn readable(row: &Value) -> bool {
     row["error"].is_null()
 }
 
 /// Read the versions and show the dialog (the menu entry without parameters).
 pub fn open(app: &mut FilmcraftApp) -> Result<Value, String> {
-    let r = app.session.execute("file.recoveryVersions", json!({})).map_err(|e| e.to_string())?;
-    let rows = r["versions"].as_array().cloned().unwrap_or_default();
+    open_for(app, None)
+}
+
+/// The versions of `project` (the open project when None).
+fn versions(app: &mut FilmcraftApp, project: Option<&str>) -> Result<Vec<Value>, String> {
+    let params = project.map_or_else(|| json!({}), |p| json!({ "project": p }));
+    let r = app.session.execute("file.recoveryVersions", params).map_err(|e| e.to_string())?;
+    Ok(r["versions"].as_array().cloned().unwrap_or_default())
+}
+
+/// Read the versions of `project` (the open project when None) and show the dialog.
+pub fn open_for(app: &mut FilmcraftApp, project: Option<&str>) -> Result<Value, String> {
+    let rows = versions(app, project)?;
     let choice = rows.iter().position(readable).unwrap_or(0);
     let n = rows.len();
-    app.file_dialogs.versions = VersionList { rows, choice, focus: true };
+    let project = project.map(str::to_string);
+    app.file_dialogs.versions = VersionList { rows, choice, project, focus: true };
     app.dialog = Some(Dialog::RecoveryVersions);
     Ok(json!({"dialog": "recoveryVersions", "versions": n}))
 }
 
 /// Open `version` as a copy; with unsaved changes the copy is written first and the Save Project
-/// prompt decides whether it opens.
+/// prompt decides whether it opens. From Home, the copy opens in Edit.
 fn open_copy(app: &mut FilmcraftApp, version: &str) -> bool {
+    let from_home = app.ui.mode == crate::state::Mode::Import;
     if !app.session.is_dirty() {
         return match app.session.execute("file.openRecoveryAs", json!({ "version": version })) {
-            Ok(_) => true,
+            Ok(_) => {
+                if from_home {
+                    app.ui.mode = crate::state::Mode::Edit;
+                }
+                true
+            }
             Err(e) => {
                 app.ui.status = e.to_string();
                 false
@@ -56,10 +78,14 @@ fn open_copy(app: &mut FilmcraftApp, version: &str) -> bool {
     match app.session.execute("file.openRecoveryAs", json!({ "version": version, "open": false })) {
         Ok(r) => {
             let path = r["path"].as_str().unwrap_or_default().to_string();
-            if crate::panels::clip_dialogs::ask_before_open(app, &path).is_none()
-                && let Err(e) = app.session.execute("file.open", json!({ "path": path }))
-            {
-                app.ui.status = e.to_string();
+            if crate::panels::clip_dialogs::ask_before_open(app, &path).is_none() {
+                match app.session.execute("file.open", json!({ "path": path })) {
+                    Ok(_) if from_home => app.ui.mode = crate::state::Mode::Edit,
+                    Ok(_) => {}
+                    Err(e) => app.ui.status = e.to_string(),
+                }
+            } else if from_home && let Some(info) = app.ui.clip_dialog.as_mut().and_then(|d| d.info.as_object_mut()) {
+                info.insert("editAfterOpen".into(), json!(true));
             }
             true
         }
@@ -171,7 +197,12 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
     let r = egui::Modal::new(egui::Id::unique("recovery-versions-modal")).frame(super::file_dialogs::modal_frame(&t)).show(ctx, |ui| {
         ui.set_width(WIDTH);
         Frame::new().inner_margin(Margin { left: 28, right: 28, top: 24, bottom: 20 }).show(ui, |ui| {
-            ui.label(RichText::new(tl!("Recovery Versions")).size(18.0).strong().color(t.text));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tl!("Recovery Versions")).size(18.0).strong().color(t.text));
+                if let Some(project) = &list.project {
+                    ui.label(RichText::new(crate::panels::import_mode::display_name(project)).size(14.0).color(t.text_dim));
+                }
+            });
             ui.add_space(6.0);
             ui.separator();
             ui.add_space(6.0);

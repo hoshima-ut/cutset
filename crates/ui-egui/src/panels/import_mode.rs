@@ -8,7 +8,8 @@
 //!
 //! Opening a project is synchronous, so Home shows the row as opening for one frame, then opens it
 //! at the start of the next; Escape in that frame calls it off. A project that cannot be found or
-//! read says so on its row and offers Locate… and Remove from List instead of Open.
+//! read says so on its row and offers Locate…, Recovery Versions… (when it has readable
+//! auto-saves) and Remove from List instead of Open.
 
 mod detail;
 mod first_run;
@@ -146,6 +147,35 @@ pub(super) fn missing_media(app: &FilmcraftApp, ctx: &egui::Context, path: &str)
     app.home_check.missing(path).or_else(|| crate::home_thumbs::facts(app, ctx, path).map(|f| f.missing_media))
 }
 
+/// How many recovery versions of `path` can be opened, read again only when its Auto-Save folder
+/// changes (offered on Home for a project that cannot open).
+#[derive(Clone)]
+struct RecoveryCount {
+    dir: std::path::PathBuf,
+    modified: Option<std::time::SystemTime>,
+    count: usize,
+}
+
+fn folder_modified(dir: &std::path::Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(dir).and_then(|m| m.modified()).ok()
+}
+
+pub(super) fn recovery_versions(app: &mut FilmcraftApp, ctx: &egui::Context, path: &str) -> usize {
+    let id = egui::Id::unique(("home-recovery-versions", path));
+    if let Some(known) = ctx.data(|d| d.get_temp::<RecoveryCount>(id))
+        && folder_modified(&known.dir) == known.modified
+    {
+        return known.count;
+    }
+    let listed = app.session.execute("file.recoveryVersions", json!({ "project": path })).unwrap_or_default();
+    let dir = std::path::PathBuf::from(listed["dir"].as_str().unwrap_or_default());
+    let modified = folder_modified(&dir);
+    let versions = listed["versions"].as_array().map_or(&[][..], Vec::as_slice);
+    let count = versions.iter().filter(|v| crate::panels::recovery_versions::readable(v)).count();
+    ctx.data_mut(|d| d.insert_temp(id, RecoveryCount { dir, modified, count }));
+    count
+}
+
 /// Start or follow the background media check of the listed projects; a finished result is
 /// saved with the project's facts.
 fn follow_check(app: &mut FilmcraftApp, ctx: &egui::Context, listed: &[String]) {
@@ -231,6 +261,11 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         Some(detail::Action::LocateMedia(path)) => clicked = Some(Pending { path, link_media: true, shown: false }),
         Some(detail::Action::LocateProject(path)) => locate_project(app, &ctx, path),
         Some(detail::Action::Forget(path)) => forget(app, &path),
+        Some(detail::Action::RecoveryVersions(path)) => {
+            if let Err(e) = crate::panels::recovery_versions::open_for(app, Some(&path)) {
+                app.ui.status = e;
+            }
+        }
         None => {}
     }
     // what was drawn as opening opens next frame; a click is drawn first

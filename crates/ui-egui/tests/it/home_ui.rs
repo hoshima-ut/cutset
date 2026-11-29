@@ -308,3 +308,65 @@ fn pinned_projects_come_first_and_the_pin_is_a_toggle_by_keyboard() {
     assert_eq!(d.rows(), ["beta cut.fcproj", "alpha cut.fcproj"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `project`'s auto-save, as the auto-save worker names it, in the Auto-Save folder beside it.
+fn auto_save_of(project: &str) -> PathBuf {
+    let project = std::path::Path::new(project);
+    let versions = project.parent().unwrap().join("Auto-Save");
+    std::fs::create_dir_all(&versions).unwrap();
+    let stem = project.file_stem().unwrap().to_string_lossy();
+    let version = versions.join(format!("{stem}-2026-11-28_10-00-00-1795860000.fcproj"));
+    std::fs::copy(project, &version).unwrap();
+    version
+}
+
+#[test]
+fn recovery_versions_are_offered_only_for_a_project_that_has_them_and_open_its_list() {
+    let mut d = Driver::demo();
+    let (dir, alpha, beta) = two_projects(&mut d, "recovery");
+    let version = auto_save_of(&alpha);
+    std::fs::write(&alpha, b"{ not a project").unwrap();
+    std::fs::remove_file(&beta).unwrap();
+    d.home();
+    // beta cannot open either, but has no versions
+    assert!(d.option("beta cut").contains("File not found"));
+    assert!(d.has("home.forget") && !d.has("home.recoveryVersions"), "{:?}", d.ids("home."));
+    d.key("ArrowDown");
+    d.key("Enter");
+    d.frames(2);
+    assert!(d.option("alpha cut").contains("Can't open"));
+    assert!(d.has("home.recoveryVersions"), "{:?}", d.ids("home."));
+    assert!(d.harness.query_by_role_and_label(Role::Button, "Recovery Versions…").is_some(), "a button named as it reads");
+    // by keyboard: the filter field, the row's pin, Locate…, then Recovery Versions…
+    for _ in 0..3 {
+        d.key("Tab");
+    }
+    d.key("Space");
+    d.frames(2);
+    let rows = d.ids("recoveryVersions.row.");
+    assert_eq!(rows.len(), 1, "the list of alpha's versions: {rows:?}");
+    assert_eq!(d.app().file_dialogs.versions.project.as_deref(), Some(alpha.as_str()));
+    let before = std::fs::read(&version).unwrap();
+    d.click("recoveryVersions.openCopy");
+    let opened = d.path().expect("a project is open");
+    assert!(opened != alpha && std::path::Path::new(&opened).is_file(), "{opened}");
+    assert_eq!(d.app().ui.mode, Mode::Edit, "from Home the copy opens for editing");
+    assert_eq!(std::fs::read(&version).unwrap(), before, "the version is not written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_recovery_action_goes_when_the_versions_go() {
+    let mut d = Driver::demo();
+    let (dir, alpha, beta) = two_projects(&mut d, "recovery-gone");
+    let version = auto_save_of(&beta);
+    std::fs::remove_file(&beta).unwrap();
+    d.home();
+    assert!(d.option("beta cut").contains("File not found"));
+    assert!(d.has("home.recoveryVersions"));
+    std::fs::remove_file(&version).unwrap();
+    d.frames(3);
+    assert!(!d.has("home.recoveryVersions"), "nothing to open, nothing offered");
+    assert!(d.has("home.forget"));
+    let _ = (alpha, std::fs::remove_dir_all(&dir));
+}

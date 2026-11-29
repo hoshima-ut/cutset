@@ -65,6 +65,9 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/architecture/images/editor-audit-wave2.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/effect-controls-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/effect-controls-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/home-cannot-open-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/home-cannot-open-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/home-recovery-versions.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `apps/filmcraft-web/web/favicon.png` | Cutset contributors | Generated from assets/app-icon/cutset-wordmark.svg by packaging/icons.sh. | MIT OR Apache-2.0 |
 
 ## Golden test images
