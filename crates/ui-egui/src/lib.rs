@@ -46,6 +46,7 @@ mod cjk;
 pub mod command_args;
 pub mod command_search;
 pub mod control;
+mod control_buttons;
 pub mod crash;
 pub mod credits;
 pub mod dock;

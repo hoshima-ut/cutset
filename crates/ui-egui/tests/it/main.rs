@@ -15,6 +15,7 @@ mod clip_mismatch_ui;
 mod clipboard_paste_ui;
 mod color_ui;
 mod command_search_ui;
+mod control_drag_ui;
 mod delete_caption_tracks_ui;
 mod deselect_ui;
 mod dialog_buttons_ui;

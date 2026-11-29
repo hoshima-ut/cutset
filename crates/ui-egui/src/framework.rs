@@ -52,9 +52,9 @@ static OVERRIDES: LazyLock<Arc<Overrides>> = LazyLock::new(|| {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn install(ctx: &Context, app_id: &str) -> Result<(), craft_ui::InstallError> {
     let wake = ctx.clone();
-    let spec = InstallSpec::new(ShellInfo::default().backend(Backend::from_env()), Arc::new(SystemWindows))
-        .system(SystemReader::start(move || wake.request_repaint()))
-        .app_id(app_id);
+    let system = crate::control_buttons::holding(ctx, Arc::new(SystemWindows));
+    let spec =
+        InstallSpec::new(ShellInfo::default().backend(Backend::from_env()), system).system(SystemReader::start(move || wake.request_repaint())).app_id(app_id);
     embed::install(ctx, spec, &UiFonts::new(&I18nScripts)).map(drop)
 }
 
@@ -65,8 +65,10 @@ pub fn install_headless(ctx: &Context) {
 }
 
 /// [`install_headless`] with the window system `system`: a harness that scripts the OS (the desktop pointer of a drag
-/// that crosses into a panel's own OS window) installs a `craft_window::system::FakeSystem`.
+/// that crosses into a panel's own OS window) installs a `craft_window::system::FakeSystem`. Like [`install`], it adds the buttons
+/// control input holds to those `system` reports down ([`crate::control_buttons`]).
 pub fn install_headless_with(ctx: &Context, system: Arc<dyn WindowSystem>) {
+    let system = crate::control_buttons::holding(ctx, system);
     match embed::install(ctx, InstallSpec::new(ShellInfo::default(), system), &UiFonts::new(&I18nScripts)) {
         Ok(_) | Err(craft_ui::InstallError::AlreadyInstalled) => {}
         Err(error) => log::warn!("the UI runtime could not be installed: {error}"),

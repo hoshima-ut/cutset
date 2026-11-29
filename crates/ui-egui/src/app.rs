@@ -512,8 +512,12 @@ impl eframe::App for FilmcraftApp {
                     self.synthetic_modifiers = *modifiers;
                 }
             }
+            // the buttons this step leaves down stay down for the window system (#47)
+            crate::control_buttons::follow(ctx, &step);
             self.synthetic_pending_step = Some(step);
             self.synthetic_step_offered = false;
+        } else if self.synthetic_pending_step.is_none() {
+            crate::control_buttons::settle(ctx);
         }
         if let Some(step) = &self.synthetic_pending_step {
             // `raw_input_hook` also runs before hidden `run_logic` ticks, whose raw input egui does
