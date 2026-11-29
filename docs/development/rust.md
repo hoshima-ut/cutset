@@ -260,7 +260,7 @@ stream is cut into blocks (there are tests for this).
 - UI state that should survive or be scriptable goes in `crates/ui-egui/src/state.rs` (serde), so
   `ui.inspect` and `ui.set` can reach it.
 - Project changes go through `session.execute(…)`, never by mutating the project directly.
-- Icons are drawn in code in `crates/ui-egui/src/icons.rs`, from scratch ([standards/clean-room.md](https://github.com/storytold/craft-contrib/blob/main/standards/clean-room.md)).
+- Icons are drawn in code in `crates/ui-egui/src/icons.rs` (the panel rail's in `icons/panels.rs`), from scratch ([standards/clean-room.md](https://github.com/storytold/craft-contrib/blob/main/standards/clean-room.md)).
 - Look at the result: run with `--control`, drive it, take `ui.screenshot`
   ([agents.md](../reference/filmcraft/agents.md#3-verifying-ui-work)).
 

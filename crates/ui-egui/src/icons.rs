@@ -5,6 +5,8 @@ use egui::epaint::{PathShape, PathStroke};
 use egui::{Color32, Painter, Pos2, Rect, Stroke, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
+mod panels;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Icon {
     Selection,
@@ -127,6 +129,17 @@ pub enum Icon {
     Moon,
     /// Colour parameters: pick a colour from the Program monitor (a pipette).
     Eyedropper,
+    /// Panel rail marks (`icons/panels.rs`): Media Browser, History, Metadata, Audio Clip Mixer,
+    /// Audio Track Mixer, Essential Graphics, Essential Sound, the colour grade and the scopes.
+    BrowseMedia,
+    History,
+    Tag,
+    ClipMixer,
+    TrackMixer,
+    Graphics,
+    SoundBars,
+    ColorWheel,
+    Scope,
 }
 
 pub struct Pen16<'a> {
@@ -781,6 +794,9 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             pen.line(&[(9.5, 7.5), (3.5, 12.5)]);
             pen.line(&[(3.5, 12.5), (2.5, 13.5)]);
         }
+        BrowseMedia | History | Tag | ClipMixer | TrackMixer | Graphics | SoundBars | ColorWheel | Scope => {
+            panels::paint(&pen, icon);
+        }
     }
 }
 
@@ -917,6 +933,15 @@ mod tests {
         Network,
         Clock,
         Eyedropper,
+        BrowseMedia,
+        History,
+        Tag,
+        ClipMixer,
+        TrackMixer,
+        Graphics,
+        SoundBars,
+        ColorWheel,
+        Scope,
     ];
 
     /// Paint `icon` at `ppp` device pixels per point into a rect of `size` points whose corner is

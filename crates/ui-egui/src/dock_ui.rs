@@ -99,6 +99,8 @@ const PANEL_COMMANDS: [&str; 9] = [
 #[derive(Clone, Debug, Default, PartialEq, craft_ui::contract::PlainData)]
 pub(crate) struct FilmSpecs {
     timeline_title: Option<String>,
+    /// The interface language the titles are in.
+    language: &'static str,
 }
 
 impl PanelSpecs<PanelKind> for FilmSpecs {
@@ -406,6 +408,11 @@ impl FilmcraftApp {
         let timeline_title = seqs.open.is_empty().then(|| seqs.label());
         if self.dock_specs.timeline_title != timeline_title {
             self.dock_specs.edit(|specs| specs.timeline_title = timeline_title);
+        }
+        // the tab titles are translated: a language switch changes the specs, so the tabs follow
+        let language = crate::i18n::current().code();
+        if self.dock_specs.language != language {
+            self.dock_specs.edit(|specs| specs.language = language);
         }
         self.sync_live();
         // The app moved its panel focus itself since the last pass (Source after `source.open`, a

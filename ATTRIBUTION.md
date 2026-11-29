@@ -78,6 +78,9 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/architecture/images/audio-finishing-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/home-damaged-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/home-damaged-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/panel-rail-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/panel-rail-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/panel-rail-open.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
 | `apps/filmcraft-web/web/favicon.png` | Cutset contributors | Generated from assets/app-icon/cutset-wordmark.svg by packaging/icons.sh. | MIT OR Apache-2.0 |
 
 ## Golden test images
@@ -135,7 +138,7 @@ is traced or derived from Adobe artwork.
 
 | Asset | Where |
 |---|---|
-| UI icons (tools, transport, panels, header) | `crates/ui-egui/src/icons.rs`: vector paths on a 16×16 grid |
+| UI icons (tools, transport, panels, header) | `crates/ui-egui/src/icons.rs` and `crates/ui-egui/src/icons/panels.rs`: vector paths on a 16×16 grid |
 | Script window marks, candle outlines, off-screen notation, and thumbnail frames | `crates/ui-egui/src/panels/script/canvas.rs`: original generic vector shapes drawn with the egui painter |
 | Source and Program range braces and trim hover cues | `crates/ui-egui/src/panels/monitor.rs` and `source_range.rs`: original generic vector shapes by FilmCraft contributors, MIT OR Apache-2.0; no third-party artwork |
 | Align / distribute / paragraph-alignment glyphs in the graphics panel | `crates/ui-egui/src/panels/graphics.rs` (`align_glyph`): bars and lines drawn with the egui painter |

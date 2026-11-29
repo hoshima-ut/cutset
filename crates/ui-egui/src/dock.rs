@@ -624,10 +624,11 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
     match name {
         // Cutset's first-launch layout: the Program monitor and the Timeline get the room; one
         // narrow tab group on each side holds the panels used every day, and the rest open from
-        // the Window menu.
+        // the Window menu. The right group is wide enough for both tab names in full on a laptop
+        // screen (issue #44).
         "Simple" => vsplit(
             Ratio(0.6),
-            hsplit(Ratio(0.22), tabs(&[Project, Source, Effects], 0), hsplit(Ratio(0.74), tabs(&[Program], 0), tabs(&[Properties, EffectControls], 0))),
+            hsplit(Ratio(0.22), tabs(&[Project, Source, Effects], 0), hsplit(Ratio(0.7), tabs(&[Program], 0), tabs(&[Properties, EffectControls], 0))),
             bottom_editing(),
         ),
         "Assembly" => vsplit(

@@ -1,0 +1,7 @@
+asset:        panel-rail-before.png
+title:        Cutset editor's panel rail before the icons, with vertical panel names
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29
