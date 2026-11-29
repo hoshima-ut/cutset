@@ -5,35 +5,35 @@
       "id": "A001",
       "url": "https://helpx.adobe.com/premiere/desktop/whats-new/whats-new.html",
       "feature": "UI-16",
-      "referenceScope": "新機能一覧",
-      "probe": "再生が途切れた箇所を指定し、診断記録からCutsetのビルド、端末、再生経路を特定できるか確認する。"
+      "referenceScope": "版横断の公式情報。26.xの見出しだけを対象とする",
+      "probe": "新機能一覧の項目から対象ビルドに移動でき、正式・先行公開の区別が付く。"
     },
     {
       "id": "A002",
       "url": "https://helpx.adobe.com/premiere/desktop/whats-new/release-notes.html",
       "feature": "UI-16",
-      "referenceScope": "リリースノート",
-      "probe": "同じ案件で再生不良を再試験し、参照した素材の形式と、各実行で選ばれたデコーダーを記録する。"
+      "referenceScope": "版横断の公式情報。26.xの見出しだけを対象とする",
+      "probe": "不具合の再現案件に修正版番号を添え、修正前後の結果を別々に記録する。"
     },
     {
       "id": "A003",
       "url": "https://helpx.adobe.com/premiere/desktop/whats-new/beta-features.html",
       "feature": "UI-16",
-      "referenceScope": "プレビュー機能一覧",
-      "probe": "試験用の再生機能を無効にして案件を開き、通常の再生経路に戻ったことを診断記録で確認する。"
+      "referenceScope": "公開ベータの総覧。26.x正式機能の根拠にしない",
+      "probe": "ベータ専用の操作を正式版の受入件数から除き、比較用に版と日付を残す。"
     },
     {
       "id": "A004",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-pro-technical-requirements.html",
       "feature": "UI-16",
-      "referenceScope": "動作環境",
-      "probe": "低メモリの試験環境で高解像度素材を開き、メモリ不足が素材形式の不一致と区別できるか確認する。"
+      "referenceScope": "現行要件は版混在。26.xの対象機器はID 16で照合",
+      "probe": "現在版と26系で必要環境が異なる場合に、26系の試験端末を現在版の条件で除外しない。"
     },
     {
       "id": "A005",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/gpu-and-gpu-driver-requirements.html",
       "feature": "UI-16",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "版混在。GPUメモリ不足で起動不可とする新しい最低基準は27.0",
       "probe": "同じ素材を異なるドライバーで開き、GPUの識別と利用可否を診断記録に残す。"
     },
     {
@@ -54,7 +54,7 @@
       "id": "A008",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/hardware-accelerated-decoding-and-encoding.html",
       "feature": "IO-27",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "版混在。26.5のBlackwell向けAVC/HEVC 4:2:2 10-bit MXFと27.0のWindows ARM拡張を区別",
       "probe": "エンコードとデコードを独立に切り替え、速さと読み戻したフレームを比較する。"
     },
     {
@@ -68,7 +68,7 @@
       "id": "A010",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/supported-codecs-and-drivers-for-hardware-accelerated-decoding.html",
       "feature": "IO-27",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "版混在。26.5のBlackwell向けAVC/HEVC 4:2:2 10-bit MXFと27.0のWindows ARM拡張を区別",
       "probe": "同じ拡張子でプロファイルや色差形式が異なる素材を使い、実際のデコーダーを識別する。"
     },
     {
@@ -82,43 +82,43 @@
       "id": "A012",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/install-macos-updates-for-apple-metal-gpu-acceleration.html",
       "feature": "IO-27",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "26.0はmacOS Sonoma 14が最低要件。端末・OSは26.x要件で照合",
       "probe": "Metalの利用可否をOS版にひも付け、更新が必要な端末でも案件の所在を確認できる。"
     },
     {
       "id": "A013",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/enable-mercury-playback-engine-gpu-accelerated-renderer.html",
       "feature": "IO-27",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "25.2以降のソフトウェアのみのレンダラー廃止を継承。書き出し時のソフトウェアエンコードと別",
       "probe": "GPUレンダラーの選択結果とエンコード方式を別々に記録する。"
     },
     {
       "id": "A014",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-25x-technical-requirements.html",
       "feature": "UI-16",
-      "referenceScope": "動作環境",
-      "probe": "GPUを無効化した端末で短い素材を開き、再生に選ばれた処理経路と書き出しに使える経路を個別に確認する。"
+      "referenceScope": "25.x専用。旧版比較",
+      "probe": "旧25系端末の条件を26系要件の欄に混在させない。"
     },
     {
       "id": "A015",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-24x-technical-requirements.html",
       "feature": "UI-16",
-      "referenceScope": "動作環境",
-      "probe": "同じ端末で低解像度と高解像度の動画を開き、診断で対象の素材と再生中に落ちたフレームを識別できるか確認する。"
+      "referenceScope": "24.x専用。旧版比較",
+      "probe": "旧24系の動作報告から26系でも起動できると誤判定しない。"
     },
     {
       "id": "A016",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/technical-requirements/adobe-premiere-26x-technical-requirements.html",
       "feature": "UI-16",
-      "referenceScope": "動作環境",
-      "probe": "診断記録にOS・CPU・GPUとCutsetのビルドが揃い、別の端末で同じ条件を指定できるか確かめる。"
+      "referenceScope": "26.x専用の公式動作要件",
+      "probe": "OS・CPU・GPUを26系の要求値で照合し、試験対象ビルドと組で記録する。"
     },
     {
       "id": "A017",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/download-and-install/creative-cloud-apps-available-for-download.html",
       "feature": "UI-16",
       "referenceScope": "公開手順",
-      "probe": "異なるビルドで出した2件の診断記録を開き、ビルド表示から対象の書き出し失敗を識別する。"
+      "probe": "インストール候補に対象版があるか確認し、利用可能な配布版を明示する。"
     },
     {
       "id": "A018",
@@ -131,14 +131,14 @@
       "id": "A019",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/download-and-install/check-if-your-system-is-compatible-with-premiere.html",
       "feature": "UI-16",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "版混在。GPUメモリ不足で起動不可とする新しい最低基準は27.0",
       "probe": "端末互換性レポートから問題のある機器を特定し、案件エラーと分ける。"
     },
     {
       "id": "A020",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/download-and-install/mercury-playback-engine-gpu-accelerated-in-premiere.html",
       "feature": "UI-16",
-      "referenceScope": "GPUの要件・設定",
+      "referenceScope": "25.2以降のソフトウェアのみのレンダラー廃止を継承。書き出し時のソフトウェアエンコードと別",
       "probe": "GPU対象の効果とCPU処理の区間を含むシーケンスでプレビュー結果を照合する。"
     },
     {
@@ -229,7 +229,7 @@
       "id": "A033",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/preferences-and-settings/media-preferences.html",
       "feature": "UI-14",
-      "referenceScope": "編集環境の設定",
+      "referenceScope": "版混在。タイムライン・Sourceでの音声iXMLメタデータ表示の追加は27.0",
       "probe": "メディア環境設定変更後に新規素材を読み、同素材の既存配置への波及を調べる。"
     },
     {
@@ -257,14 +257,14 @@
       "id": "A037",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/preferences-and-settings/timeline-preferences.html",
       "feature": "UI-14",
-      "referenceScope": "編集環境の設定",
+      "referenceScope": "26.3で自動トラック追加設定、26.5でリップル表示設定。27.0の設定場所と区別",
       "probe": "タイムラインの既定を変更して同じ操作を繰り返し、新規トラックの有無を比較する。"
     },
     {
       "id": "A038",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/preferences-and-settings/trim-preferences.html",
       "feature": "UI-14",
-      "referenceScope": "編集環境の設定",
+      "referenceScope": "26.5でリップルトリム中の動的表示をオフにできる。27.0のTimeline設定と区別",
       "probe": "トリム表示やステップ量の変更が結果の尺・更新タイミングにどう効くかを測る。"
     },
     {
@@ -572,7 +572,7 @@
       "id": "A082",
       "url": "https://helpx.adobe.com/premiere/desktop/get-started/source-and-program-monitor-adjustments/about-source-monitor-and-program-monitor.html",
       "feature": "UI-06",
-      "referenceScope": "モニターの表示",
+      "referenceScope": "既存モニター機能。映像と音声波形の同時表示は26.2",
       "probe": "Sourceで試した素材とProgramの完成画を別のフレームに置き、各モニターの時刻と表示対象を照合する。"
     },
     {
@@ -839,27 +839,27 @@
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/import-a-premiere-elements-project.html",
       "feature": "IO-31",
       "referenceScope": "公開手順",
-      "probe": "別形式で保存した検証案件のコピーを開き、読み込めたシーケンスと変換できない項目を記録する。変換を中止して元のファイルを開き直す。"
+      "probe": "公式が示すOS・版の組み合わせでElements案件のコピーを読み、移せたシーケンスと未対応項目を記録する。"
     },
     {
       "id": "A121",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/record-audio.html",
       "feature": "AU-15",
-      "referenceScope": "収録手順",
+      "referenceScope": "既存録音機能。Voice-Over／ミキサー録音中に波形をリアルタイム描画する拡張は27.0",
       "probe": "入力機器と録音先を指定して短いテイクを録音し、新しい音声ファイルの長さと実際の音を確認する。"
     },
     {
       "id": "A122",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/record-a-voice-over-on-an-audio-track-from-the-timeline.html",
       "feature": "AU-15",
-      "referenceScope": "収録手順",
+      "referenceScope": "既存録音機能。Voice-Over／ミキサー録音中に波形をリアルタイム描画する拡張は27.0",
       "probe": "録音したいトラックのマイクボタンでナレーションを入れ、開始位置と配置先が選んだトラックに一致するか聴く。"
     },
     {
       "id": "A123",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/record-audio-using-the-audio-track-mixer.html",
       "feature": "AU-15",
-      "referenceScope": "収録手順",
+      "referenceScope": "既存録音機能。Voice-Over／ミキサー録音中に波形をリアルタイム描画する拡張は27.0",
       "probe": "ミキサーで録音対象トラックを準備し、二つの入力から指定したチャンネルだけが記録されたか照合する。"
     },
     {
@@ -873,29 +873,29 @@
       "id": "A125",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/supported-file-formats.html",
       "feature": "IO-05",
-      "referenceScope": "対応する素材形式",
+      "referenceScope": "版混在。26.0でR3D NE、26.5でARRICORE等、27.0では一部Sony RAW対応を変更",
       "probe": "同一拡張子でコーデックが異なる試験ファイルを読み、対応判定をコンテナ名だけで誤って決めないか確認する。"
     },
     {
       "id": "A126",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/blackmagic-raw-support.html",
       "feature": "IO-06",
-      "referenceScope": "対応する素材形式",
-      "probe": "BRAWの検証素材を開き、使ったデコーダーを確認する。必要な部品を外して再試行し、利用できない理由が分かるか確かめる。"
+      "referenceScope": "26系公式記事ではBlackmagic Design製プラグインが依存条件",
+      "probe": "BRAWテスト素材で組み込み機能または外部コンポーネントの要否を対象26系で照合し、デコード可否を記録する。"
     },
     {
       "id": "A127",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/import-media-from-adobe-firefly.html",
       "feature": "IO-37",
-      "referenceScope": "ライブラリからの素材取り込み",
-      "probe": "外部ライブラリで選んだ生成素材を1点読み込み、元の素材IDと対応し、再起動後も配置を編集できるか確かめる。"
+      "referenceScope": "26.0でFirefly Boardsからデスクトップへ送信。サービス条件を個別照合",
+      "probe": "Fireflyから1件送信し、受け側で追加された素材と元の生成結果が対応し、手元で再編集できるか確認する。"
     },
     {
       "id": "A128",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/import-files/import-media-from-firefly-boards.html",
       "feature": "IO-37",
-      "referenceScope": "ライブラリからの素材取り込み",
-      "probe": "ボード上で3素材を選んで取り込み、作成したシーケンスの配置順と個数を選択時の記録と照合する。"
+      "referenceScope": "26.0でボードから送信、選択順にシーケンス化は26.3",
+      "probe": "ボード上で選択した3素材を送信し、対応版で作られたシーケンスの順序・個数を選択時と照合する。"
     },
     {
       "id": "A129",
@@ -1013,7 +1013,7 @@
       "id": "A145",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/media-intelligence-and-search-panel.html",
       "feature": "IO-21",
-      "referenceScope": "素材の検索",
+      "referenceScope": "25.6正式告知で音声内容・類似画検索に対応。「映像のみ」とするFAQとの不一致あり",
       "probe": "解析前後の検索パネルを比較し、映像・音・発話・メタデータのどの情報を根拠に候補が表示されたか確かめる。"
     },
     {
@@ -1027,14 +1027,14 @@
       "id": "A147",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/search-for-audio-using-media-intelligence.html",
       "feature": "IO-21",
-      "referenceScope": "素材の検索",
+      "referenceScope": "25.6正式版の音声内容検索を継承。26.5の音声検索結果再生の不具合修正も根拠",
       "probe": "歓声と拍手が入った素材を用意し、音で検索できる版かを照合して、返った時間範囲を実際に聞き分ける。"
     },
     {
       "id": "A148",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/search-for-similar-visuals-using-media-intelligence.html",
       "feature": "IO-21",
-      "referenceScope": "素材の検索",
+      "referenceScope": "25.6正式版の類似フレーム検索を継承",
       "probe": "参照となる1フレームを選び、類似画検索を備える版で構図が近い別カットへ移動できるか確認する。"
     },
     {
@@ -1048,21 +1048,21 @@
       "id": "A150",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/locate-and-link-offline-files.html",
       "feature": "IO-23",
-      "referenceScope": "オフライン素材の再リンク",
+      "referenceScope": "26.2で再リンク探索が改善、26.5で所在指定・オフライン・リセットのコンテキスト操作追加",
       "probe": "移動した素材を案件オープン時に検出し、一つを指定した後に残りの参照がどう復旧したか照合する。"
     },
     {
       "id": "A151",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/relink-offline-media-automatically.html",
       "feature": "IO-23",
-      "referenceScope": "オフライン素材の再リンク",
+      "referenceScope": "26.2で再リンク探索が改善、26.5で所在指定・オフライン・リセットのコンテキスト操作追加",
       "probe": "オンラインで使っていた素材の保存場所を変え、再リンク後もタイムラインの各配置と素材時刻が維持されるか確かめる。"
     },
     {
       "id": "A152",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/manually-locate-and-relink-offline-media.html",
       "feature": "IO-23",
-      "referenceScope": "オフライン素材の再リンク",
+      "referenceScope": "26.2で再リンク探索が改善、26.5で所在指定・オフライン・リセットのコンテキスト操作追加",
       "probe": "同名で内容が異なる2ファイルを別フォルダーに置き、手動の検索とプレビューで正しい方を明示できるか試す。"
     },
     {
@@ -1083,7 +1083,7 @@
       "id": "A155",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/file-organization/navigate-timelines-with-sequence-index.html",
       "feature": "IO-18",
-      "referenceScope": "配置一覧の操作",
+      "referenceScope": "26.2でSequence Indexを追加",
       "probe": "Sequence Indexでオフラインと短いカットを絞り、結果行から正しい位置へ移動しCSVの行とも対応するか確かめる。"
     },
     {
@@ -1097,7 +1097,7 @@
       "id": "A157",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/apply-labeling/add-a-marker-to-a-clip.html",
       "feature": "ED-55",
-      "referenceScope": "マーカーの操作",
+      "referenceScope": "26.2で指定長の範囲マーカーを直接作成",
       "probe": "素材の同じ瞬間を使う二つの配置を作り、素材側に加えたマーカーが各配置のどこに現れるか照合する。"
     },
     {
@@ -1111,7 +1111,7 @@
       "id": "A159",
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/apply-labeling/find-move-and-delete-markers.html",
       "feature": "ED-55",
-      "referenceScope": "マーカーの操作",
+      "referenceScope": "26.2で名称・コメント・色による検索とジャンプを改善",
       "probe": "同名で色の異なるマーカーを検索し、一つを移動してから削除しても他方が元の時刻に残るか調べる。"
     },
     {
@@ -1140,7 +1140,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/apply-labeling/share-markers-with-after-effects.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "マーカー付きの参照素材を合成ツールへ渡して戻し、名称・時刻・範囲のうち往復後に残る項目を記録する。"
+      "probe": "マーカー付きの参照素材をAfter Effectsとの対応経路に渡し、名称・時刻・範囲のうち残る項目を記録する。"
     },
     {
       "id": "A164",
@@ -1315,7 +1315,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/organize-media/ingest-proxy-workflow/migrate-existing-prelude-workflows-to-premiere.html",
       "feature": "IO-04",
       "referenceScope": "公開手順",
-      "probe": "収録ログ付きの素材を読み込み、採用範囲とコメントを元のログと照合する。取り込めなかった項目を記録する。"
+      "probe": "既存のPrelude由来素材を引き継ぎ、ログで指定した採用範囲とコメントをPremiere側でどこまで再利用できるか照合する。"
     },
     {
       "id": "A189",
@@ -1517,15 +1517,15 @@
       "id": "A217",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/intro-to-editing/edit-video-using-the-properties-panel.html",
       "feature": "UI-07",
-      "referenceScope": "効果とプロパティの操作",
+      "referenceScope": "既存パネル。音声・映像効果とマスクをPropertiesにカード表示するUIは27.0",
       "probe": "複数の配置を選んでPropertiesから共通の位置を変え、選ばなかった配置と素材自体の属性を維持できるか確かめる。"
     },
     {
       "id": "A218",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/intro-to-editing/use-built-in-adobe-stock.html",
       "feature": "IO-37",
-      "referenceScope": "ライブラリからの素材取り込み",
-      "probe": "図柄を変えた試用版と許諾済みの見本を用意する。試用版を配置してから差し替え、元の配置尺とカット点が残るか確かめる。"
+      "referenceScope": "26.2でドラッグ配置、26.3でProjectからのライセンス取得・プレビュー置換",
+      "probe": "Stockの透かし入りプレビューを選び、ライセンス済みの試験素材への切替時に既存の配置尺と編集点が残るか確認する。"
     },
     {
       "id": "A219",
@@ -1559,7 +1559,7 @@
       "id": "A223",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-video-using-text-based-editing/transcribe-video.html",
       "feature": "ED-41",
-      "referenceScope": "文字起こしと編集",
+      "referenceScope": "26.2で話者判定等、26.5で発声検出モデルを改善",
       "probe": "日本語の短い取材映像を文字起こしし、語句を選んだとき元の発話時刻へ移動できるか確かめる。"
     },
     {
@@ -1580,7 +1580,7 @@
       "id": "A226",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-video-using-text-based-editing/transcribe-individual-source-files.html",
       "feature": "ED-41",
-      "referenceScope": "文字起こしと編集",
+      "referenceScope": "26.2で話者判定等、26.5で発声検出モデルを改善",
       "probe": "一つのソースファイルを先に文字起こしし、その同じ発話を別シーケンスへ使って原音と照合する。"
     },
     {
@@ -1615,7 +1615,7 @@
       "id": "A231",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-video-using-text-based-editing/create-a-sequence-with-paper-edit.html",
       "feature": "ED-44",
-      "referenceScope": "文字起こしと編集",
+      "referenceScope": "26.5でPaper Editによる複数発言のシーケンス化",
       "probe": "離れた3発言をPaper Editで選び、選択件数・合計尺・プレビュー・新規シーケンスの実尺を照合する。"
     },
     {
@@ -1636,7 +1636,7 @@
       "id": "A234",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/trim-clips/perform-ripple-edits.html",
       "feature": "ED-27",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "26.5でリップルトリム中の動的表示をオフにできる。27.0のTimeline設定と区別",
       "probe": "リップルトリムで中央を4フレーム詰め、同期ロック対象の後続が同じ4フレームだけ前へ動くか照合する。"
     },
     {
@@ -1706,14 +1706,14 @@
       "id": "A244",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-speed/different-ways-to-change-clip-speed-and-duration.html",
       "feature": "ED-33",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "速度・尺は既存。複数音声ストレッチモード・高品質・新ピッチUIは27.0",
       "probe": "同じ素材に固定速度・尺指定・速度曲線を個別に適用し、開始と終了の間の素材時刻の進み方を比較する。"
     },
     {
       "id": "A245",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-speed/change-clip-speed-using-the-speedduration-option.html",
       "feature": "ED-33",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "速度・尺は既存。複数音声ストレッチモード・高品質・新ピッチUIは27.0",
       "probe": "速度とデュレーションの設定で倍速・逆再生・ピッチ維持を組み合わせ、尺と既知の音程を照合する。"
     },
     {
@@ -1825,7 +1825,7 @@
       "id": "A261",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-sequence/add-tracks.html",
       "feature": "ED-11",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "26.3で編集時の自動トラック作成を設定可能",
       "probe": "既存の音声トラックの間に新規トラックを加え、名前・種類と既配置クリップの所属が意図どおりか見る。"
     },
     {
@@ -1853,7 +1853,7 @@
       "id": "A265",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-sequence/edit-track-appearance.html",
       "feature": "ED-11",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "26.2でトラック高変更の即時描画と音声チャンネルラベル表示を改善",
       "probe": "トラック高、サムネイル、波形表示を変え、狭い表示でも同じ編集点に吸着できるか試す。"
     },
     {
@@ -1888,7 +1888,7 @@
       "id": "A270",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-sequence/select-clips.html",
       "feature": "ED-18",
-      "referenceScope": "タイムラインの操作",
+      "referenceScope": "26.5でSelection Follows Playheadのボタンを追加",
       "probe": "重なった映像とリンク音声から任意の片側のみを選び、次の操作に含まれる配置を見分けられるか確認する。"
     },
     {
@@ -1916,7 +1916,7 @@
       "id": "A274",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/change-clip-sequence/detect-edit-points-using-scene-edit-detection.html",
       "feature": "ED-25",
-      "referenceScope": "シーンの編集点検出",
+      "referenceScope": "既存機能。Windows RTXの追加高速化は27.0",
       "probe": "既知の編集済み映像を分析し、検出点をマーカー・実カット・サブクリップに出した結果とリンク音声への作用を比較する。"
     },
     {
@@ -2133,99 +2133,99 @@
       "id": "A305",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generative-extend-overview.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
+      "referenceScope": "26.5で素材解像度・FPS・HDR等を拡張。トランジションに不足するフレームの生成は27.0",
       "probe": "生成延長に対応する素材条件を対象ビルドで照合し、生成した余白とカメラが記録した範囲を区別して戻せるか試す。"
     },
     {
       "id": "A306",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/add-frames-using-generative-extend.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
+      "referenceScope": "26.5で素材解像度・FPS・HDR等を拡張。トランジションに不足するフレームの生成は27.0",
       "probe": "短いクリップの末尾を延長して生成部分をトリムし直し、元の最終フレームと原ファイルが同一か調べる。"
     },
     {
       "id": "A307",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generative-extend-faq.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材に関するFAQ",
-      "probe": "指定モデルの生成上限ちょうどの尺と、1フレーム長い尺で延長を試す。受付可否と元のクリップ端を照合する。"
+      "referenceScope": "26.5で素材解像度・FPS・HDR等を拡張。トランジションに不足するフレームの生成は27.0",
+      "probe": "拡張可能な尺、映像・音声の条件、利用資格を26系の版別に照合し、非対応の試料で理由を表示できるか確認する。"
     },
     {
       "id": "A308",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/user-data-storage-for-model-output-feedback.html",
       "feature": "AI-08",
       "referenceScope": "公開手順",
-      "probe": "生成結果のフィードバックを送る場合と取り消す場合で、外部に渡す素材、区間、結果IDを記録し、選択した範囲と照合する。"
+      "probe": "生成結果へのフィードバックの有無で送信される素材と利用条件の説明を、対象版の表示・公式資料と照合する。"
     },
     {
       "id": "A309",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generative-media-tool-overview.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "生成した映像と効果音を別々に配置して片方だけを削除し、もう一方の配置と生成元の記録が残るか確かめる。"
+      "referenceScope": "26.5のリリースで映像・効果音を案内。日本語の操作手順はBetaと表示。静止画生成と映像同期の効果音は27.0",
+      "probe": "生成映像・効果音が編集可能な素材として追加される版を確認し、生成した配置を独立して移動・削除できるか試す。"
     },
     {
       "id": "A310",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generate-media-with-generative-media-tool.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "生成先への書き込みを失敗させ、既存の編集と生成候補の区別が保たれるか確認する。再試行して選んだ候補だけを配置する。"
+      "referenceScope": "26.5のリリースで映像・効果音を案内。日本語の操作手順はBetaと表示。静止画生成と映像同期の効果音は27.0",
+      "probe": "生成内容と保存先を指定し、選んだ結果の追加、失敗時の既存タイムライン保持、版ごとのベータ表記を照合する。"
     },
     {
       "id": "A311",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generative-media-tool-faq.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材に関するFAQ",
-      "probe": "二つのモデルで同じ素材を延長し、採用した区間の記録から使用モデルと入力範囲を特定する。取り消し後に元の区間を再生する。"
+      "referenceScope": "26.5のリリースで映像・効果音を案内。日本語の操作手順はBetaと表示。静止画生成と映像同期の効果音は27.0",
+      "probe": "生成ツールの利用条件とクレジットの表示を対象26系で読み、確定前と取り消し後の扱いを記録する。"
     },
     {
       "id": "A312",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generate-music-overview.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "同じ生成条件で尺だけを変えた2本の音楽を作り、各候補の長さ、設定したスタイル、使用モデルを照合する。"
+      "referenceScope": "27.0のリリースノートに音楽生成を掲載。26系正式の対象外",
+      "probe": "音楽生成の提供版・利用資格を26系のリリース記載と照合し、該当版のみ入力できる尺やスタイルを記録する。"
     },
     {
       "id": "A313",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/add-generated-music-to-your-timeline.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "生成した曲を映像の開始より後に配置して末尾を短くする。生成素材の元の長さと配置の長さを別々に確認する。"
+      "referenceScope": "27.0のリリースノートに音楽生成を掲載。26系正式の対象外",
+      "probe": "対象ビルドに音楽生成がある場合は追加位置と曲尺を確認し、タイムライン上で短縮後も曲を独立に扱えるか試す。"
     },
     {
       "id": "A314",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generate-music-faq.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材に関するFAQ",
-      "probe": "同じ区間から作った二つの音楽候補の片方を採用し、保存後に素材IDで採用版と使用モデルを追えるか確かめる。"
+      "referenceScope": "27.0のリリースノートに音楽生成を掲載。26系正式の対象外",
+      "probe": "生成音楽の利用制約・対応期間・使用量表示について、提供開始版と該当しない26系の表示を対照する。"
     },
     {
       "id": "A315",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/about-cloud-based-ai-voice-features.html",
       "feature": "AI-07",
-      "referenceScope": "音声処理サービスの概要",
-      "probe": "二人が別々に話す音声から一方の区間だけを外部処理に指定する。送信先・範囲を実行前に確かめ、取り消したときは送信されないか調べる。"
+      "referenceScope": "クラウド音声サービス条件。Separate Crosstalkの正式機能は27.0",
+      "probe": "クラウド音声AIの機能ごとに提供開始版を照合し、対象版で外部に送る音声範囲を実行前に説明できるか調べる。"
     },
     {
       "id": "A316",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/add-generated-soundscape-to-your-timeline.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "環境音を指定区間に生成し、配置先の音声トラック、開始時刻、生成区間の長さとモデルを記録する。"
+      "referenceScope": "27.0のリリースノートにサウンドスケープ生成を掲載。26系正式の対象外",
+      "probe": "サウンドスケープ追加の提供版を確認し、対応時だけ選択区間・音声トラックと生成後の長さを照合する。"
     },
     {
       "id": "A317",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/generative-remove.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "画面内の看板を指定区間だけ生成除去し、元の映像と処理済みの映像を個別に再生する。採用を取り消して元の区間へ戻す。"
+      "referenceScope": "Generative Removeは公開ベータ。26系正式の対象外",
+      "probe": "不要物の生成除去はベータ扱いとビルドを確認し、26系正式版と区別したうえで対応時の元素材保存を試す。"
     },
     {
       "id": "A318",
       "url": "https://helpx.adobe.com/premiere/desktop/edit-projects/edit-with-generative-ai/add-generated-sound-effects-to-your-timeline.html",
       "feature": "AI-08",
-      "referenceScope": "生成素材の作成・編集",
-      "probe": "動画の足音に合わせて生成した効果音を1点配置し、音の開始を1フレーム動かした後も生成元をたどれるか確かめる。"
+      "referenceScope": "26.5で効果音生成、素材映像への自動同期は27.0",
+      "probe": "効果音生成が提供される版で足音を一箇所に追加し、クリップの位置・長さ・再編集可能性を確認する。"
     },
     {
       "id": "A319",
@@ -2295,7 +2295,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/use-motion-graphics-templates/use-motion-graphics-templates-from-adobe-stock.html",
       "feature": "GR-07",
       "referenceScope": "公開手順",
-      "probe": "検証用のタイトルテンプレートを選び、プレビューの文字・色・寸法を配置後のタイトルと照合する。"
+      "probe": "Stockの対象テンプレートを選び、プレビューで見たものと開いたテンプレートの見た目を照合する。"
     },
     {
       "id": "A329",
@@ -2322,7 +2322,7 @@
       "id": "A332",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/stylize-text/about-properties-panel.html",
       "feature": "UI-07",
-      "referenceScope": "効果とプロパティの操作",
+      "referenceScope": "既存パネル。音声・映像効果とマスクをPropertiesにカード表示するUIは27.0",
       "probe": "字幕、音声、図形を順に選択し、表示される設定と編集結果が選択対象に対応するか確認する。"
     },
     {
@@ -2567,7 +2567,7 @@
       "id": "A367",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/draw-objects/create-free-form-shapes-for-masking.html",
       "feature": "FX-10",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "26.0で矩形・楕円・ペンのマスクツールを刷新",
       "probe": "複雑な輪郭を閉じた自由形状で囲み、最後の点と最初の点の間に隙間が残らないか確認する。"
     },
     {
@@ -2595,7 +2595,7 @@
       "id": "A371",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/auto-transcribe-video-using-speech-to-text.html",
       "feature": "CC-01",
-      "referenceScope": "文字起こしと編集",
+      "referenceScope": "26.2で話者判定等、26.5で発声検出モデルを改善",
       "probe": "二話者の日本語音声を指定して書き起こし、発話開始と固有名詞の聞き誤りを原音と照合する。"
     },
     {
@@ -2623,7 +2623,7 @@
       "id": "A375",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/create-single-word-captions.html",
       "feature": "CC-02",
-      "referenceScope": "字幕の表示",
+      "referenceScope": "26.3で1語ずつ表示する字幕を追加",
       "probe": "同じ発話から一語表示の字幕を作り、一時停止した各区間で一語ずつ見えるか照合する。"
     },
     {
@@ -2659,27 +2659,27 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/download-language-packs-from-creative-cloud.html",
       "feature": "CC-03",
       "referenceScope": "公開手順",
-      "probe": "同じ字幕に対して二つの出力言語を指定し、それぞれの本文・開始時刻と元の字幕トラックが保存後も区別できるか確かめる。"
+      "probe": "Creative Cloud経由で追加した言語をPremiereで選び、その言語の短いクリップを書き起こす。"
     },
     {
       "id": "A381",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/language-packs-for-teams-and-enterprise-users.html",
       "feature": "CC-03",
       "referenceScope": "公開手順",
-      "probe": "一般利用者の権限で用意済みの言語を選び、翻訳した字幕を保存して別の端末で言語を確認する。"
+      "probe": "組織配布の検証端末で言語パックの配備状態を確認し、一般ユーザーで対象言語の認識を試す。"
     },
     {
       "id": "A382",
       "url": "https://helpx.adobe.com/premiere/desktop/add-text-images/insert-captions/download-language-packs-from-within-premiere.html",
       "feature": "CC-03",
       "referenceScope": "公開手順",
-      "probe": "翻訳に必要な言語データがない端末で字幕トラックを開く。本文と時刻が保たれ、未取得の言語を識別できるか確認する。"
+      "probe": "Premiere内で未取得の言語を指定し、取得完了後に再起動して同じ言語を選べるか試す。"
     },
     {
       "id": "A383",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/types-of-effects/about-effects-and-effects-panel.html",
       "feature": "FX-01",
-      "referenceScope": "効果パネルの操作",
+      "referenceScope": "既存Effectsパネル。サムネイル・動画プレビュー・自分の素材での効果試写は27.0",
       "probe": "Effectsでぼかしを探してクリップに置き、Effect Controlsで値を変えた結果をモニターで確認する。"
     },
     {
@@ -2714,14 +2714,14 @@
       "id": "A388",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/types-of-effects/effects.html",
       "feature": "FX-18",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "効果ライブラリは版混在。26.2・26.3・26.5追加分と27.0追加の8効果を区別",
       "probe": "ボケ形状を選べるモダン効果を点光源に掛け、形状を変えた前後を同じフレームで比較する。"
     },
     {
       "id": "A389",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/types-of-effects/transitions.html",
       "feature": "FX-18",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "版混在。3D Spinback／Slideは26.2、Shape Dissolveは26.3",
       "probe": "動きの異なる二つのモダン切替を同じ編集点に適用し、途中の画と前後の尺を照合する。"
     },
     {
@@ -2756,14 +2756,14 @@
       "id": "A394",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-effects/find-and-group-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果パネルの操作",
+      "referenceScope": "既存Effectsパネル。サムネイル・動画プレビュー・自分の素材での効果試写は27.0",
       "probe": "検索結果から頻用効果を独自のビンへまとめ、次回起動時に同じ候補が見つかるか試す。"
     },
     {
       "id": "A395",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-effects/about-effect-controls-panel.html",
       "feature": "FX-02",
-      "referenceScope": "効果とプロパティの操作",
+      "referenceScope": "既存パネル。音声・映像効果とマスクをPropertiesにカード表示するUIは27.0",
       "probe": "タイムラインで隣の配置を選び、Effect Controlsの時間軸とプロパティが正しい対象へ切り替わるか見る。"
     },
     {
@@ -2854,14 +2854,14 @@
       "id": "A408",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/list-of-video-transitions.html",
       "feature": "FX-16",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "版混在。3D Spinback／Slideは26.2、Shape Dissolveは26.3",
       "probe": "ワイプとディゾルブを同じ編集点に順に置き、AからBへの境界形状を一時停止して比較する。"
     },
     {
       "id": "A409",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/list-of-video-dissolve-transitions.html",
       "feature": "FX-16",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "既存ディゾルブ群。Shape Dissolveの追加は26.3",
       "probe": "指定色へのディップとクロスディゾルブを適用し、中央フレームの色の違いを調べる。"
     },
     {
@@ -2875,7 +2875,7 @@
       "id": "A411",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/blur-and-sharpen-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "版混在。Channel Blurは26.2、現行資料のRadial Blur等の新版追加は27.0",
       "probe": "細い線に方向ぼかしとシャープを個別適用し、輪郭の広がりとエッジの強さを比較する。"
     },
     {
@@ -2896,14 +2896,14 @@
       "id": "A414",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/distort-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "26.5でTwirlを再構築し従来版はLegacy",
       "probe": "Corner Pinで右上の角だけをずらし、残り三点の位置と内部の変形を確認する。"
     },
     {
       "id": "A415",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/generate-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "26.2でGradient、26.5でLens Flareの新版を追加",
       "probe": "四点グラデーションで左上の色だけを変更し、四隅と中央の変化を確認する。"
     },
     {
@@ -2945,7 +2945,7 @@
       "id": "A421",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/noise-and-grain-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "26.2でFilm ImpactによるNoise効果を追加",
       "probe": "無地グレーにノイズを掛け、無彩色と色付きの設定でチャンネル間の粒の違いを見る。"
     },
     {
@@ -2959,7 +2959,7 @@
       "id": "A423",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/stylize-effects.html",
       "feature": "FX-01",
-      "referenceScope": "効果・トランジション一覧",
+      "referenceScope": "26.5でMosaicのソフトネス調整を更新。現行効果一覧との名称差を実機照合",
       "probe": "細かな数字にモザイクとポスタリゼーションを別々に適用し、面の分割と色段数の違いを確認する。"
     },
     {
@@ -3008,8 +3008,8 @@
       "id": "A430",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/effects-and-transitions-library/list-of-effects-and-transitions.html",
       "feature": "FX-18",
-      "referenceScope": "効果・トランジション一覧",
-      "probe": "以前の効果IDを含む自作の案件を開き、新規適用、既存配置の再生、設定だけ保持する場合を識別できるか確かめる。"
+      "referenceScope": "効果ライブラリは版混在。26.2・26.3・26.5追加分と27.0追加の8効果を区別",
+      "probe": "26系の変更一覧から旧名を一つ選び、新規追加可能・旧案件のみ描画・描画不能のどれかを照合する。"
     },
     {
       "id": "A431",
@@ -3148,21 +3148,21 @@
       "id": "A450",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/commonly-used-effects/auto-reframe-overview.html",
       "feature": "FX-15",
-      "referenceScope": "自動リフレームの操作",
+      "referenceScope": "既存機能。Windows RTXの追加高速化は27.0",
       "probe": "横長素材中で走者が左右を移動する場面を自動リフレームし、新画角内の被写体位置を追う。"
     },
     {
       "id": "A451",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/commonly-used-effects/add-auto-reframe-effect-to-a-sequence.html",
       "feature": "FX-15",
-      "referenceScope": "自動リフレームの操作",
+      "referenceScope": "26.2で自動リフレーム後のシーケンス解像度指定を拡張",
       "probe": "シーケンス全体から縦長版を作り、元シーケンスの寸法・クリップ位置が保たれているか確かめる。"
     },
     {
       "id": "A452",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/commonly-used-effects/add-auto-reframe-effect-to-a-clip.html",
       "feature": "FX-15",
-      "referenceScope": "自動リフレームの操作",
+      "referenceScope": "既存機能。Windows RTXの追加高速化は27.0",
       "probe": "二配置の片方だけにAuto Reframeを掛け、自動の座標を直した結果と未処理の配置を比べる。"
     },
     {
@@ -3211,7 +3211,7 @@
       "id": "A459",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/commonly-used-effects/effects-and-transitions-removed-from-adobe-premiere.html",
       "feature": "FX-18",
-      "referenceScope": "廃止された効果・トランジションの一覧",
+      "referenceScope": "削除・Legacyの履歴。対象26.xで新規適用可能かと旧案件再生を別判定",
       "probe": "削除済み効果を含む旧案件を開き、表示名・警告・描画を旧レンダーと比較する。"
     },
     {
@@ -3351,35 +3351,35 @@
       "id": "A479",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-transitions/clip-handles-settings.html",
       "feature": "ED-40",
-      "referenceScope": "トランジションの調整",
+      "referenceScope": "26.0で映像トランジションの直操作、26.5で音・映像ハンドルの表示切替追加",
       "probe": "両側に余り素材のある境界と使い切った境界で同尺の切替を作り、反復フレームの有無を確認する。"
     },
     {
       "id": "A480",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/apply-video-transitions/video-transitions-using-clip-handles.html",
       "feature": "ED-40",
-      "referenceScope": "トランジションの調整",
+      "referenceScope": "26.0で映像トランジションの直操作、26.5で音・映像ハンドルの表示切替追加",
       "probe": "タイムラインの端ハンドルをドラッグして映像フェードを作り、伸縮時の長さとプレビューを確認する。"
     },
     {
       "id": "A481",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/work-with-masks/rectangle-ellipse-and-pen-masks.html",
       "feature": "FX-10",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "26.0で矩形・楕円・ペンのマスクツールを刷新",
       "probe": "矩形・楕円・ペンで同じ被写体を囲み、角や曲線のハンドル操作で直せる範囲を比較する。"
     },
     {
       "id": "A482",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/work-with-masks/object-masking.html",
       "feature": "FX-12",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "26.0でObject Mask。26.3で追跡・復元改善、27.0のファイル管理・追跡改善は別",
       "probe": "移動する人物をクリックしてObject Maskを作り、背景の似た別人を選ばないか確認する。"
     },
     {
       "id": "A483",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/work-with-masks/create-masks-using-shapes.html",
       "feature": "FX-10",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "26.0で矩形・楕円・ペンのマスクツールを刷新",
       "probe": "楕円マスクの中心と大きさを変え、被写体の目だけがぼかし範囲に入るよう調整する。"
     },
     {
@@ -3442,14 +3442,14 @@
       "id": "A492",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/work-with-masks/apply-sharp-and-smooth-modes-in-object-masking.html",
       "feature": "FX-12",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "26.2でSharp／Smooth選択、26.5で滑らかさ調整を拡張",
       "probe": "髪と硬い物体の境界でSharpとSmoothを切り替え、同一フレームのアルファを比べる。"
     },
     {
       "id": "A493",
       "url": "https://helpx.adobe.com/premiere/desktop/add-video-effects/work-with-masks/create-masks-using-hsl-and-luminance.html",
       "feature": "CO-08",
-      "referenceScope": "マスクの設定と操作",
+      "referenceScope": "27.0の色・輝度範囲マスク。26系の既存HSL Secondaryと区別",
       "probe": "該当機能を備える版で輝度範囲と色相範囲を切り替え、同明度の異なる色が選択されるか調べる。"
     },
     {
@@ -3555,20 +3555,20 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/basic-audio-editing/limitations-of-merged-clips.html",
       "feature": "AU-02",
       "referenceScope": "公開手順",
-      "probe": "開始時刻の異なる映像と別録り音声を同期してから片方を切り詰め、元の録音と共通の同期点を再び特定できるか確かめる。"
+      "probe": "結合クリップで公式に制限される操作を一つ試し、未対応の内容と代替手順の結果を記録する。"
     },
     {
       "id": "A509",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/basic-audio-editing/view-audio-and-video-waveforms-in-the-source-monitor.html",
       "feature": "AU-03",
-      "referenceScope": "モニターの表示",
+      "referenceScope": "26.2でSourceの映像と音声波形の併記を追加",
       "probe": "Source Monitorで映像と波形を同時に表示し、口が開く直前の波形先端へ移動する。"
     },
     {
       "id": "A510",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/basic-audio-editing/edit-audio-using-the-properties-panel.html",
       "feature": "AU-03",
-      "referenceScope": "効果とプロパティの操作",
+      "referenceScope": "既存パネル。音声・映像効果とマスクをPropertiesにカード表示するUIは27.0",
       "probe": "音声付きクリップを選びPropertiesから音量を変更し、選択外の台詞とレベルを比較する。"
     },
     {
@@ -3582,7 +3582,7 @@
       "id": "A512",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/basic-audio-editing/separate-overlapping-speakers.html",
       "feature": "AU-09",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "27.0正式のSeparate Crosstalk。26系正式の対象外",
       "probe": "話者分離に対応する版で重なった会話だけを選び、生成された各話者音声と原音を個別に聴く。"
     },
     {
@@ -3652,7 +3652,7 @@
       "id": "A522",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/advanced-audio-techniques/clean-audio-with-bulk-mute-or-bleep.html",
       "feature": "AU-16",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "25.6正式版の一括ミュート・ビープを継承",
       "probe": "指定語の複数出現の一方だけに警告音を適用し、ほかの発音と映像尺を保ったか聴く。"
     },
     {
@@ -3660,7 +3660,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/advanced-audio-techniques/remix-audio-in-audition-to-match-video-duration.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "テスト用の楽曲を外部音声ツールで指定尺に合わせて戻す。タイムライン上の尺とつなぎ目を確認し、元素材が残るか確かめる。"
+      "probe": "検証用の曲をAudition側で指定映像尺へリミックスし、Premiereへ戻した長さとつなぎ目を確認する。"
     },
     {
       "id": "A524",
@@ -3680,8 +3680,8 @@
       "id": "A526",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/enhance-speech.html",
       "feature": "AU-09",
-      "referenceScope": "音声処理の操作",
-      "probe": "雑音を含む台詞を強調し、原音との混合量を変えて子音の聞き取りやすさと残った環境音を聞き比べる。"
+      "referenceScope": "既存のEnhance Speech。27.0のRTX高速化・Enhance Audio新版と区別",
+      "probe": "雑音のある台詞を強調し、26系では原音との混合量を変えて子音と環境音を聞き比べる。"
     },
     {
       "id": "A527",
@@ -3715,7 +3715,7 @@
       "id": "A531",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/automatically-duck-audio.html",
       "feature": "AU-10",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "既存ダッキングと、編集変更後にキーを自動再生成する27.0拡張を区別",
       "probe": "台詞と重なった区間だけBGMを下げるキーを生成し、台詞の前後に元の音量へ戻るか聴く。"
     },
     {
@@ -3757,7 +3757,7 @@
       "id": "A537",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/dynamic-audio-waveforms.html",
       "feature": "AU-03",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "26系の表示中波形更新と録音時のライブ波形（27.0）を区別",
       "probe": "ダイナミック波形を切り替えてゲインを変え、波形の表示倍率と実際の出力を別々に照合する。"
     },
     {
@@ -3771,28 +3771,28 @@
       "id": "A539",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/live-waveform-editing.html",
       "feature": "AU-03",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "26系の表示中波形更新と録音時のライブ波形（27.0）を区別",
       "probe": "ライブ波形に対応する版でクリップのレベルをドラッグし、操作中の波形外形と試聴の変化を比べる。"
     },
     {
       "id": "A540",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/global-mute.html",
       "feature": "AU-17",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "26.2でシーケンスのGlobal Mute追加",
       "probe": "もともと一トラックだけミュートした状態で全体を消音し、解除後に元の個別設定が残るか聴く。"
     },
     {
       "id": "A541",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/enhance-audio-overview.html",
       "feature": "AU-09",
-      "referenceScope": "音声処理の操作",
-      "probe": "声と背景音の混ざる素材を処理し、各成分の調整前後で話していない区間の聞こえ方を比較する。"
+      "referenceScope": "27.0で正式提供。26系のEnhance Speechと音声分離を含むEnhance Audioを区別",
+      "probe": "Enhance Audio対応版で混在音を解析し、声・背景など各成分を一つずつ変えた結果を比較する。"
     },
     {
       "id": "A542",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/adjust-volume-and-levels/apply-enhance-audio-to-clips.html",
       "feature": "AU-09",
-      "referenceScope": "音声処理の操作",
+      "referenceScope": "27.0で正式提供。26系のEnhance Speechと音声分離を含むEnhance Audioを区別",
       "probe": "処理するクリップを一つに限定して分離量を変更し、隣のクリップと元音声が保存されるか確認する。"
     },
     {
@@ -3835,7 +3835,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/apply-audio-effects/remix-audio-in-premiere.html",
       "feature": "AU-11",
       "referenceScope": "公開手順",
-      "probe": "楽曲をシーケンスの目標尺に合わせ、つなぎ目を原曲と聞き比べる。尺を戻して元の曲を再生できるか確認する。"
+      "probe": "Premiere内で楽曲を目標尺にリミックスし、再構成された箇所を原曲と聞き比べる。"
     },
     {
       "id": "A549",
@@ -3989,14 +3989,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/use-adobe-stock-audio/use-adobe-stock-audio-in-your-project.html",
       "feature": "IO-37",
       "referenceScope": "公開手順",
-      "probe": "試聴用の音源を配置してから許諾済みの音源に切り替え、既存の開始位置、使用区間、音量を照合する。"
+      "probe": "Stockの音源をプレビューからシーケンスへ置き、既にライセンス済みの試験素材で配置位置と表示を照合する。"
     },
     {
       "id": "A571",
       "url": "https://helpx.adobe.com/premiere/desktop/add-audio-effects/use-adobe-stock-audio/about-adobe-stock-audio-licensing-usage-rights-and-audio-quality.html",
       "feature": "IO-37",
       "referenceScope": "公開手順",
-      "probe": "同じファイル名で利用条件の異なる音源を用意し、各素材の利用条件の記録が該当する素材IDに結び付くか確かめる。"
+      "probe": "試聴用とライセンス済みの音源について表示される利用条件と証跡を開き、対象素材を識別できるか確認する。"
     },
     {
       "id": "A572",
@@ -4024,7 +4024,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-correction-fundamentals/create-and-edit-multiple-lumetri-color-effects.html",
       "feature": "CO-10",
       "referenceScope": "公開手順",
-      "probe": "同じ映像に色補正を二段重ね、一方の無効化と順序変更の違いを同じフレームで比べる。"
+      "probe": "Lumetriを二段積み、一方の無効化と順序変更の違いを同じフレームで比べる。"
     },
     {
       "id": "A576",
@@ -4150,7 +4150,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/set-up-color-management/lumetri-enhancements.html",
       "feature": "CO-02",
       "referenceScope": "公開手順",
-      "probe": "色管理の設定が異なる二つのシーケンスに同じ補正値を適用し、入力変換と補正の順序を確認する。"
+      "probe": "Lumetriの同じ数値を異なる色管理設定で適用し、意図した変換順を識別する。"
     },
     {
       "id": "A594",
@@ -4206,7 +4206,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/set-up-color-management/premiere-after-effects-color-management-compatibility.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "色見本を合成ツールへ送って戻し、入力色空間、アルファの扱いと既知の画素値を往復前後で比較する。"
+      "probe": "Dynamic Linkを通す前後に同じ色見本を置き、PremiereとAfter Effectsの解釈を突き合わせる。"
     },
     {
       "id": "A602",
@@ -4219,169 +4219,169 @@
       "id": "A603",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/color-mode-basics.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
-      "probe": "タイムラインで2番目のショットの途中を選び、色補正の作業画面を経て編集に戻る。ショットと再生時刻が一致するか確かめる。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "比較版でColor Modeへの入口を確認し、26系正式機能とは別欄に記録する。"
     },
     {
       "id": "A604",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/using-color-mode-with-color-management.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
-      "probe": "色管理したシーケンスで色補正の作業画面へ移り、作業用と出力用の色空間をそれぞれ確認する。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "色管理を有効にしたシーケンスでColor Modeに移り、作業・出力空間の値を照合する。"
     },
     {
       "id": "A605",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/work-in-color-mode.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "編集画面とグレーディング画面を往復し、再生中のショットを維持する。"
     },
     {
       "id": "A606",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/open-a-sequence-in-color-mode.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "二つのシーケンスから対象を指定し、別シーケンスに誤って調整しない。"
     },
     {
       "id": "A607",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/color-mode-workflow.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "一連のショット選択、調整、比較、戻しを一回通し、確定した変更を確認する。"
     },
     {
       "id": "A608",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/working-with-the-clip-grid.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "クリップグリッドで選択を移し、モニターと調整対象のショットが一致する。"
     },
     {
       "id": "A609",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/understanding-heads-up-displays.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "HUDを出した状態で映像上の値を変更し、閉じても適用結果を保持する。"
     },
     {
       "id": "A610",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/default-adjust-operation.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
-      "probe": "ショットの露出を一項目だけ変え、編集画面から色補正に戻ってリセットし、元のフレームと比較する。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "初期のAdjust操作を一項目だけ変え、リセット後に元画像へ戻る。"
     },
     {
       "id": "A611",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/color-adjustment-in-edit-mode.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
-      "probe": "編集画面で変えた補正値を色補正の作業画面で開き、往復しても同じショットに補正が二重にかからないか確認する。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "Edit側で作った調整をColor側で確認し、重複する変更を作らない。"
     },
     {
       "id": "A612",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/about-the-clip-grid.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "グリッド上の表示順とシーケンス順を比べ、同一素材の別配置を識別する。"
     },
     {
       "id": "A613",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/color-tools-panel-overview.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "カラー用ツールの選択を切り替え、選択対象・調整値・作用範囲が読める。"
     },
     {
       "id": "A614",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/color-monitor-overview.html",
       "feature": "UX-14",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "カラーモニターで同一のフレームを保持しながらグレード前後を見比べる。"
     },
     {
       "id": "A615",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/about-comparison-view.html",
       "feature": "ED-58",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "参照ショットを固定し、別のフレームを調整しても参照対象が入れ替わらない。"
     },
     {
       "id": "A616",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/working-with-video-scopes.html",
       "feature": "CO-09",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "カラー作業中のスコープで補正結果が再生・停止の両方で更新される。"
     },
     {
       "id": "A617",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/grading-clips-using-adjust.html",
       "feature": "CO-05",
-      "referenceScope": "色補正の操作",
-      "probe": "入力LUTを一つ指定し、その前後で露出を変えて基準画像と比較する。他の補正は無効にしておく。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "Adjustで露出を変え、他の操作を無効にした状態で結果を比較する。"
     },
     {
       "id": "A618",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/grading-clips-using-style.html",
       "feature": "CO-05",
-      "referenceScope": "色補正の操作",
-      "probe": "保存済みルックの適用量を半分にし、元の補正値を保ったまま映像への効果だけが変わるか確かめる。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "Styleの適用量を変更し、元の補正値とスタイルによる変化を区別する。"
     },
     {
       "id": "A619",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/available-style-modules.html",
       "feature": "CO-05",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "スタイルの各モジュールを単独で有効にし、対象とする色や質感を確認する。"
     },
     {
       "id": "A620",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/managing-multiple-color-operations.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "複数の調整を並べ替え、一つだけ無効にしたときの結果が再現する。"
     },
     {
       "id": "A621",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/applying-clip-operations.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "一配置だけにグレードを適用し、隣の同素材ショットが変化しない。"
     },
     {
       "id": "A622",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/applying-operations-to-the-sequence.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "シーケンス全体のグレードの上に個別調整がある案件で作用順を確かめる。"
     },
     {
       "id": "A623",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/using-custom-groups.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "グループのメンバーを外し、再調整時に外したショットへ波及しない。"
     },
     {
       "id": "A624",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/copy-and-paste-for-grade-management.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "グレードの一部を別クリップにコピーし、貼らなかった項目の値を保つ。"
     },
     {
       "id": "A625",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/isolated-adjustments-using-masks.html",
       "feature": "CO-08",
-      "referenceScope": "色補正の操作",
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
       "probe": "マスク境界を横切る対象を補正し、境界外の色と追跡結果を比較する。"
     },
     {
       "id": "A626",
       "url": "https://helpx.adobe.com/premiere/desktop/correct-color/color-mode-fundamentals/lumetri-color.html",
       "feature": "CO-10",
-      "referenceScope": "色補正の操作",
-      "probe": "補正を二段重ねた旧形式の検証案件を開き、各段の値と適用順、同一フレームの出力を保存時の基準と比較する。"
+      "referenceScope": "Color Modeは26.2時点でベータ、27.0で正式。26系正式仕様から分離",
+      "probe": "旧Lumetri案件を比較版で開き、元の調整値と出力の変化を記録する。"
     },
     {
       "id": "A627",
@@ -4464,7 +4464,7 @@
       "id": "A638",
       "url": "https://helpx.adobe.com/premiere/desktop/render-and-export/render-sequences-for-playback/smart-rendering-supported-formats.html",
       "feature": "IO-45",
-      "referenceScope": "再圧縮を省ける形式の一覧",
+      "referenceScope": "26.5でXAVC-Iの一部にSmart Renderingを拡張",
       "probe": "同じ中間コーデックのカットだけの区間と効果付き区間を出力し、再圧縮を省ける条件を切り分ける。"
     },
     {
@@ -4548,7 +4548,7 @@
       "id": "A650",
       "url": "https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-videos-with-content-credentials.html",
       "feature": "IO-49",
-      "referenceScope": "成果物の来歴情報",
+      "referenceScope": "26.2で書き出しにContent Credentialsを追加",
       "probe": "来歴情報を付けた成果物と外した成果物を比較し、作成者情報と公開の選択が反映されたか読む。"
     },
     {
@@ -4563,7 +4563,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-directly-to-adobe-media-encoder.html",
       "feature": "IO-48",
       "referenceScope": "公開手順",
-      "probe": "音声のみの出力と縦動画の出力を別々にキューへ登録し、各形式と出力先を確認する。片方の完了待ちに案件を編集できるか試す。"
+      "probe": "音声と縦動画のジョブをMedia Encoderに送り、両方の設定が分かれて入り元案件を編集し続けられるか試す。"
     },
     {
       "id": "A653",
@@ -4618,7 +4618,7 @@
       "id": "A660",
       "url": "https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/overview-of-export-settings.html",
       "feature": "IO-42",
-      "referenceScope": "書き出し設定の概要",
+      "referenceScope": "26.5でMatch Sourceが音声チャンネル・サンプルレートに対応",
       "probe": "出力形式を切り替え、字幕埋め込みや多重化などの利用可能な項目が形式と整合するか調べる。"
     },
     {
@@ -4661,7 +4661,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/render-and-export/export-files/export-from-avid-media-composer-to-premiere.html",
       "feature": "IO-55",
       "referenceScope": "公開手順",
-      "probe": "外部の音声編集ツールから書き出したAAFをCutsetに取り込み、素材の再接続、トラック数、各カットの開始時刻を記録する。読み込みを提供しない構成なら、その方向を識別できるか確認する。"
+      "probe": "Avidで出力した交換ファイルをPremiereで開き、素材の再接続とシーケンスのカット数を比較する。"
     },
     {
       "id": "A667",
@@ -4703,14 +4703,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/about-team-projects.html",
       "feature": "IO-34",
       "referenceScope": "公開手順",
-      "probe": "同じ共有案件を別ユーザーで開き、案件データとローカル素材の可視範囲を別々に確かめる。"
+      "probe": "同じTeam Projectを別ユーザーで開き、案件データとローカル素材の可視範囲を別々に確かめる。"
     },
     {
       "id": "A673",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/when-to-use-team-projects-and-when-to-use-productions.html",
       "feature": "IO-34",
       "referenceScope": "公開手順",
-      "probe": "共有案件を受け取った端末で、案件の版と手元にない素材を識別し、素材を再リンクして同じカットを再生する。"
+      "probe": "ネット共有とクラウド案件の2構成で、案件の保管先・素材の配置・変更公開の差を表にする。"
     },
     {
       "id": "A674",
@@ -4724,14 +4724,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/create-team-projects.html",
       "feature": "IO-34",
       "referenceScope": "公開手順",
-      "probe": "空の共有案件に名前と参加者を設定し、再ログインして同じ案件を開けるか確認する。"
+      "probe": "空のTeam Projectに名前と参加者を設定し、再ログインして同じ案件を開けるか確認する。"
     },
     {
       "id": "A676",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/create-linked-team-projects.html",
       "feature": "IO-34",
       "referenceScope": "公開手順",
-      "probe": "別共有案件へのリンクを開き、親案件とリンク先の編集対象が区別されるか確認する。"
+      "probe": "別Team Projectへのリンクを開き、親案件とリンク先の編集対象が区別されるか確認する。"
     },
     {
       "id": "A677",
@@ -4766,7 +4766,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/accept-an-invitation-to-collaborate.html",
       "feature": "ED-47",
       "referenceScope": "公開手順",
-      "probe": "招待を承諾した側が対象の共有案件を開け、別名の案件へ誤って参加しないか確認する。"
+      "probe": "招待を承諾した側が対象のTeam Projectを開け、別名の案件へ誤って参加しないか確認する。"
     },
     {
       "id": "A682",
@@ -4878,21 +4878,21 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-team-projects/convert-premiere-projects-to-team-projects.html",
       "feature": "IO-34",
       "referenceScope": "公開手順",
-      "probe": "手元の通常案件を共有案件に変換し、元案件のコピーと変換後のビン・配置・素材リンクを照合する。"
+      "probe": "手元の通常案件をTeam Projectに変換し、元案件のコピーと変換後のビン・配置・素材リンクを照合する。"
     },
     {
       "id": "A698",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/share-for-review-using-frame-io/about-frameio.html",
       "feature": "IO-36",
       "referenceScope": "公開手順",
-      "probe": "同名で版の異なる2件のレビューを開き、レビュー先、対象版、参加者を取り違えずに選べるか確かめる。"
+      "probe": "26系でV4とLegacyの表示を照合し、利用アカウントとパネルの正しい組み合わせを選べるか確認する。"
     },
     {
       "id": "A699",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/share-for-review-using-frame-io/upload-media-to-frameio.html",
       "feature": "IO-36",
       "referenceScope": "公開手順",
-      "probe": "検証フォルダーへ素材を一つ共有し、元ファイルの尺とレビュー用プレビューの再生時間を照合する。"
+      "probe": "検証フォルダーへ一つの素材を送信し、元ファイルの尺とFrame.io上のプレビュー時間を照合する。"
     },
     {
       "id": "A700",
@@ -4906,7 +4906,7 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/share-for-review-using-frame-io/add-collaborators-using-the-frameio-panel.html",
       "feature": "IO-36",
       "referenceScope": "公開手順",
-      "probe": "参加者を一人だけ指定してレビューの招待を作り、別案件へのアクセス権を付与せず対象の版だけを表示できるか確認する。"
+      "probe": "共有先とメールアドレスを選び、検証用の招待が意図したFrame.io案件のみに届くか試す。"
     },
     {
       "id": "A702",
@@ -4927,14 +4927,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/share-for-review-using-frame-io/import-comments-as-markers.html",
       "feature": "IO-36",
       "referenceScope": "公開手順",
-      "probe": "同じ時刻に指摘のある旧版と新版を開き、コメントが対応する素材版とマーカーの時刻を保持するか確かめる。"
+      "probe": "Legacyでは取り込んだマーカーの時刻を、V4では同期したコメントの対象版を元の指摘と見比べる。"
     },
     {
       "id": "A705",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/share-for-review-using-frame-io/integrate-adobe-workfront-with-frameio.html",
       "feature": "IO-36",
       "referenceScope": "公開手順",
-      "probe": "レビュー対象の新版を追加した後で旧版の承認を記録し、新版が誤って承認済みにならないか確認する。"
+      "probe": "検証用Workfront案件のレビュー依頼をFrame.ioで開き、対象の素材版と戻った承認状態を照合する。"
     },
     {
       "id": "A706",
@@ -4976,14 +4976,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-creative-cloud-libraries/add-assets-from-adobe-stock-to-a-creative-cloud-library.html",
       "feature": "IO-37",
       "referenceScope": "公開手順",
-      "probe": "用途を試用に限った見本と利用許諾済みの見本を同じライブラリに加え、案件へ配置する前にそれぞれの条件を確認できるか調べる。"
+      "probe": "Stockの試用アセットを指定ライブラリに加え、ライセンス取得済み素材との表示差を確認する。"
     },
     {
       "id": "A712",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-creative-cloud-libraries/use-assets-stored-in-creative-cloud-libraries.html",
       "feature": "IO-37",
       "referenceScope": "公開手順",
-      "probe": "保存済みのロゴを共有ライブラリからタイムラインへ配置し、案件を再度開いて大きさと透明部分を確認する。"
+      "probe": "保存済みのロゴをLibrariesからタイムラインへ配置し、案件を再度開いて大きさと透明部分を確認する。"
     },
     {
       "id": "A713",
@@ -4996,29 +4996,29 @@
       "id": "A714",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/about-productions.html",
       "feature": "IO-35",
-      "referenceScope": "共有案件の管理",
-      "probe": "長尺番組を撮影素材の案件と編集用の案件に分割し、共有フォルダーから双方を開いて書き込み権限と使用素材を確認する。"
+      "referenceScope": "26.2／26.3で旧Productionsのアップグレード性能を改善",
+      "probe": "1本の長尺番組を撮影・編集の案件に分割し、Productionパネルから両方を開いて役割を区別する。"
     },
     {
       "id": "A715",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/create-a-production.html",
       "feature": "IO-35",
       "referenceScope": "公開手順",
-      "probe": "共有フォルダーに案件を作り、別端末から同じ案件名、素材の参照先、現在の書き込み担当を識別できるか確かめる。"
+      "probe": "新規Productionを共有フォルダーに作成し、別端末から同じ構成を見つけられるか確認する。"
     },
     {
       "id": "A716",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/configure-productions-settings.html",
       "feature": "IO-35",
       "referenceScope": "公開手順",
-      "probe": "二台の端末で同じ共有案件の作業用ファイルを開き、保存先と素材の参照先が正しく解決されるか試す。"
+      "probe": "Productionのスクラッチ先を共有用に設定し、2端末が同じ参照先を解決するか確かめる。"
     },
     {
       "id": "A717",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/add-projects-to-a-production.html",
       "feature": "IO-35",
       "referenceScope": "公開手順",
-      "probe": "共有フォルダーに既存案件を追加し、同じ場所に空の案件を作成する。一覧の名前とディスク上のファイルを照合する。"
+      "probe": "既存案件の追加と新規の空案件作成を試し、Production上の名前とディスク上の対応を調べる。"
     },
     {
       "id": "A718",
@@ -5081,14 +5081,14 @@
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/storage-vendors-who-have-tested-productions.html",
       "feature": "ED-49",
       "referenceScope": "公開手順",
-      "probe": "共有ストレージ上で二台が同じ案件を開き、片方の保存中に他方から上書きできないか確かめる。使用した機器と接続方式を記録する。"
+      "probe": "候補ストレージの機種・構成と公式テスト情報を照合し、社内構成で未検証の組み合わせを明示する。"
     },
     {
       "id": "A727",
       "url": "https://helpx.adobe.com/premiere/desktop/collaborate-with-others/collaborate-using-productions/productions-faq.html",
       "feature": "ED-49",
       "referenceScope": "公開手順",
-      "probe": "共有素材を参照する旧案件を追加し、再保存後も素材が重複せず、別端末から同じ素材IDに到達できるか調べる。"
+      "probe": "共有素材を複製せず旧案件を追加する想定を用意し、FAQに沿って解決できた点と実測が必要な点を記録する。"
     },
     {
       "id": "A728",
@@ -5143,29 +5143,29 @@
       "id": "A735",
       "url": "https://helpx.adobe.com/premiere/desktop/premiere-ai-assistant/overview.html",
       "feature": "AI-03",
-      "referenceScope": "アシスタントと拡張の操作",
-      "probe": "保護区間を含むカットへの短縮案を開き、確定前に基準版・変更前後の尺・影響する配置を確認する。却下して元の版を再生する。"
+      "referenceScope": "27.0正式のAI Assistant。26系正式の対象外",
+      "probe": "27系の比較試験でAI Assistantを呼び、26系の標準画面と機能の有無および操作履歴を区別する。"
     },
     {
       "id": "A736",
       "url": "https://helpx.adobe.com/premiere/desktop/premiere-ai-assistant/add-references-to-prompts.html",
       "feature": "AI-01",
-      "referenceScope": "アシスタントと拡張の操作",
-      "probe": "選択したカットだけをAIへの参照範囲に指定し、別トラックの話者について問い合わせる。選択外の音声を送らず回答範囲を示すか調べる。"
+      "referenceScope": "27.0正式のAI Assistant。26系正式の対象外",
+      "probe": "27系の比較試験で選択したカットだけを参照に加え、対象外の話者を指示に含めた場合の応答を確認する。"
     },
     {
       "id": "A737",
       "url": "https://helpx.adobe.com/premiere/desktop/premiere-ai-assistant/customize-ai-assistant-with-skills.html",
       "feature": "AI-06",
-      "referenceScope": "アシスタントと拡張の操作",
-      "probe": "拡張から字幕編集命令を呼び、同じ引数で通常操作した場合と対象ID、変更範囲、取り消し結果が一致するか確かめる。"
+      "referenceScope": "27.0正式のAI Assistant。26系正式の対象外",
+      "probe": "27系の比較試験で自作スキルを選び、同じ指示を通常実行した場合との提案・編集範囲の違いを観察する。"
     },
     {
       "id": "A738",
       "url": "https://helpx.adobe.com/premiere/desktop/premiere-ai-assistant/assistant-faq.html",
       "feature": "AI-07",
-      "referenceScope": "アシスタントに関するFAQ",
-      "probe": "ローカルの推論先から外部の推論先に切り替え、送信先と音声の範囲を確認する。同意を取り消した要求は送られないか調べる。"
+      "referenceScope": "27.0正式のAI Assistant。26系正式の対象外",
+      "probe": "27系の比較環境で接続・対象条件を変え、FAQ記載の利用条件と実際に表示される制限を照合する。"
     },
     {
       "id": "A739",
@@ -5178,35 +5178,35 @@
       "id": "A740",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/iphone-hdr-clips-are-unsupported.html",
       "feature": "AI-08",
-      "referenceScope": "障害診断",
-      "probe": "HDRの映像を延長し、入力色空間、元の末尾と生成部分の境界を照合する。非対応のモデルを選んだ場合に原本が残るか確かめる。"
+      "referenceScope": "2026年1月の回避策。26.5でHDR入力対応を拡張、機種・形式別に再確認",
+      "probe": "iPhone HDR素材を生成延長し、26.5の対応拡張と古い制限のどちらが対象構成で再現するか確認する。"
     },
     {
       "id": "A741",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/unable-to-send-media-from-firefly-to-premiere.html",
       "feature": "IO-37",
       "referenceScope": "障害診断",
-      "probe": "外部ライブラリからの受信を中断して同じ素材を再度取り込み、同一の素材IDで二重に登録されないか確認する。"
+      "probe": "Fireflyからの受信に失敗した場合に同一素材を二重に追加せず再試行できる。"
     },
     {
       "id": "A742",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/cannot-open-25-6-projects-in-25-x.html",
       "feature": "IO-31",
-      "referenceScope": "障害診断",
-      "probe": "新しい形式で保存した案件のコピーを以前の読み込み機能で開き、未対応の形式を識別し、元の案件に変更がないか確かめる。"
+      "referenceScope": "25.6.0と他の25.xの旧版障害。26系一般仕様から除外",
+      "probe": "25.6で保存したコピーを旧版で開く試験を26系の互換結果から分ける。"
     },
     {
       "id": "A743",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/software-rendering-update.html",
       "feature": "IO-27",
-      "referenceScope": "障害診断",
+      "referenceScope": "25.2以降でSoftware Onlyレンダラーを廃止。26系にも継続",
       "probe": "GPUのない状態で利用可能なレンダー経路と選べないモードをビルド別に記録する。"
     },
     {
       "id": "A744",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/generative-extend-known-issues.html",
       "feature": "AI-08",
-      "referenceScope": "障害診断",
+      "referenceScope": "26.5で素材解像度・FPS・HDR等を拡張。トランジションに不足するフレームの生成は27.0",
       "probe": "生成延長を対応外素材で試し、失敗しても元の端とトラック位置を保持する。"
     },
     {
@@ -5227,8 +5227,8 @@
       "id": "A747",
       "url": "https://helpx.adobe.com/premiere/desktop/troubleshooting/limitations-and-known-issues/creative-cloud-synced-files-end-of-life-for-premiere.html",
       "feature": "IO-37",
-      "referenceScope": "ファイル同期サービスの終了案内",
-      "probe": "共有元への接続を解除した素材について、元ファイルの再リンクで配置と利用条件の記録を復元できるか確かめる。"
+      "referenceScope": "Creative Cloud Synced filesの終了情報。現行のLibrary／共同編集とは別",
+      "probe": "廃止サービスの素材参照を検出し、元ファイルへの再リンクで再開できるか確認する。"
     },
     {
       "id": "A748",
@@ -5536,35 +5536,35 @@
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/transfer-of-information-from-premiere-to-audition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "音量変化とフェードを付けて音声編集ツールへ渡し、編集可能な情報と音に焼き込まれた調整を別々に確認する。"
+      "probe": "音量変化とフェードを付けてAuditionへ送り、渡る情報とレンダーされた調整を別々に調べる。"
     },
     {
       "id": "A792",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/edit-premiere-sequences-in-audition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "複数トラックのシーケンスを外部の音声編集ツールに渡し、選んだ区間・クリップごとの配置・開始時刻を照合する。"
+      "probe": "複数トラックの選択シーケンスをAuditionで開き、対象区間・個別クリップ・開始時刻の対応を確認する。"
     },
     {
       "id": "A793",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/edit-premiere-audio-clips-in-audition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "一つのクリップを外部ツールで修正してWAVで戻し、元の録音を保ったまま変更区間だけが置き換わるか確認する。"
+      "probe": "単一クリップをAuditionに送って波形を修正し、生成されたWAVと元の録音ファイルを比較する。"
     },
     {
       "id": "A794",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/import-after-effects-compositions.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "外部の合成案件に同名の構成を二つ用意し、選んだ一方の識別用フレームがCutsetに戻るか確かめる。"
+      "probe": "複数コンポを持つAEPから一つを指定して取り込み、同名の別コンポを誤って開かないか確認する。"
     },
     {
       "id": "A795",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/replace-clips-with-a-dynamically-linked-after-effects-composition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "連続する2クリップを外部の合成結果で差し替え、置換区間の先頭・末尾が元と同じか測る。"
+      "probe": "タイムラインの連続2クリップをAEコンポに置き換え、置換区間の先頭と末尾が元と同じか測る。"
     },
     {
       "id": "A796",
@@ -5578,28 +5578,28 @@
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/make-a-dynamically-linked-composition-offline.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "合成素材の参照先を一時的に外し、プレビューできない部分と保持されたタイムライン上の配置を識別する。"
+      "probe": "AEコンポをオフラインにし、レンダーが利用できない部分と保持された配置情報を見分ける。"
     },
     {
       "id": "A798",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/relink-a-dynamically-linked-composition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "移動した合成素材を再指定し、案件内に複数ある同名の構成から正しい識別用フレームが戻るか確認する。"
+      "probe": "移動したAEPを再指定してリンクし、同一プロジェクト内の目的コンポが表示されるか照合する。"
     },
     {
       "id": "A799",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/copy-clips-from-premiere-to-after-effects.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "複数のクリップを合成ツールへ渡し、各レイヤーの開始位置、トリム区間と移せなかった効果を記録する。"
+      "probe": "Premiereの複数クリップをAEへコピーし、開始位置・トリム・対応する効果がどのレイヤーに渡るか調べる。"
     },
     {
       "id": "A800",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/copy-from-after-effects-to-premiere.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "合成ツールから複数のレイヤーを戻し、重なり順、透明部分、編集可能な効果の範囲をタイムラインで照合する。"
+      "probe": "AEの複数レイヤーをPremiereへ貼り、重なり順と未変換の機能をタイムラインで照合する。"
     },
     {
       "id": "A801",
@@ -5613,42 +5613,42 @@
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/create-a-photoshop-file-in-a-project.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "シーケンスに合わせて作った静止画を外部画像ツールで開き、寸法・画素比・保存場所を照合する。"
+      "probe": "編集中シーケンスからPhotoshopファイルを新規作成し、寸法・ピクセル比と保存場所を調べる。"
     },
     {
       "id": "A803",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/edit-still-images-in-premiere-using-photoshop.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "配置済みの静止画を外部画像ツールで更新し、タイムラインに戻してもカット点と表示時間が保たれるか確かめる。"
+      "probe": "配置済み静止画をPhotoshopで更新し、案件を開いたまま変更が見えるかと編集点を維持できるか確認する。"
     },
     {
       "id": "A804",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/share-assets-between-after-effects-and-premiere-using-dynamic-link.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "合成ツールで変更を保存した後、Cutsetで参照素材を更新し、選択した版だけが該当フレームに反映されるか確かめる。"
+      "probe": "新規レンダーファイルを書き出さずにAEの変更をPremiereで確認し、対応版の組み合わせを控える。"
     },
     {
       "id": "A805",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/replace-clips-with-a-dynamically-linked-after-effects-composition0.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "別トラックに重なる映像だけを合成用に渡して差し替え、対象外の音声と上位トラックが元の位置に残るか確かめる。"
+      "probe": "別トラックに重なる素材をAEコンポに置き換え、置換対象外の音声と上位トラックが残るか確かめる。"
     },
     {
       "id": "A806",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/create-a-dynamically-linked-composition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "外部の合成案件へ現在時刻を指定して送り、その時点に図形を一つ追加してCutsetで同じフレームを開く。"
+      "probe": "Premiere側から空のリンクコンポを作り、AEで最初の図形を追加して同じ時点へ戻れるか確認する。"
     },
     {
       "id": "A807",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/import-an-after-effects-composition.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "同じ合成素材を二つのCutset案件に配置して片方の参照版を更新し、各案件が指定した版をそれぞれ表示するか確かめる。"
+      "probe": "既存AEPのリンクを別のPremiere案件にも読み込み、元での調整が両方に届くか観察する。"
     },
     {
       "id": "A808",
@@ -5662,35 +5662,35 @@
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/modify-a-dynamically-linked-composition-in-after-effects.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "外部の合成ツールで色と尺を変え、Cutsetへ戻した素材の色、保存版、既存カットの範囲を照合する。"
+      "probe": "AE側で色と尺を変え、戻ったPremiereの表示と既存カットの範囲をそれぞれ確認する。"
     },
     {
       "id": "A810",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/make-a-dynamically-linked-composition-offline0.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "合成素材の参照を手動で解除した場合とファイルを移動した場合について、表示される理由と再接続結果を確かめる。"
+      "probe": "リンクを意図的にオフライン化し、原本AEPが残った状態と実際に移動した状態とを区別する。"
     },
     {
       "id": "A811",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/relink-a-dynamically-linked-composition0.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "異なるフォルダーに同名の合成素材を用意し、再接続時に正しい識別用フレームが表示されるか確かめる。"
+      "probe": "異なるフォルダーに同名AEPを用意し、再接続時に正しいコンポの識別用フレームが出るか調べる。"
     },
     {
       "id": "A812",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/how-premiere-works-with-audition-for-audio-editing.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "クリップだけを音声編集へ渡した場合と、シーケンスを渡した場合で、戻した素材の時刻と別々に編集できるトラック数を比べる。"
+      "probe": "Audition連携のクリップ単位とシーケンス単位を比べ、戻す成果物と編集可能な音声の範囲を記録する。"
     },
     {
       "id": "A813",
       "url": "https://helpx.adobe.com/premiere/desktop/use-premiere-with-other-apps/working-with-other-adobe-applications/work-with-photoshop-and-premiere.html",
       "feature": "IO-38",
       "referenceScope": "公開手順",
-      "probe": "透過したタイトルを外部画像ツールとCutsetの間で往復させ、アルファ、レイヤーの寸法、基準色が保たれるか確認する。"
+      "probe": "PhotoshopとPremiereで同じタイトル素材を往復し、アルファ、レイヤーサイズ、色の変化を確認する。"
     }
   ]
 }

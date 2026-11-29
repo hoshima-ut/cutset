@@ -6,12 +6,10 @@
 | --- | --- |
 | 各機能の振る舞い、現状、受け入れ条件 | [機能索引](index.md) ・ [機械可読台帳](data/catalog.json) |
 | 実装済みの編集命令と入口 | [上流コマンド台帳](data/native-commands.tsv) ・ [エンジンの命令定義](../../crates/engine/src/commands.rs) |
-| 確認に使う試料・操作・観察点と参考資料 | [機能別の確認例と出典](data/sources.json) |
+| 公開資料を元に確認する操作 | [公開資料と個別確認ケース](data/sources.json) |
 | プラグイン、APIキー、個人プラン | [AIモデルの接続と編集権限](../architecture/model-connections.md) |
 | 実装の順序と完了判定 | [マイルストーン](../development/milestones.md) ・ [仕様グラフと検証ループ](../development/harness.md) |
 | 最初の編集を試す | [インタビュー案件](../verification/interview.md) ・ [進行中の作業](../development/progress.md) |
-
-[資料台帳](data/sources.json)の各項目には、公開資料のURLと種類（`referenceScope`）、対応する機能ID（`feature`）、Cutsetで試す操作と観察点（`probe`）を記載しています。機能の受入条件は個別の要件書、実行した試験と結果は[検証記録](../verification/coverage.md)で確認できます。
 
 ## 機能名で仕様を探す
 
