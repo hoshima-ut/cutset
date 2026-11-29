@@ -233,7 +233,7 @@ file.projectSettings.scratchDisks	IO-30	Scratch Disks…	File > Project Settings
 file.recover	UI-20	Recover Unsaved Changes…	File		"{""id"":str?}"	crates/engine/src/commands.rs
 file.recoveryList	UI-20	List Recoverable Sessions			{}	crates/engine/src/commands.rs
 file.recoveryVersions	UI-20	List Recovery Versions			"{""project"":path?}"	crates/engine/src/recovery_versions.rs
-file.replaceFonts	GR-01	Replace Fonts in Projects…	Graphics and Titles		"{""from"":family|{""family"",""style""?},""to"":family|{""family"",""style""?},""toStyle"":str?}"	crates/engine/src/graphic_templates.rs
+file.replaceFonts	GR-01	Replace Fonts in Projects…	Graphics		"{""from"":family|{""family"",""style""?},""to"":family|{""family"",""style""?},""toStyle"":str?}"	crates/engine/src/graphic_templates.rs
 file.reveal	IO-30	Reveal in Finder			"{""items"":[id]?}"	crates/engine/src/project_tools.rs
 file.revert	IO-30	Revert	File		{}	crates/engine/src/commands.rs
 file.save	IO-30	Save	File	Cmd+S	"{""path"":str?}"	crates/engine/src/commands.rs
@@ -244,36 +244,36 @@ file.saveCopy	IO-30	Save a Copy…	File	Cmd+Alt+S	"{""path"":str}"	crates/engine
 file.templates	IO-30	List Project Templates			{}	crates/engine/src/project_tools.rs
 fonts.list	GR-01	List Fonts			"{""system"":bool=true (scan the system font folders)}"	crates/engine/src/graphics.rs
 graphics.align	GR-05	Align Layers			"{""clip"":id?,""layers"":[n]?,""align"":""left|hcenter|right|top|vcenter|bottom"",""to"":""frame|group|selection""=""frame"" (frame: each layer; group: the layers' union; one layer always aligns to the frame)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.bottom	GR-05	Bottom	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.hcenter	GR-05	Center Horizontally	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.left	GR-05	Left	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.right	GR-05	Right	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.top	GR-05	Top	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignFrame.vcenter	GR-05	Center Vertically	Graphics and Titles > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.bottom	GR-05	Bottom	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.hcenter	GR-05	Center Horizontally	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.left	GR-05	Left	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.right	GR-05	Right	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.top	GR-05	Top	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignGroup.vcenter	GR-05	Center Vertically	Graphics and Titles > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.bottom	GR-05	Bottom	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.hcenter	GR-05	Center Horizontally	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.left	GR-05	Left	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.right	GR-05	Right	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.top	GR-05	Top	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.alignSelection.vcenter	GR-05	Center Vertically	Graphics and Titles > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.bottom	GR-05	Bottom	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.hcenter	GR-05	Center Horizontally	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.left	GR-05	Left	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.right	GR-05	Right	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.top	GR-05	Top	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignFrame.vcenter	GR-05	Center Vertically	Graphics > Align to Video Frame		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.bottom	GR-05	Bottom	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.hcenter	GR-05	Center Horizontally	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.left	GR-05	Left	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.right	GR-05	Right	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.top	GR-05	Top	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignGroup.vcenter	GR-05	Center Vertically	Graphics > Align to Video Frame as Group		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.bottom	GR-05	Bottom	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.hcenter	GR-05	Center Horizontally	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.left	GR-05	Left	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.right	GR-05	Right	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.top	GR-05	Top	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.alignSelection.vcenter	GR-05	Center Vertically	Graphics > Align to Selection		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
 graphics.alignTextCenter	GR-01	Center align text		Cmd+Shift+C	{}	crates/engine/src/keyboard.rs
 graphics.alignTextLeft	GR-01	Left align text		Cmd+Shift+L	{}	crates/engine/src/keyboard.rs
 graphics.alignTextRight	GR-01	Right align text		Cmd+Shift+R	{}	crates/engine/src/keyboard.rs
 graphics.arrangeLayer	GR-02	Arrange Graphic Layer			"{""clip"":id?,""layer"":n?,""to"":""front|back|forward|backward""|index}"	crates/engine/src/graphics.rs
-graphics.bringForward	GR-05	Bring Forward	Graphics and Titles > Arrange	Cmd+]	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
-graphics.bringToFront	GR-05	Bring to Front	Graphics and Titles > Arrange	Cmd+Shift+]	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
+graphics.bringForward	GR-05	Bring Forward	Graphics > Arrange	Cmd+]	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
+graphics.bringToFront	GR-05	Bring to Front	Graphics > Arrange	Cmd+Shift+]	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
 graphics.deleteLayer	GR-02	Delete Graphic Layer			"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
 graphics.distribute	GR-05	Distribute Layers			"{""clip"":id?,""layers"":[n] (3 or more)?,""axis"":""horizontal|vertical"",""space"":bool=false (equal gaps instead of equal centre spacing)}"	crates/engine/src/graphics.rs
-graphics.distributeHorizontally	GR-05	Distribute Horizontally	Graphics and Titles > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.distributeSpaceHorizontally	GR-05	Distribute Space Horizontally	Graphics and Titles > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.distributeSpaceVertically	GR-05	Distribute Space Vertically	Graphics and Titles > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
-graphics.distributeVertically	GR-05	Distribute Vertically	Graphics and Titles > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.distributeHorizontally	GR-05	Distribute Horizontally	Graphics > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.distributeSpaceHorizontally	GR-05	Distribute Space Horizontally	Graphics > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.distributeSpaceVertically	GR-05	Distribute Space Vertically	Graphics > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
+graphics.distributeVertically	GR-05	Distribute Vertically	Graphics > Distribute		"{""clip"":id?,""layers"":[n]? (default: the selected layers; selected video clips move by Motion Position)}"	crates/engine/src/graphics.rs
 graphics.fontSizeDown	GR-01	Decrease Font Size by One Unit		Cmd+Alt+Left	{}	crates/engine/src/keyboard.rs
 graphics.fontSizeDown5	GR-01	Decrease Font Size by Five Units		Cmd+Alt+Shift+Left	{}	crates/engine/src/keyboard.rs
 graphics.fontSizeUp	GR-01	Increase Font Size by One Unit		Cmd+Alt+Right	{}	crates/engine/src/keyboard.rs
@@ -285,13 +285,13 @@ graphics.leadingUp	GR-01	Increase Leading by One Unit		Alt+Up	{}	crates/engine/s
 graphics.leadingUp5	GR-01	Increase Leading by Five Units		Alt+Shift+Up	{}	crates/engine/src/keyboard.rs
 graphics.list	GR-02	List Graphic Layers			"{""clip"":id?}"	crates/engine/src/graphics.rs
 graphics.moveLayers	GR-02	Move Graphic Layers			"{""clip"":id?,""layers"":[n]? (default: the selected layers),""delta"":[dx,dy] (graphic pixels)}"	crates/engine/src/graphics.rs
-graphics.newEllipse	GR-02	Ellipse	Graphics and Titles > New Layer	Cmd+Alt+E	"{""position"":[x,y]?,""size"":[w,h]=[400,200],""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
-graphics.newFromFile	GR-02	From file…	Graphics and Titles > New Layer		"{""path"":str,""time"":ticks?,""track"":index?} (imports the image or video and places it above the clips at the playhead)"	crates/engine/src/graphics.rs
-graphics.newPolygon	GR-02	Polygon	Graphics and Titles > New Layer		"{""position"":[x,y]?,""size"":[w,h]=[300,300],""sides"":n=6,""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
-graphics.newRectangle	GR-02	Rectangle	Graphics and Titles > New Layer	Cmd+Alt+R	"{""position"":[x,y]?,""size"":[w,h]=[400,200],""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
+graphics.newEllipse	GR-02	Ellipse	Graphics > New Layer	Cmd+Alt+E	"{""position"":[x,y]?,""size"":[w,h]=[400,200],""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
+graphics.newFromFile	GR-02	From file…	Graphics > New Layer		"{""path"":str,""time"":ticks?,""track"":index?} (imports the image or video and places it above the clips at the playhead)"	crates/engine/src/graphics.rs
+graphics.newPolygon	GR-02	Polygon	Graphics > New Layer		"{""position"":[x,y]?,""size"":[w,h]=[300,300],""sides"":n=6,""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
+graphics.newRectangle	GR-02	Rectangle	Graphics > New Layer	Cmd+Alt+R	"{""position"":[x,y]?,""size"":[w,h]=[400,200],""clip"":id?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
 graphics.newShape	GR-02	Shape			"{""shape"":""rectangle|ellipse|polygon|path"",""position"":[x,y]? (the shape's centre),""size"":[w,h]=[400,200],""points"":[[x,y],…]?,""clip"":id? (add the shape to this graphic),""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
-graphics.newText	GR-01	Text	Graphics and Titles > New Layer	Cmd+T	"{""text"":str=""New Text"",""position"":[x,y]? (point text: its alignment point on the first baseline; with `box`: the box's top-left corner),""box"":[w,h]? (paragraph text wrapped in a box this size),""clip"":id?,""newClip"":bool?,""vertical"":bool=false,""size"":px=100,""font"":str?,""fontStyle"":str?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
-graphics.newVerticalText	GR-01	Vertical Text	Graphics and Titles > New Layer		"{""text"":str=""New Text"",""position"":[x,y]?,""clip"":id?,""size"":px=100,""seconds"":f64=5,""time"":ticks?}"	crates/engine/src/graphics.rs
+graphics.newText	GR-01	Text	Graphics > New Layer	Cmd+T	"{""text"":str=""New Text"",""position"":[x,y]? (point text: its alignment point on the first baseline; with `box`: the box's top-left corner),""box"":[w,h]? (paragraph text wrapped in a box this size),""clip"":id?,""newClip"":bool?,""vertical"":bool=false,""size"":px=100,""font"":str?,""fontStyle"":str?,""seconds"":f64=5,""track"":index?,""time"":ticks?}"	crates/engine/src/graphics.rs
+graphics.newVerticalText	GR-01	Vertical Text	Graphics > New Layer		"{""text"":str=""New Text"",""position"":[x,y]?,""clip"":id?,""size"":px=100,""seconds"":f64=5,""time"":ticks?}"	crates/engine/src/graphics.rs
 graphics.nudgeDown	GR-02	Nudge Selected Object down by one			{}	crates/engine/src/keyboard.rs
 graphics.nudgeDown5	GR-02	Nudge Selected Object down by five			{}	crates/engine/src/keyboard.rs
 graphics.nudgeLeft	GR-02	Nudge Selected Object to left by one			{}	crates/engine/src/keyboard.rs
@@ -301,15 +301,15 @@ graphics.nudgeRight5	GR-02	Nudge Selected Object to right by five			{}	crates/en
 graphics.nudgeUp	GR-02	Nudge Selected Object up by one			{}	crates/engine/src/keyboard.rs
 graphics.nudgeUp5	GR-02	Nudge Selected Object up by five			{}	crates/engine/src/keyboard.rs
 graphics.pin	GR-03	Responsive Design - Position			"{""clip"":id?,""layer"":n|name?,""to"":""frame""|""none""|layer index|layer name,""edges"":[""left"",""top"",""right"",""bottom""]|""all""=""all""}"	crates/engine/src/graphic_templates.rs
-graphics.resetAllParameters	GR-02	Reset All Parameters	Graphics and Titles		"{""clip"":id?,""layers"":[n]? (default: the selected layers, else all)}"	crates/engine/src/graphics.rs
-graphics.resetDuration	GR-02	Reset Duration	Graphics and Titles		"{""clip"":id?,""seconds"":f64=5 (the default graphic duration; limited by the next clip on the track)}"	crates/engine/src/graphics.rs
+graphics.resetAllParameters	GR-02	Reset All Parameters	Graphics		"{""clip"":id?,""layers"":[n]? (default: the selected layers, else all)}"	crates/engine/src/graphics.rs
+graphics.resetDuration	GR-02	Reset Duration	Graphics		"{""clip"":id?,""seconds"":f64=5 (the default graphic duration; limited by the next clip on the track)}"	crates/engine/src/graphics.rs
 graphics.selectLayer	GR-02	Select Graphic Layer			"{""clip"":id?,""layers"":[n]}"	crates/engine/src/graphics.rs
-graphics.selectNextGraphic	GR-02	Select Next Graphic	Graphics and Titles > Select		{}	crates/engine/src/graphics.rs
-graphics.selectNextLayer	GR-02	Select Next Layer	Graphics and Titles > Select	Cmd+Alt+]	{}	crates/engine/src/graphics.rs
-graphics.selectPreviousGraphic	GR-02	Select Previous Graphic	Graphics and Titles > Select		{}	crates/engine/src/graphics.rs
-graphics.selectPreviousLayer	GR-02	Select Previous Layer	Graphics and Titles > Select	Cmd+Alt+[	{}	crates/engine/src/graphics.rs
-graphics.sendBackward	GR-05	Send Backward	Graphics and Titles > Arrange	Cmd+[	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
-graphics.sendToBack	GR-05	Send to Back	Graphics and Titles > Arrange	Cmd+Shift+[	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
+graphics.selectNextGraphic	GR-02	Select Next Graphic	Graphics > Select		{}	crates/engine/src/graphics.rs
+graphics.selectNextLayer	GR-02	Select Next Layer	Graphics > Select	Cmd+Alt+]	{}	crates/engine/src/graphics.rs
+graphics.selectPreviousGraphic	GR-02	Select Previous Graphic	Graphics > Select		{}	crates/engine/src/graphics.rs
+graphics.selectPreviousLayer	GR-02	Select Previous Layer	Graphics > Select	Cmd+Alt+[	{}	crates/engine/src/graphics.rs
+graphics.sendBackward	GR-05	Send Backward	Graphics > Arrange	Cmd+[	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
+graphics.sendToBack	GR-05	Send to Back	Graphics > Arrange	Cmd+Shift+[	"{""clip"":id?,""layer"":n?}"	crates/engine/src/graphics.rs
 graphics.set	GR-02	Set Graphic Properties			"{""clip"":id?,""clips"":[id]? (instead of `clip`: the same props on that layer of each listed graphic clip, as one undo step),""layer"":n|name?,""props"":{""font"":""Inter"",""font_style"":""Bold"",""size"":120,""align"":""center"",""tracking"":50,""leading"":0,""fill_color"":""#ffcc00"",""stroke"":true,""stroke_width"":6,""background"":true,""shadow"":true,""position"":[x,y],""scale"":100,""rotation"":0,""opacity"":100,…},""time"":ticks? (timeline time, default the playhead: a property that is already animated gets or changes a keyframe there, any other changes its fixed value),""keyframe"":bool? (true: every property in `props` gets a keyframe at `time` and becomes animated; the result lists each one's keyframe count),""merge"":bool?,""begin"":bool?}"	crates/engine/src/graphics.rs
 graphics.setCharStyle	GR-01	Character Style			"{""clip"":id?,""layer"":n|name?,""start"":char=0,""end"":char=len,""style"":{""font"":str,""fontStyle"":str,""size"":px,""color"":""#rrggbb"",""stroke"":bool,""strokeColor"":""#rrggbb"",""strokeWidth"":px,""strokeType"":""outer|center|inner"",""stroke2"":bool,""stroke2Color"":""#rrggbb"",""stroke2Width"":px,""stroke2Type"":""outer|center|inner"",""bold"":bool,""italic"":bool,""underline"":bool,""strikethrough"":bool,""tracking"":n,""baselineShift"":px,""caps"":""normal|all caps|small caps""},""clear"":bool? (remove styles from the range),""merge"":bool?,""begin"":bool? (start a new undo gesture)}"	crates/engine/src/graphic_templates.rs
 graphics.setResponsiveTime	GR-03	Responsive Design - Time			"{""clip"":id?,""introFrames"":n?,""outroFrames"":n? (or introSeconds / outroSeconds, or ticks as intro / outro),""merge"":bool?,""begin"":bool? (start a new undo gesture)}"	crates/engine/src/graphic_templates.rs
@@ -318,14 +318,14 @@ graphics.setText	GR-01	Edit Text			"{""clip"":id?,""layer"":n|name?,""text"":str
 graphics.setTextType	GR-01	Text Layer Type			"{""clip"":id?,""layer"":n|name?,""type"":""point|paragraph"" (point: no box, handles scale the text; paragraph: the text wraps in a box that handles resize)}"	crates/engine/src/graphics.rs
 graphics.template.apply	GR-07	Apply Graphics Template			"{""template"":id|name|path,""values"":{control id or name: value}?,""time"":ticks?,""track"":index?}"	crates/engine/src/graphic_templates.rs
 graphics.template.controls	GR-07	List Template Properties			"{""clip"":id?}"	crates/engine/src/graphic_templates.rs
-graphics.template.export	GR-07	Export As Motion Graphics Template…	Graphics and Titles		"{""clip"":id?,""name"":str,""category"":str=""My Templates"",""description"":str?,""controls"":[{""layer"":n|name,""param"":""text|fill_color|size|font|position|enabled|…"",""name"":str?,""kind"":""text|color|slider|checkbox|font|position""?,""min"":f64?,""max"":f64?,""id"":str?}]? (default: each text layer's text),""path"":str? (default: the user templates folder),""embedFonts"":bool=false,""fontLicense"":str?}"	crates/engine/src/graphic_templates.rs
-graphics.template.install	GR-07	Install Motion Graphics Template…	Graphics and Titles		"{""path"":str (a .fcgt file; Adobe .mogrt files are refused)}"	crates/engine/src/graphic_templates.rs
+graphics.template.export	GR-07	Export As Motion Graphics Template…	Graphics		"{""clip"":id?,""name"":str,""category"":str=""My Templates"",""description"":str?,""controls"":[{""layer"":n|name,""param"":""text|fill_color|size|font|position|enabled|…"",""name"":str?,""kind"":""text|color|slider|checkbox|font|position""?,""min"":f64?,""max"":f64?,""id"":str?}]? (default: each text layer's text),""path"":str? (default: the user templates folder),""embedFonts"":bool=false,""fontLicense"":str?}"	crates/engine/src/graphic_templates.rs
+graphics.template.install	GR-07	Install Motion Graphics Template…	Graphics		"{""path"":str (a .fcgt file; Adobe .mogrt files are refused)}"	crates/engine/src/graphic_templates.rs
 graphics.template.list	GR-07	List Graphics Templates			"{""query"":str? (search names, categories, descriptions, tags),""category"":str?,""source"":""builtin|user""?}"	crates/engine/src/graphic_templates.rs
 graphics.template.remove	GR-07	Remove Graphics Template			"{""template"":id|name (a user template)}"	crates/engine/src/graphic_templates.rs
 graphics.template.set	GR-07	Set Template Property			"{""clip"":id?,""control"":id|name,""value"":any,""merge"":bool? (a drag: one undo step),""begin"":bool? (start a new undo gesture)} or {""clip"":id?,""values"":{control: value},""merge"":bool?,""begin"":bool?}"	crates/engine/src/graphic_templates.rs
 graphics.template.thumbnail	GR-07	Graphics Template Thumbnail			"{""template"":id|name|path,""width"":px=320,""path"":str? (write a PNG there; else returned as pngBase64)}"	crates/engine/src/graphic_templates.rs
-graphics.upgradeCaption	GR-02	Upgrade Caption to Graphic	Graphics and Titles		"{""captions"":[id]? (default: the selected captions, else the one under the playhead)}"	crates/engine/src/graphic_templates.rs
-graphics.upgradeToSourceGraphic	GR-02	Upgrade to Source Graphic	Graphics and Titles		"{""clip"":id?}"	crates/engine/src/graphic_templates.rs
+graphics.upgradeCaption	GR-02	Upgrade Caption to Graphic	Graphics		"{""captions"":[id]? (default: the selected captions, else the one under the playhead)}"	crates/engine/src/graphic_templates.rs
+graphics.upgradeToSourceGraphic	GR-02	Upgrade to Source Graphic	Graphics		"{""clip"":id?}"	crates/engine/src/graphic_templates.rs
 help.systemReport	UI-16	System Compatibility Report			{}	crates/engine/src/project_tools.rs
 history.clear	ED-59	Clear History			{}	crates/engine/src/commands.rs
 history.deleteRedoable	ED-59	Delete Redoable Actions			{}	crates/engine/src/commands.rs
