@@ -38,7 +38,7 @@ const NOT_YET: &str = "Not supported in Cutset yet";
 const LINEAR: &str = "Cutset always composites in linear light";
 
 /// The Timebase list (frames per second as num/den), Premiere's common rates.
-const TIMEBASES: [(i64, i64); 15] = [
+pub(crate) const TIMEBASES: [(i64, i64); 15] = [
     (10, 1),
     (12, 1),
     (25, 2),
@@ -55,7 +55,7 @@ const TIMEBASES: [(i64, i64); 15] = [
     (120_000, 1001),
     (120, 1),
 ];
-const SAMPLE_RATES: [u32; 5] = [32_000, 44_100, 48_000, 88_200, 96_000];
+pub(crate) const SAMPLE_RATES: [u32; 5] = [32_000, 44_100, 48_000, 88_200, 96_000];
 const MIXES: [&str; 4] = ["Stereo", "Mono", "5.1", "Adaptive"];
 
 fn mix_name(c: AudioChannels) -> &'static str {

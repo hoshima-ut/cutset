@@ -1,0 +1,7 @@
+asset:        properties-none-after.png
+title:        Cutset Properties panel with nothing selected, showing the sequence settings (#42)
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

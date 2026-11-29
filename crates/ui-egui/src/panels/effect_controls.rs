@@ -1170,8 +1170,9 @@ pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         return;
     }
     let clips = selected_clips(app);
+    // nothing selected: the sequence's own settings (#42)
     let Some((clip, it, kind)) = clips.first().cloned() else {
-        crate::dock::placeholder(ui, rect, &t, tl!("Select a clip to see its properties"));
+        crate::panels::properties_sequence::panel(app, ui, rect);
         return;
     };
     let ph = app.session.playhead();

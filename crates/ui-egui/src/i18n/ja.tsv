@@ -1018,7 +1018,6 @@
 	Ease In	イーズイン
 	Ease Out	イーズアウト
 	Select a clip to grade	クリップを選択すると、グレーディングできます
-	Select a clip to see its properties	クリップを選択すると、プロパティを表示します
 	Anchor point	アンカーポイント
 	Rotation	回転
 	Level	レベル
@@ -3861,3 +3860,7 @@
 	One Track	1トラック
 	All Tracks	すべてのトラック
 Modifier key	Add	追加
+	Landscape	横長
+	Portrait	縦長
+	{rate} fps	{rate} fps
+	{hz} Hz	{hz} Hz
