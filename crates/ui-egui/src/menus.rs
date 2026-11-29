@@ -16,10 +16,13 @@ pub struct UiCommand {
 }
 
 macro_rules! uic {
-    ($id:literal, $label:literal, [$($m:literal),*], $sc:expr) => {
+    ($id:expr, $label:literal, [$($m:literal),*], $sc:expr) => {
         UiCommand { id: $id, label: $label, menu: &[$($m),*], shortcut: $sc }
     };
 }
+
+/// The existing Help command and its F1 binding now open the embedded manual.
+pub(crate) const MANUAL_COMMAND: &str = "help.filmcraftHelp";
 
 pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("window.dockAction", "Docking Action", [], None),
@@ -161,6 +164,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("mode.import", "Import", [], None),
     uic!("mode.edit", "Edit", [], None),
     uic!("mode.export", "Export", ["File", "Export"], Some("Cmd+M")),
+    uic!(MANUAL_COMMAND, "User Manual", ["Help"], Some("F1")),
     uic!("help.github", "Source code on GitHub", ["Help"], None),
     uic!("help.handbook", "Handbook", ["Help"], None),
     uic!("help.revealLogFiles", "Reveal Log Files…", ["Help"], None),
@@ -210,7 +214,7 @@ pub fn targets_source(app: &FilmcraftApp, params: &Value) -> bool {
 
 /// Route menu editing to the focused text field; automation can explicitly invoke the engine.
 pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
-    if text_field_window(ctx).is_some() && edits_text(id) {
+    if app.manual_captures_input(ctx) || (app.docked_manual_focused() && edits_text(id)) || (text_field_window(ctx).is_some() && edits_text(id)) {
         return activate_native(app, ctx, id);
     }
     invoke_command(app, ctx, id, params)
@@ -218,12 +222,32 @@ pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Val
 
 pub(crate) fn menu_items_with_focus(app: &FilmcraftApp, ctx: &egui::Context) -> Vec<MenuItem> {
     let mut items = menu_items(app);
-    if text_field_window(ctx).is_some() {
+    let text_focused = text_field_window(ctx).is_some();
+    if app.manual_captures_input(ctx) {
+        for item in &mut items {
+            item.enabled = available_in_manual(&item.id, app.manual_reader.is_open() && text_focused);
+        }
+    } else if app.docked_manual_focused() {
+        let search_focused = app.manual_reader.search_focused(ctx);
+        for item in items.iter_mut().filter(|item| editor_command_in_docked_manual(&item.id)) {
+            item.enabled = search_focused && edits_text(&item.id);
+        }
+    } else if text_focused {
         for item in items.iter_mut().filter(|item| edits_text(&item.id)) {
             item.enabled = true;
         }
     }
     items
+}
+
+/// Native menu entries do not distinguish a key equivalent from a click.
+/// Keep application and window actions available while the reader owns editor keys.
+fn editor_command_in_docked_manual(id: &str) -> bool {
+    !["app.", "help.", "mode.", "view.", "window."].iter().any(|prefix| id.starts_with(prefix))
+}
+
+fn available_in_manual(id: &str, text_focused: bool) -> bool {
+    matches!(id, MANUAL_COMMAND | "app.quit") || (text_focused && edits_text(id))
 }
 
 /// Export owns the transport even if Source had focus before changing workspaces.
@@ -256,6 +280,31 @@ pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, par
 }
 
 fn run_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params: Value) -> Result<Value, String> {
+    if id == MANUAL_COMMAND {
+        if app.manual_reader.is_open() {
+            if app.manual_reader.accepts_shortcut(ctx) {
+                app.close_manual(ctx);
+            }
+            return Ok(json!({"open": app.manual_reader.is_open()}));
+        }
+        if app.docked_manual_visible() {
+            if !app.docked_manual_focused() || app.manual_reader.accepts_shortcut(ctx) {
+                app.close_docked_manual()?;
+                ctx.request_repaint();
+                return Ok(json!({"open": false}));
+            }
+            return Ok(json!({"open": true}));
+        }
+        if app.ui.mode == Mode::Edit && !app.ui.fullscreen_program && app.ui.dock.contains(&PanelKind::UserManual) {
+            app.ui.keys.maximized = None;
+            app.show_panel(PanelKind::UserManual);
+            ctx.request_repaint();
+            return Ok(json!({"open": true}));
+        }
+        let getting_started = params["gettingStarted"].as_bool().unwrap_or(app.ui.mode == Mode::Import);
+        app.open_manual(ctx, getting_started)?;
+        return Ok(json!({"open": true}));
+    }
     app.ui.script.sync_project(&app.session.project_instance);
     if let Some(command) = export_preview_command(app, id, &params) {
         return crate::panels::export_mode::preview_command(app, command, &params);
@@ -874,11 +923,21 @@ pub(crate) fn saved_status(app: &mut FilmcraftApp, id: &str, path: &str) {
 /// the keyboard, in the main window or a floating panel's own window, the field gets the key
 /// and the project command does not run.
 pub fn activate_native(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str) -> Result<Value, String> {
+    let manual_input = app.manual_captures_input(ctx);
+    let docked_manual = app.docked_manual_focused();
+    let field =
+        text_field_window(ctx).filter(|_| if docked_manual { app.manual_reader.search_focused(ctx) } else { !manual_input || app.manual_reader.is_open() });
+    if docked_manual && editor_command_in_docked_manual(id) && !(field.is_some() && edits_text(id)) {
+        return Ok(Value::Null);
+    }
+    if manual_input && !available_in_manual(id, field.is_some()) {
+        return Err(tl!("Close the manual to return to editing").into());
+    }
     // Select All of a graphic's text is already handled in `invoke`
-    if text_field_window(ctx).is_none() && app.ui.gfx_edit.is_some() && matches!(id, "edit.copy" | "edit.cut" | "edit.paste") {
+    if !manual_input && !docked_manual && field.is_none() && app.ui.gfx_edit.is_some() && matches!(id, "edit.copy" | "edit.cut" | "edit.paste") {
         return Ok(graphic_text_command(app, ctx, id));
     }
-    let (Some(window), Some(text)) = (text_field_window(ctx), text_command(id, ctx.os().is_mac())) else {
+    let (Some(window), Some(text)) = (field, text_command(id, ctx.os().is_mac())) else {
         return invoke_command(app, ctx, id, json!({}));
     };
     // Retain main's immediate Select All for the root window, including Project search. Floating
@@ -888,7 +947,8 @@ pub fn activate_native(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str) ->
     }
     match text {
         TextCommand::Paste => {
-            if window == egui::ViewportId::ROOT
+            if !manual_input
+                && window == egui::ViewportId::ROOT
                 && app.ui.focused == PanelKind::Script
                 && let Some(text) = app.hooks.clipboard_text.as_mut().and_then(|read| read())
             {

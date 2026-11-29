@@ -54,7 +54,7 @@ impl Group {
 
 /// The group a command is listed under; None = the sheet leaves it out.
 pub fn group_of(id: &str) -> Option<Group> {
-    if matches!(id, COMMAND | crate::command_search::COMMAND | "app.keyboardShortcuts") {
+    if matches!(id, COMMAND | crate::command_search::COMMAND | crate::menus::MANUAL_COMMAND | "app.keyboardShortcuts") {
         return Some(Group::Find);
     }
     let starts = |prefixes: &[&str]| prefixes.iter().any(|p| id.starts_with(p));
@@ -205,6 +205,12 @@ pub fn toggle(app: &mut FilmcraftApp, ctx: &egui::Context) {
     app.ui.key_sheet =
         Some(Open { query: String::new(), panel: Some(app.ui.focused), egui_focus, request: Some(Target::Field), composing: false, pending: Vec::new() });
     ctx.request_repaint();
+}
+
+pub(crate) fn dismiss(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    if let Some(open) = app.ui.key_sheet.take() {
+        give_focus_back(app, ctx, &open);
+    }
 }
 
 /// While the sheet is open, take the keys that move, run and close from this pass's input, before

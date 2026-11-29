@@ -320,6 +320,13 @@ impl FilmcraftApp {
         }
         self.ui.dock = layout;
         self.ui.closed_floating = closed_floating;
+        if self.ui.focused == PanelKind::UserManual && !self.ui.dock.contains(&PanelKind::UserManual) {
+            self.ui.focused = [PanelKind::Timeline, PanelKind::Program, PanelKind::Project]
+                .into_iter()
+                .find(|panel| self.ui.dock.is_visible(*panel))
+                .or_else(|| self.ui.dock.visible_panels().first().copied())
+                .unwrap_or(PanelKind::Timeline);
+        }
         // As in production, an applied Activate brings its panel forward: for a panel in a
         // floating window the next dock pass focuses it once, which raises that window. A docked
         // panel's tab is already in front, and key focus stays where it was.

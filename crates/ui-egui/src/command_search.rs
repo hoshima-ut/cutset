@@ -159,6 +159,7 @@ fn tier(text: &[(char, bool)], query: &[char], compact: &[char]) -> Option<Tier>
 /// and English, besides the menu label. Generic craft vocabulary, not another product's wording.
 pub fn aliases(id: &str) -> &'static [&'static str] {
     match id {
+        crate::menus::MANUAL_COMMAND => &["help", "guide", "ヘルプ", "マニュアル", "使い方", "はじめての動画編集"],
         "sequence.addEdit" => &["カット", "切る", "分割", "cut", "split"],
         "sequence.addEditAllTracks" => &["全トラックでカット", "cut all tracks"],
         "edit.rippleDelete" => &["詰めて削除", "リップル削除", "ripple delete", "close gap"],
@@ -303,6 +304,12 @@ pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+pub(crate) fn dismiss(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    if let Some(open) = app.ui.command_search.take() {
+        give_focus_back(app, ctx, &open);
+    }
+}
+
 /// Remember `id` as the newest recent command (in the user's preferences).
 pub fn note_recent(app: &mut FilmcraftApp, id: &str) {
     if id == COMMAND || app.session.prefs.general.recent_commands.first().is_some_and(|c| c == id) {
@@ -400,6 +407,12 @@ fn finish(app: &mut FilmcraftApp, ctx: &egui::Context, mut open: Open, items: &[
             open.focus_field = true;
             app.ui.command_search = Some(open);
             ctx.request_repaint();
+        }
+        Some(Outcome::Run { item, .. }) if items[item].id == crate::menus::MANUAL_COMMAND => {
+            give_focus_back(app, ctx, &open);
+            if let Err(e) = crate::menus::invoke(app, ctx, &items[item].id, json!({})) {
+                app.ui.status = e;
+            }
         }
         Some(Outcome::Run { item, keep_open }) => {
             // the field gives up the keyboard first, so Copy, Paste… act on the editor, not on it

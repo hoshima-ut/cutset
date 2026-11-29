@@ -96,6 +96,8 @@ impl FilmcraftApp {
             test_now: None,
             value_press: None,
             escape_cancel: false,
+            manual_reader: Default::default(),
+            manual_previous_focus: None,
             loudness: None,
             status_seen: (String::new(), 0.0),
             shots: capture::Shots::default(),
@@ -223,6 +225,7 @@ impl FilmcraftApp {
     fn logic_theme(&mut self, ctx: &egui::Context) {
         if !self.styled {
             theme::install(ctx, &self.tokens);
+            self.manual_reader.invalidate_fonts();
             // theme::install replaces the fonts: add the system Japanese font back (or fall back to
             // English when a saved Japanese setting meets a system without one)
             // (likewise Chinese without a Chinese face, Korean without a Hangul one)
@@ -330,6 +333,69 @@ impl FilmcraftApp {
         }
     }
 
+    /// Native commands must wait for the editor's keyboard focus to be restored.
+    pub(crate) fn manual_captures_input(&self, ctx: &egui::Context) -> bool {
+        self.manual_previous_focus.is_some() || self.manual_layer_active(ctx)
+    }
+
+    fn manual_layer_active(&self, ctx: &egui::Context) -> bool {
+        self.manual_reader.is_open() || ctx.memory(|m| m.top_modal_layer().is_some_and(|layer| layer.id == manual_reader::ManualReader::modal_id()))
+    }
+
+    pub(crate) fn close_manual(&mut self, ctx: &egui::Context) {
+        self.manual_reader.close();
+        ctx.memory_mut(|memory| {
+            if let Some(id) = memory.focused() {
+                memory.surrender_focus(id);
+            }
+        });
+        ctx.request_repaint();
+    }
+
+    pub(crate) fn docked_manual_visible(&self) -> bool {
+        use crate::dock::LayoutExt;
+        self.ui.mode == state::Mode::Edit
+            && !self.ui.fullscreen_program
+            && self.ui.keys.maximized.is_none_or(|panel| panel == PanelKind::UserManual || !self.ui.dock.is_docked(PanelKind::UserManual))
+            && self.ui.dock.is_visible(PanelKind::UserManual)
+    }
+
+    pub(crate) fn docked_manual_focused(&self) -> bool {
+        self.ui.focused == PanelKind::UserManual && self.docked_manual_visible()
+    }
+
+    /// Open the reader without changing the workspace or committing an edit.
+    pub(crate) fn open_manual(&mut self, ctx: &egui::Context, getting_started: bool) -> Result<(), String> {
+        if self.manual_reader.is_open() {
+            return Ok(());
+        }
+        if self.session.mixrec.active() || self.session.mcrec.active() || self.session.voiceover.recording() {
+            return Err(tl!("Finish recording before opening the manual").into());
+        }
+        crate::command_search::dismiss(self, ctx);
+        crate::key_sheet::dismiss(self, ctx);
+        let previous_focus = ctx.memory_mut(|m| {
+            if let Some(id) = m.focused() {
+                m.surrender_focus(id);
+                Some(id)
+            } else {
+                None
+            }
+        });
+        self.manual_previous_focus = self.manual_previous_focus.or(previous_focus);
+        self.stop();
+        self.stop_source();
+        self.value_press = None;
+        self.escape_cancel = false;
+        if getting_started {
+            self.manual_reader.open_getting_started();
+        } else {
+            self.manual_reader.open();
+        }
+        ctx.request_repaint();
+        Ok(())
+    }
+
     /// Run one logic pass in order: retain the later UI clock, poll the native dialog, apply the
     /// logic subsystems, advance playback, poll jobs, then drain completed screenshots and ask
     /// for hidden paints. Safe on hidden logic-only callbacks.
@@ -345,8 +411,10 @@ impl FilmcraftApp {
         self.logic_background(ctx, now);
         self.logic_session_events();
         self.logic_command_inbox(ctx);
-        self.advance_playback(ctx);
-        self.advance_source_playback(ctx);
+        if !self.manual_reader.is_open() {
+            self.advance_playback(ctx);
+            self.advance_source_playback(ctx);
+        }
         self.poll_jobs(ctx);
         capture::drain(self, ctx);
         capture::request_hidden_paint(self, ctx);
@@ -400,34 +468,52 @@ impl FilmcraftApp {
             self.sync_timeline_view();
             self.ui.script.sync_project(&self.session.project_instance);
             panels::metadata::follow_selection(self);
-            self.handle_drops(&ctx);
-            panels::script::finish_edit_on_click_away(self, &ctx);
-            self.begin_press(&ctx);
-            self.latch_escape_cancel(&ctx);
-            self.handle_shortcuts(&ctx);
-            self.sync_native_menu(&ctx);
-            self.scrub_audio(&ctx);
+            // Egui keeps the retired modal layer for one pass. Wait until the editor can
+            // accept focus and input again before restoring the widget or enabling its menus.
+            let retired_manual =
+                !self.manual_reader.is_open() && ctx.memory(|m| m.top_modal_layer().is_some_and(|layer| layer.id == manual_reader::ManualReader::modal_id()));
+            if retired_manual {
+                ctx.request_repaint();
+            } else {
+                if !self.manual_reader.is_open() {
+                    if let Some(id) = self.manual_previous_focus.take() {
+                        ctx.memory_mut(|m| m.request_focus(id));
+                    }
+                    self.handle_drops(&ctx);
+                    panels::script::finish_edit_on_click_away(self, &ctx);
+                    self.begin_press(&ctx);
+                    self.latch_escape_cancel(&ctx);
+                    self.handle_shortcuts(&ctx);
+                    if !self.manual_reader.is_open() {
+                        self.scrub_audio(&ctx);
+                    }
+                }
+                self.sync_native_menu(&ctx);
+            }
         } else {
             // Pass 1+ redraws the same frame; drop the discarded pass's registrations so lookups
             // and `ui.elements` see one entry per widget, from the layout that is accepted.
             self.auto.elements.clear();
         }
+        let manual_open = self.manual_reader.is_open();
         // A panic in one panel must not close the app (losing unsaved work) or leave a blank
         // window: catch it, keep the session, and say what happened.
         if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.frame(ui))).is_err() {
             self.ui_error = Some(crash::take_last().unwrap_or_else(|| "unknown error".into()));
             self.playback.playing = false;
         }
-        if !ctx.will_discard() {
-            self.cancel_value_drag(&ctx);
-        }
-        self.error_window(ui.ctx());
-        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| notices::show(self, ui.ctx()))).is_err() {
-            log::warn!("the notice window panicked");
-        }
-        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| graphics_notice::show(self, ui.ctx()))).is_err() {
-            // a broken notice must not take the session down: drop it
-            self.graphics_notice = None;
+        if !manual_open && !self.manual_reader.is_open() {
+            if !ctx.will_discard() {
+                self.cancel_value_drag(&ctx);
+            }
+            self.error_window(ui.ctx());
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| notices::show(self, ui.ctx()))).is_err() {
+                log::warn!("the notice window panicked");
+            }
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| graphics_notice::show(self, ui.ctx()))).is_err() {
+                // a broken notice must not take the session down: drop it
+                self.graphics_notice = None;
+            }
         }
         self.last_ui_time = self.now();
         if !self.synthetic.is_empty() || self.synthetic_pending_step.is_some() {

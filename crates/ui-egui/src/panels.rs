@@ -177,7 +177,31 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: Rect)
         PanelKind::EssentialSound => essential_sound::show(app, ui, rect),
         PanelKind::TextToSpeech => tts::show(app, ui, rect),
         PanelKind::ProjectNotes => notes::show(app, ui, rect),
+        PanelKind::UserManual => show_user_manual(app, ui),
         other => crate::dock::placeholder(ui, rect, &app.tokens, &tlf!("{panel} — coming in a later milestone", panel = crate::i18n::t(other.title()))),
+    }
+}
+
+fn show_user_manual(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+    let ctx = ui.ctx().clone();
+    // The root handles its own shortcuts. A detached panel receives keys in its viewport.
+    let toggle_close = if ui.is_enabled() && ctx.viewport_id() != egui::ViewportId::ROOT && ctx.current_pass_index() == 0 {
+        app.sync_shortcut_bindings();
+        app.take_manual_shortcut(&ctx)
+    } else {
+        false
+    };
+    let close = app.manual_reader.show_docked(ui, &mut app.auto, app.tokens);
+    if let Some(url) = app.manual_reader.take_external_link() {
+        crate::links::open(app, &ctx, &url);
+    }
+    if close || toggle_close {
+        let action = craft_behavior::dock::Action::close(PanelKind::UserManual);
+        if craft_ui::docking::request_actions(&ctx, vec![action]).is_err()
+            && let Err(error) = app.close_docked_manual()
+        {
+            app.ui.status = error;
+        }
     }
 }
 

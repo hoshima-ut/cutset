@@ -252,7 +252,7 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         ui.painter().text(pos2(list.min.x + 32.0, top + 20.0), Align2::LEFT_CENTER, crate::i18n::t("No matching project"), Tokens::ui(13.0), t.text_dim);
     }
     let opening = app.home_open.path().map(str::to_string);
-    let area = Rect::from_min_max(pos2(list.min.x + 16.0, top), pos2(list.max.x - 16.0, list.max.y - 200.0));
+    let area = Rect::from_min_max(pos2(list.min.x + 16.0, top), pos2(list.max.x - 16.0, list.max.y - first_run::ACTIONS_HEIGHT - 4.0));
     let picked = rows::show(app, ui, area, recent, &shown, selected, opening.as_deref());
     selected = picked.selected;
     if let Some(path) = picked.open {
@@ -269,7 +269,7 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         action = detail::show(app, ui, pane, &recent[i], state);
     }
     // after the detail pane, so Tab goes from the list to Open first
-    first_run::actions(app, ui, Rect::from_min_max(pos2(list.min.x, list.max.y - 196.0), list.max));
+    first_run::actions(app, ui, Rect::from_min_max(pos2(list.min.x, list.max.y - first_run::ACTIONS_HEIGHT), list.max));
     if let Some(pin) = picked.pin {
         toggle_pin(app, &pin);
     }

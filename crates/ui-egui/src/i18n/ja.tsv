@@ -3878,3 +3878,20 @@ Text editing key	Previous	前
 Text editing key	Done	終了
 	Cutset Default	Cutset 既定
 	Premiere Pro Compatible	Premiere Pro 互換
+	User Manual	操作マニュアル
+	Search the manual	マニュアルを検索
+	Find by Goal	目的から探す
+	Getting Started	はじめての動画編集
+	Feature Reference	全機能リファレンス
+	On this page	このページの目次
+	No matching pages	一致するページがありません
+	Open this document online	この文書をオンラインで開く
+	Image unavailable	画像を表示できません
+	Back	戻る
+	Close the manual to return to editing	編集に戻るにはマニュアルを閉じてください
+	Finish recording before opening the manual	録音やマルチカメラの記録を終了してからマニュアルを開いてください
+	Opens the manual inside Cutset.	Cutsetの操作マニュアルを開きます。
+	Show more results	検索結果をさらに表示
+	Install a Japanese font such as Noto Sans CJK JP, then restart Cutset to read the manual.	マニュアルを読むには、Noto Sans CJK JP などの日本語フォントをインストールしてから Cutset を再起動してください。
+	Japanese text is unavailable in this Cutset build.	この Cutset ビルドでは日本語の本文を表示できません。
+	Keep Manual Open	マニュアルを固定

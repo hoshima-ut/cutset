@@ -44,6 +44,30 @@ impl FilmcraftApp {
             crash::injected_fault("injected UI fault");
         }
         let ctx = ui.ctx().clone();
+        if self.manual_reader.is_open() {
+            ui.painter().rect_filled(ui.max_rect(), 0.0, self.tokens.app_bg);
+            let toggle_close = if ctx.current_pass_index() == 0 {
+                self.sync_shortcut_bindings();
+                self.take_manual_shortcut(&ctx)
+            } else {
+                false
+            };
+            let can_dock = self.ui.mode == state::Mode::Edit && !self.ui.fullscreen_program;
+            self.manual_reader.show(&ctx, &mut self.auto, self.tokens, can_dock);
+            if let Some(url) = self.manual_reader.take_external_link() {
+                crate::links::open(self, &ctx, &url);
+                if self.ui.failed_link.is_some() {
+                    self.manual_reader.close();
+                }
+            }
+            if self.manual_reader.take_dock_request() {
+                self.dock_manual();
+            }
+            if toggle_close || !self.manual_reader.is_open() {
+                self.close_manual(&ctx);
+            }
+            return;
+        }
         // Text to Speech panel selection and its repaint cadence are presentation state; they do
         // not poll a background queue.
         panels::tts::follow_selection(self);

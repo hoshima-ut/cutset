@@ -74,6 +74,8 @@ mod ime_reset;
 pub mod key_sheet;
 pub mod latency;
 pub mod links;
+mod manual_content;
+mod manual_reader;
 pub mod menus;
 pub mod native_dialogs;
 pub mod notices;
@@ -240,6 +242,9 @@ struct NativeTimelineDrop {
 pub struct FilmcraftApp {
     pub session: Session,
     pub ui: UiState,
+    /// Offline manual and the editor widget to refocus after dismissal.
+    manual_reader: manual_reader::ManualReader,
+    manual_previous_focus: Option<egui::Id>,
     pub tokens: Tokens,
     pub frames: Arc<FrameServer>,
     /// Video Scopes signals and images, computed off the UI pass.

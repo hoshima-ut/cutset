@@ -45,6 +45,8 @@ mod keyframes_ui;
 mod latency_ui;
 mod layout_restart_ui;
 mod links_ui;
+mod manual_dock;
+mod manual_ui;
 mod marked_playback_position;
 mod marker_edit_ui;
 mod mask_roundness_ui;

@@ -21,12 +21,12 @@ pub fn url_for(command: &str) -> Option<&'static str> {
 /// What a Help menu item does, shown when the pointer rests on it: just the address a link opens
 /// in the web browser, or what an item that stays inside FilmCraft does.
 pub fn menu_hint(command: &str) -> Option<String> {
-    let url = if command == "help.filmcraftHelp" { Some(crate::panels::keyboard::HELP_URL) } else { url_for(command) };
-    if let Some(url) = url {
+    if let Some(url) = url_for(command) {
         return Some(url.to_string());
     }
     Some(
         match command {
+            crate::menus::MANUAL_COMMAND => tl!("Opens the manual inside Cutset."),
             "app.commandSearch" => tl!("Finds a command by name and runs it."),
             "app.keyCheatSheet" => tl!("Shows the current keys by task."),
             "help.revealLogFiles" => tl!("Saves this session's log and shows it in your file manager."),
@@ -200,7 +200,7 @@ mod tests {
         for (id, _, url) in ALL {
             assert_eq!(menu_hint(id).as_deref(), Some(url), "{id}");
         }
-        assert_eq!(menu_hint("help.filmcraftHelp").as_deref(), Some(crate::panels::keyboard::HELP_URL));
+        assert!(url_for(crate::menus::MANUAL_COMMAND).is_none());
         let help_items: Vec<String> = crate::menus::menu_items(&crate::FilmcraftApp::new(filmcraft_engine::Session::default()))
             .into_iter()
             .filter(|it| it.path.first().map(String::as_str) == Some("Help"))
@@ -209,7 +209,7 @@ mod tests {
         assert!(help_items.len() >= ALL.len() + 3, "{help_items:?}");
         for id in &help_items {
             let hint = menu_hint(id).unwrap_or_else(|| panic!("{id} has no hover hint"));
-            let link = url_for(id).is_some() || id == "help.filmcraftHelp";
+            let link = url_for(id).is_some();
             assert_eq!(hint.starts_with("https://"), link, "{id}: {hint}");
         }
         assert_eq!(menu_hint("edit.undo"), None);

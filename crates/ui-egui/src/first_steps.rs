@@ -168,6 +168,28 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             x += g.size().x + 6.0;
         }
     }
+    let label = tl!("Getting Started");
+    let right = rect.max.x - 30.0;
+    let width = ui.painter().layout_no_wrap(label.to_owned(), font.clone(), t.text).size().x + 16.0;
+    if right - width >= x {
+        let link = Rect::from_min_size(pos2(right - width, rect.center().y - 9.0), vec2(width, 18.0));
+        let resp = ui.interact(link, egui::Id::unique("first-steps-manual"), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+        app.auto.add_response("firstSteps.gettingStarted", &resp, label);
+        if resp.hovered() {
+            ui.painter().rect_filled(link, 4.0, t.hover);
+        }
+        if resp.has_focus() {
+            ui.painter().rect_stroke(link, 4.0, egui::Stroke::new(1.5, t.focus), egui::StrokeKind::Inside);
+        }
+        ui.painter().text(link.center(), egui::Align2::CENTER_CENTER, label, font, t.text);
+        if resp.clicked() {
+            resp.request_focus();
+            if let Err(error) = crate::menus::invoke(app, ui.ctx(), crate::menus::MANUAL_COMMAND, serde_json::json!({"gettingStarted": true})) {
+                app.ui.status = error;
+            }
+        }
+    }
     close_button(app, ui, rect);
 }
 

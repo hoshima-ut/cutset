@@ -6,18 +6,19 @@ impl FilmcraftApp {
     pub(super) fn handle_shortcuts(&mut self, ctx: &egui::Context) {
         // A paste image payload belongs to the paste event in this pass only.
         self.pasted_image = None;
-        let workspaces = (dock::names(&self.workspaces), self.ui.workspace.clone());
-        if self.bindings_rev != self.session.shortcuts.revision || workspaces != self.menu_workspaces {
-            self.menu_workspaces = workspaces;
-            self.bindings = menus::bindings(self);
-            self.bindings_rev = self.session.shortcuts.revision;
-        }
+        self.sync_shortcut_bindings();
         // The open command search takes the keys that choose, run and close
         if crate::command_search::take_keys(self, ctx) {
             return;
         }
         // so does the key cheat sheet
         if crate::key_sheet::take_keys(self, ctx) {
+            return;
+        }
+        if self.docked_manual_focused() {
+            if self.take_manual_shortcut(ctx) {
+                self.fire_shortcuts(ctx, vec![menus::MANUAL_COMMAND.into()]);
+            }
             return;
         }
         // Esc exits cinema mode unconditionally, even when a dialog or text field has focus.
@@ -62,14 +63,24 @@ impl FilmcraftApp {
                 return;
             }
         }
-        // The runtime keeps egui's focus on the framework stop or the hosted canvas a press reached,
-        // so egui's own `egui_wants_keyboard_input` would end every shortcut after a click on a panel.
-        if crate::framework::keyboard_taken(ctx) || self.dialog == Some(Dialog::Shortcuts) || self.ui.clip_dialog.is_some() {
+        // Home and focused widgets have their own keys. Help on a function key also works in a field.
+        let home_scope = self.ui.mode == crate::state::Mode::Import && !ctx.input(|i| i.modifiers.command);
+        let widget_scope = crate::framework::keyboard_taken(ctx);
+        if self.dialog == Some(Dialog::Shortcuts) || self.ui.clip_dialog.is_some() {
             return;
         }
-        // Home is a key scope of its own: a key without Cmd is Home's (its list, its filter), never
-        // an editor shortcut such as Space or a one-letter tool
-        if self.ui.mode == crate::state::Mode::Import && !ctx.input(|i| i.modifiers.command) {
+        if home_scope || widget_scope {
+            let panel = self.ui.focused.title();
+            let open_manual = ctx.input_mut(|input| {
+                self.bindings
+                    .iter()
+                    .filter(|b| b.2 == menus::MANUAL_COMMAND && b.3.is_none() && (!widget_scope || is_function_key(b.1)))
+                    .filter(|(m, k, ..)| home_scope || !self.bindings.iter().any(|b| b.0 == *m && b.1 == *k && b.3.as_deref() == Some(panel)))
+                    .any(|(m, k, ..)| consume_chord(input, *m, *k, false))
+            });
+            if open_manual {
+                self.fire_shortcuts(ctx, vec![menus::MANUAL_COMMAND.into()]);
+            }
             return;
         }
         // A focused text field takes every unmodified key, including the ones our shortest
@@ -90,6 +101,29 @@ impl FilmcraftApp {
         let divider_focused = crate::dock_ui::divider_focused(ctx);
         let fire = ctx.input_mut(|i| self.match_shortcuts(i, text_focused, divider_focused, label_selected));
         self.fire_shortcuts(ctx, fire);
+    }
+
+    pub(crate) fn sync_shortcut_bindings(&mut self) {
+        let workspaces = (dock::names(&self.workspaces), self.ui.workspace.clone());
+        if self.bindings_rev != self.session.shortcuts.revision || workspaces != self.menu_workspaces {
+            self.menu_workspaces = workspaces;
+            self.bindings = menus::bindings(self);
+            self.bindings_rev = self.session.shortcuts.revision;
+        }
+    }
+
+    pub(crate) fn take_manual_shortcut(&self, ctx: &egui::Context) -> bool {
+        if !self.manual_reader.accepts_shortcut(ctx) {
+            return false;
+        }
+        let search_focused = self.manual_reader.search_focused(ctx);
+        ctx.input_mut(|input| {
+            self.bindings
+                .iter()
+                .filter(|b| b.2 == menus::MANUAL_COMMAND && b.3.is_none())
+                .filter(|(m, k, ..)| !search_focused || manual_shortcut_in_search(*m, *k))
+                .any(|(m, k, ..)| consume_chord(input, *m, *k, false))
+        })
     }
 
     /// The binding ids the key presses in `i` fire, consuming those presses.
@@ -145,7 +179,7 @@ impl FilmcraftApp {
             // method composing in it), not to a tool shortcut: `J`, `Z`, `R`, `A`… are the keys
             // Vietnamese Telex combines into diacritics (#243). Chords with a modifier stay:
             // Ctrl+S and friends are not something a text field or an IME consumes.
-            if lets_text_field_keep(*m, text_focused) {
+            if lets_text_field_keep(*m, text_focused) && !(id == menus::MANUAL_COMMAND && is_function_key(*k)) {
                 continue;
             }
             // The focused divider consumes the arrows itself, with or without Shift/Alt.
@@ -162,6 +196,9 @@ impl FilmcraftApp {
     /// Run the commands of the bindings `match_shortcuts` fired, as the focused panel scopes them.
     fn fire_shortcuts(&mut self, ctx: &egui::Context, fire: Vec<String>) {
         for id in fire {
+            if self.manual_reader.is_open() {
+                break;
+            }
             // Clear in the Project panel removes the selected bin when no item is selected (#587).
             let clear = if self.ui.focused == PanelKind::Project && id == "project.delete" {
                 self.ui.project_panel.rename = None;
@@ -261,11 +298,48 @@ fn clipboard_events_as_keys(events: &mut Vec<egui::Event>, modifiers: egui::Modi
     events.extend(keys.into_iter().map(|key| Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers }));
 }
 
+fn is_function_key(key: egui::Key) -> bool {
+    (egui::Key::F1..=egui::Key::F35).contains(&key)
+}
+
+/// The search owns typing, navigation, and standard text-edit and find chords.
+pub(super) fn manual_shortcut_in_search(modifiers: egui::Modifiers, key: egui::Key) -> bool {
+    use egui::Key::*;
+    is_function_key(key)
+        || (modifiers.command
+            && (!modifiers.alt || cfg!(target_os = "macos"))
+            && (cfg!(target_os = "macos") || !matches!(key, H | K | U | W))
+            && !matches!(
+                key,
+                A | C
+                    | F
+                    | V
+                    | X
+                    | Y
+                    | Z
+                    | ArrowLeft
+                    | ArrowRight
+                    | ArrowUp
+                    | ArrowDown
+                    | Home
+                    | End
+                    | PageUp
+                    | PageDown
+                    | Enter
+                    | Escape
+                    | Tab
+                    | Backspace
+                    | Delete
+                    | Insert
+                    | Space
+            ))
+}
+
 /// Whether holding a shortcut's key repeats the command. Transport commands start, stop or
 /// toggle playback, so the OS key repeats of a held Space would flip Play/Stop many times a
 /// second; they run once per press. Stepping, nudging and the rest keep repeating.
 fn repeats_when_held(id: &str) -> bool {
-    !(id.starts_with("playback.") || id.starts_with("source.playback."))
+    id != menus::MANUAL_COMMAND && !(id.starts_with("playback.") || id.starts_with("source.playback."))
 }
 
 /// Like `InputState::consume_key`, but the held modifiers must be exactly the chord's

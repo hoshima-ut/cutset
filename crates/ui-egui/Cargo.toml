@@ -46,6 +46,7 @@ chrono = { workspace = true }
 unicode-bidi = "0.3.18"
 # Clipboard image conversion and PNG captures.
 image = { version = "0.25", default-features = false, features = ["png"] }
+pulldown-cmark = { version = "0.13.6", default-features = false }
 
 # Thread/process CPU clocks for frame-job profiling (safe wrappers; see frames.rs).
 [target.'cfg(unix)'.dependencies]
@@ -70,6 +71,7 @@ tempfile = "3"
 
 # build.rs bakes contributors/contributors.json into the binary (About ▸ Contributors).
 [build-dependencies]
+pulldown-cmark = { version = "0.13.6", default-features = false }
 serde_json = { workspace = true }
 toml = "1"
 

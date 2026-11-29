@@ -15,12 +15,17 @@ impl FilmcraftApp {
         if self.hooks.menu_changed.is_none() {
             return;
         }
-        let mut items = menus::menu_items(self);
-        if menus::text_field_window(ctx).is_some() {
-            for it in items.iter_mut().filter(|it| menus::edits_text(&it.id)) {
-                it.enabled = true;
-            }
-        } else if self.ui.gfx_edit.is_some() {
+        let mut items = menus::menu_items_with_focus(self, ctx);
+        // AppKit key equivalents run before the text field gets an event. If Help has been
+        // rebound to a search editing chord, leave that chord to the field while it has focus.
+        if self.manual_reader.search_focused(ctx)
+            && let Some(item) = items.iter_mut().find(|it| it.id == menus::MANUAL_COMMAND)
+            && let Some((modifiers, key)) = item.shortcut.as_deref().and_then(menus::parse_shortcut)
+            && !super::keys::manual_shortcut_in_search(modifiers, key)
+        {
+            item.shortcut = None;
+        }
+        if !self.manual_captures_input(ctx) && !self.docked_manual_focused() && menus::text_field_window(ctx).is_none() && self.ui.gfx_edit.is_some() {
             // a graphic's text: its Copy, Cut, Paste and Select All, whatever the project allows (#1953)
             for it in items.iter_mut().filter(|it| menus::edits_graphic_text(&it.id)) {
                 it.enabled = true;

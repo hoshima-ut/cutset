@@ -8,6 +8,8 @@ use serde_json::json;
 use crate::FilmcraftApp;
 use crate::theme::Tokens;
 
+pub(super) const ACTIONS_HEIGHT: f32 = 216.0;
+
 pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     let ctx = ui.ctx().clone();
@@ -42,7 +44,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     }
     let shapes_end = shapes(app, ui, pos2(x0, lanes_end + 24.0));
     save_folder(app, ui, pos2(shapes_end + 24.0, lanes_end + 24.0 + SEGMENT_H / 2.0));
-    actions(app, ui, Rect::from_min_max(pos2(x0, rect.max.y - 190.0), pos2(x0 + 360.0, rect.max.y)));
+    actions(app, ui, Rect::from_min_max(pos2(x0, rect.max.y - ACTIONS_HEIGHT), pos2(x0 + 360.0, rect.max.y)));
 }
 
 const SEGMENT_H: f32 = 30.0;
@@ -119,13 +121,14 @@ pub(super) fn actions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ("file.newProject", crate::i18n::t("New Project"), "home.newProject"),
         ("file.import", crate::i18n::t("Import Media"), "import.file.import"),
         ("file.openDemoProject", crate::i18n::t("Demo Project"), "import.file.openDemoProject"),
+        (crate::menus::MANUAL_COMMAND, tl!("Getting Started"), "home.gettingStarted"),
     ];
     let mut y = rect.min.y + 18.0;
     for (cmd, label, id) in rows {
         let row = Rect::from_min_size(pos2(rect.min.x + 24.0, y), vec2(rect.width() - 48.0, 30.0));
         let resp = ui.interact(row, egui::Id::unique(("home-action", cmd)), Sense::click());
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-        app.auto.add(id, row, label);
+        app.auto.add_response(id, &resp, label);
         if resp.hovered() {
             ui.painter().rect_filled(row, 6.0, t.hover);
         }
@@ -137,7 +140,15 @@ pub(super) fn actions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             ui.painter().text(pos2(row.max.x - 8.0, row.center().y), Align2::RIGHT_CENTER, crate::menus::shortcut_text(&keys), Tokens::mono(12.0), t.text_dim);
         }
         if resp.clicked() {
-            let _ = crate::menus::invoke(app, &ctx, cmd, json!({}));
+            let params = if cmd == crate::menus::MANUAL_COMMAND {
+                resp.request_focus();
+                json!({"gettingStarted": true})
+            } else {
+                json!({})
+            };
+            if let Err(error) = crate::menus::invoke(app, &ctx, cmd, params) {
+                app.ui.status = error;
+            }
             if matches!(cmd, "file.newProject" | "file.openDemoProject" | "file.import") {
                 app.ui.mode = crate::state::Mode::Edit;
             }

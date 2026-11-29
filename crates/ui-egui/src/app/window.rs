@@ -1,4 +1,6 @@
 use super::*;
+use craft_behavior::DockSide;
+use craft_behavior::dock::{Action, DockPlacement};
 
 impl FilmcraftApp {
     fn workspaces_path(&self) -> Option<std::path::PathBuf> {
@@ -87,7 +89,14 @@ impl FilmcraftApp {
         if p == PanelKind::Timeline {
             self.ui.dock.restore_timeline();
         }
-        if !self.ui.dock.contains(&p) {
+        if p == PanelKind::UserManual {
+            if !open && let Err(error) = self.open_manual_panel() {
+                self.ui.status = error;
+                return;
+            }
+            // A maximized editor panel would hide the new manual and the rest of the workspace.
+            self.ui.keys.maximized = self.ui.keys.maximized.filter(|panel| *panel == p);
+        } else if !self.ui.dock.contains(&p) {
             let near = match p {
                 // a side panel beside Properties (or Essential Sound), never over the Program monitor
                 PanelKind::TextToSpeech => [PanelKind::Properties, PanelKind::EssentialSound, PanelKind::EssentialGraphics]
@@ -120,6 +129,32 @@ impl FilmcraftApp {
         }
         let _ = self.apply_dock(craft_behavior::dock::Action::activate(p));
         self.ui.focused = p;
+    }
+
+    fn open_manual_panel(&mut self) -> Result<(), String> {
+        let docked = dock::Layout::new(self.ui.dock.root.clone(), Vec::new());
+        let anchor = docked.panels().first().copied().copied();
+        let panel = PanelKind::UserManual;
+        if let Some(anchor) = anchor
+            && self.apply_dock(Action::open_at(panel, anchor, DockPlacement::Edge(DockSide::End))).is_ok()
+        {
+            return Ok(());
+        }
+        // A workspace made entirely of a dock column has no frame edge to split.
+        self.apply_dock(Action::open(panel, anchor))
+    }
+
+    /// Keep the modal's article beside the workspace and give editing focus back to its previous panel.
+    pub(crate) fn dock_manual(&mut self) {
+        let previous = self.ui.focused;
+        self.show_panel(PanelKind::UserManual);
+        if self.ui.dock.is_visible(previous) {
+            self.ui.focused = previous;
+        }
+    }
+
+    pub(crate) fn close_docked_manual(&mut self) -> Result<(), String> {
+        self.apply_dock(Action::close(PanelKind::UserManual))
     }
 
     /// Reveal in Project: bring the Project panel forward, showing the bin that holds `item` with

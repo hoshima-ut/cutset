@@ -2,6 +2,8 @@
 //! floating windows and gestures (`dock_ui.rs` draws it); this module names the
 //! panels, builds the built-in workspaces and draws the Timeline's sequence tabs.
 
+use std::borrow::Cow;
+
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
@@ -43,10 +45,11 @@ pub enum PanelKind {
     ReferenceMonitor,
     Timecode,
     ProjectNotes,
+    UserManual,
 }
 
 impl PanelKind {
-    pub const ALL: [PanelKind; 29] = [
+    pub const ALL: [PanelKind; 30] = [
         PanelKind::Project,
         PanelKind::MediaBrowser,
         PanelKind::Libraries,
@@ -76,6 +79,7 @@ impl PanelKind {
         PanelKind::ReferenceMonitor,
         PanelKind::Timecode,
         PanelKind::ProjectNotes,
+        PanelKind::UserManual,
     ];
     pub fn title(self) -> &'static str {
         match self {
@@ -108,6 +112,7 @@ impl PanelKind {
             PanelKind::ReferenceMonitor => "Reference Monitor",
             PanelKind::Timecode => "Timecode",
             PanelKind::ProjectNotes => "Project Notes",
+            PanelKind::UserManual => "User Manual",
         }
     }
     pub fn id(self) -> String {
@@ -171,6 +176,8 @@ pub const WORKSPACES: [&str; 12] =
 /// The user's workspaces file, beside `preferences.json` in the data directory.
 pub const WORKSPACES_FILE: &str = "workspaces.json";
 
+const WORKSPACE_WITH_MANUAL: &str = "cutsetWithManual";
+
 /// Window ▸ Workspaces: the user's own workspaces and saved changes to the built-in ones, and the
 /// workspace in use (reopened at launch).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -189,9 +196,9 @@ pub struct WorkspacePrefs {
 }
 
 /// A named workspace. Each representation stays as JSON so one unreadable entry does not
-/// lose the rest of the preferences. `workspace` is readable by the previous release, with
-/// the complete new layout in a nested `filmcraftV4` field the previous preferences writer
-/// carries through untouched entries. Older releases still read `layout` and `floating`.
+/// lose the rest of the preferences. The v2 workspace and the older `layout` and `floating`
+/// fields carry a compatible layout. `filmcraftV4` stays readable by earlier trial builds.
+/// A layout with the manual also carries the complete layout in `cutsetWithManual`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SavedWorkspace {
@@ -209,8 +216,23 @@ impl SavedWorkspace {
         let current = Workspace::new(layout.clone());
         current.validate().map_err(|e| e.to_string())?;
         let full = serde_json::to_value(&current).map_err(|e| e.to_string())?;
-        let workspace = workspace_compat::write(layout, full);
-        let (layout, floating) = legacy::write(layout).unwrap_or_default();
+        let mut compatible = Cow::Borrowed(layout);
+        if layout.contains(&PanelKind::UserManual) {
+            // Use the dock's close operation to collapse an empty frame and select a surviving tab.
+            // The older formats cannot deserialize the manual's panel id.
+            compatible.to_mut().apply(Action::close(PanelKind::UserManual)).map_err(|e| e.to_string())?;
+        }
+        let (v4, with_manual) = if let Cow::Owned(projection) = &compatible {
+            let v4 = serde_json::to_value(Workspace::new(projection.clone())).map_err(|e| e.to_string())?;
+            (v4, Some(full))
+        } else {
+            (full, None)
+        };
+        let mut workspace = workspace_compat::write(&compatible, v4);
+        if let Some(full) = with_manual {
+            workspace[WORKSPACE_WITH_MANUAL] = full;
+        }
+        let (layout, floating) = legacy::write(&compatible).unwrap_or_default();
         Ok(SavedWorkspace { name: name.to_string(), workspace, layout, floating })
     }
 }
@@ -293,7 +315,7 @@ pub fn saved_workspace(prefs: &WorkspacePrefs, name: &str) -> Workspace {
 pub fn read_saved(saved: &SavedWorkspace) -> Option<Workspace> {
     let workspace = if saved.workspace.is_null() {
         Workspace::new(legacy::layout(&saved.layout, &saved.floating)?)
-    } else if let Some(full) = saved.workspace.get("filmcraftV4") {
+    } else if let Some(full) = saved.workspace.get(WORKSPACE_WITH_MANUAL).or_else(|| saved.workspace.get("filmcraftV4")) {
         serde_json::from_value::<Workspace>(full.clone()).ok()?
     } else {
         workspace_compat::read(saved.workspace.clone())?
@@ -1011,6 +1033,44 @@ pub fn placeholder(ui: &mut egui::Ui, rect: Rect, t: &Tokens, text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manual_is_kept_in_the_complete_workspace_and_removed_from_older_formats() {
+        let rect = rect_of([50.0, 80.0, 420.0, 400.0]);
+        let editor = tabs(&[PanelKind::Timeline, PanelKind::Program], 1);
+        let docked = Layout::new(Some(hsplit(SplitSize::Ratio(0.75), editor.clone(), tabs(&[PanelKind::UserManual], 0))), Vec::new());
+        let floating = Layout::new(Some(editor.clone()), vec![Floating::single(1, vec![PanelKind::History, PanelKind::UserManual], 1, rect)]);
+        for (layout, expected_float) in [(docked, false), (floating, true)] {
+            let saved = SavedWorkspace::new("Manual", &layout).unwrap();
+            assert_eq!(read_saved(&saved).unwrap().layout(), &layout);
+
+            let mut version_four = saved.clone();
+            version_four.workspace.as_object_mut().unwrap().remove(WORKSPACE_WITH_MANUAL);
+            let mut version_two = version_four.clone();
+            version_two.workspace.as_object_mut().unwrap().remove("filmcraftV4");
+            let legacy = SavedWorkspace { workspace: serde_json::Value::Null, ..saved };
+            for old in [&version_four, &version_two, &legacy] {
+                // Older panel enums reject the new id. Check the wire form before reading it
+                // with this build, which recognizes it.
+                assert!(!serde_json::to_string(old).unwrap().contains("\"UserManual\""));
+                let old = read_saved(old).expect("older workspace representation is readable");
+                assert_eq!(old.layout().root.as_ref(), Some(&editor));
+                assert_eq!(old.layout().floating.len(), usize::from(expected_float));
+                if let Some(window) = old.layout().floating.first() {
+                    assert_eq!(window.rect, rect);
+                    assert!(old.layout().is_visible(PanelKind::History));
+                }
+            }
+
+            // An explicit save in the v4 trial regenerates the compatibility fields from its
+            // edited layout. With no manual key, this build reads that edit back as saved.
+            let mut edited = read_saved(&version_four).unwrap().layout().clone();
+            edited.apply(Action::activate(PanelKind::Timeline)).unwrap();
+            let rewritten = SavedWorkspace::new("Manual", &edited).unwrap();
+            assert!(rewritten.workspace.get(WORKSPACE_WITH_MANUAL).is_none());
+            assert_eq!(read_saved(&rewritten).unwrap().layout(), &edited);
+        }
+    }
 
     #[test]
     fn vertical_workspace_gives_program_the_full_height() {
