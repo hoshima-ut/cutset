@@ -69,6 +69,7 @@ pub mod i18n;
 pub mod icons;
 pub mod ime_composer;
 mod ime_reset;
+pub mod latency;
 pub mod links;
 pub mod menus;
 pub mod native_dialogs;
@@ -231,6 +232,8 @@ pub struct FilmcraftApp {
     /// Video Scopes signals and images, computed off the UI pass.
     pub scope_worker: scope_worker::ScopeWorker,
     pub playback: Playback,
+    /// Input-to-picture latency of the inputs the app takes ([`latency`], `perf.latency`).
+    pub latency: latency::Latency,
     pub source_playback: source_playback::SourcePlayback,
     pub audio: Option<Box<dyn AudioOut>>,
     /// Audio during scrubbing (#211), on its own output so opening it never waits for the device

@@ -114,6 +114,7 @@ impl FilmcraftApp {
             native_timeline_drops: VecDeque::new(),
             timeline_view_last: None,
             fps: 60.0,
+            latency: Default::default(),
             last_time: 0.0,
             bindings: Vec::new(),
             bindings_rev: 0,
@@ -385,6 +386,7 @@ impl FilmcraftApp {
             // Setup and fresh-input handling happen where `RawInput::events` are available. Pass 1+
             // has no new events and must not re-run a click, shortcut or drop.
             self.auto.begin_frame();
+            ctx.input(|input| self.latency.take_inputs(&input.raw.events));
             self.apply_prefs(&ctx);
             self.sync_timeline_view();
             self.ui.script.sync_project(&self.session.project_instance);
@@ -442,9 +444,27 @@ impl FilmcraftApp {
                 let _ = w.send(json!({"ok": true, "result": null}));
             }
         }
+        if !ctx.will_discard() {
+            self.latency_pass_end(&ctx);
+        }
         // Only a real, accepted UI pass may issue a capture: it observes the final layout for this
         // pass and `screenshot` itself forces the paint needed when the window is hidden.
         capture::issue(self, &ctx);
+    }
+}
+
+impl FilmcraftApp {
+    /// The pass is drawn: tell the latency recorder what the Program monitor shows against what is
+    /// due, and come back as soon as a waiting input needs another frame.
+    fn latency_pass_end(&mut self, ctx: &egui::Context) {
+        let revision = self.session.revision;
+        let due = self.session.active_sequence().map(|q| crate::latency::Picture { frame: q.settings.frame_rate.frame_at(self.session.playhead()), revision });
+        let shown = self.program_picture().map(|k| crate::latency::Picture { frame: k.frame, revision: k.revision });
+        match self.latency.pass_end(web_time::Instant::now(), due, shown) {
+            Some(std::time::Duration::ZERO) => ctx.request_repaint(),
+            Some(after) => ctx.request_repaint_after(after),
+            None => {}
+        }
     }
 }
 
@@ -453,6 +473,8 @@ impl eframe::App for FilmcraftApp {
     /// input (`--control-input-only`), synthesize agent input, and offer at most one queued synthetic step. A step already preserved by
     /// hidden logic callbacks is not appended twice; a real UI pass clears it.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        // eframe painted the previous pass's frame before this hook: stamp its present
+        self.latency.hook(web_time::Instant::now());
         crate::framework::before_input(ctx, self);
         self.native_window_focused = Some(raw_input.focused);
         capture::note_raw_geometry(self, ctx, raw_input);

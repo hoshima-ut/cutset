@@ -527,6 +527,10 @@ pub fn handle(app: &mut FilmcraftApp, ctx: &egui::Context, req: &ControlRequest)
             ok(json!({"layout": app.ui.dock, "focused": app.ui.focused, "maximized": app.ui.keys.maximized, "hitRects": hits}))
         }
         "perf.stats" => ok(crate::perf::stats(app)),
+        "perf.latency" => match crate::perf::latency(app, p) {
+            Ok(v) => ok(v),
+            Err(e) => err(e),
+        },
         "ui.elements" => {
             if app.timeline_still < 2 {
                 // rects of timeline elements are still moving (e.g. the fit after opening a sequence)
