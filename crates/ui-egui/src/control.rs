@@ -272,11 +272,17 @@ fn set_timeline(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
     if tl.get("fit").and_then(Value::as_bool) == Some(true) {
         app.ui.timeline.fit_pending = true;
     }
+    // heights given here are set by hand: shown as they are, not fitted to the panel (#41)
     if let Some(v) = tl.get("videoTrackHeight").and_then(Value::as_f64) {
+        app.ui.timeline.take_heights_by_hand();
         app.ui.timeline.video_track_h = v as f32;
     }
     if let Some(v) = tl.get("audioTrackHeight").and_then(Value::as_f64) {
+        app.ui.timeline.take_heights_by_hand();
         app.ui.timeline.audio_track_h = v as f32;
+    }
+    if let Some(fit) = tl.get("fitHeights").and_then(Value::as_bool) {
+        app.ui.timeline.heights_by_hand = !fit;
     }
     if let Some(v) = tl.get("showVideoNames").and_then(Value::as_bool) {
         app.ui.timeline.show_video_names = v;

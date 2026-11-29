@@ -1,8 +1,8 @@
 use super::layout::Layout;
 use super::waveforms::draw_waveform;
 use super::{
-    Align2, Arc, ClipId, Color32, DuplicateFrames, FilmcraftApp, FrameRate, HashMap, ItemId, Pos2, Rect, Sequence, Stroke, StrokeKind, ThumbnailMode, Tick,
-    TimeRange, Tokens, TrackItem, TrackKind, duplicate_frames, label_color, pos2, vec2,
+    Arc, ClipId, Color32, DuplicateFrames, FilmcraftApp, FrameRate, HashMap, ItemId, Pos2, Rect, Sequence, Stroke, StrokeKind, ThumbnailMode, Tick, TimeRange,
+    Tokens, TrackItem, TrackKind, duplicate_frames, label_color, pos2, vec2,
 };
 
 /// (session revision, sequence, project address)
@@ -179,12 +179,43 @@ pub fn zoomed_thumbnail_tiles(
     tiles.into_iter().map(|(x, t)| (x0 + (x - x0) * r, tile_w * r, t)).collect()
 }
 
+/// The gap between a clip's edges and its name or badge, and between the name and the badge.
+const NAME_PAD: f32 = 6.0;
+const NAME_GAP: f32 = 6.0;
+/// The middle of the name band, below a clip's top edge.
+const NAME_BAND_MID: f32 = 8.5;
+/// Narrower than this, a name is left out instead of cut to a sliver.
+const MIN_NAME_W: f32 = 14.0;
+
+/// `text` on one line at most `max_width` wide, cut with a trailing "…" when it does not fit (a
+/// Japanese name too: it may break between any two characters).
+fn elided(p: &egui::Painter, text: String, font: egui::FontId, color: Color32, max_width: f32) -> Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::single_section(text, egui::TextFormat::simple(font, color));
+    job.wrap.max_width = max_width.max(0.0);
+    job.wrap.max_rows = 1;
+    job.wrap.break_anywhere = true;
+    job.wrap.overflow_character = Some('…');
+    p.layout_job(job)
+}
+
+/// The x range of a clip's name band that the transitions over it leave free: `body`'s, except on
+/// a compact track, where `covers` (the transitions' x ranges) reach over the name band.
+pub(super) fn free_name_band(body: Rect, covers: &[(f32, f32)]) -> (f32, f32) {
+    covers
+        .iter()
+        .filter(|(a, b)| *b > body.min.x && *a < body.max.x)
+        .fold((body.min.x, body.max.x), |(l, r), (a, b)| if (a + b) / 2.0 < body.center().x { (l.max(*b), r) } else { (l, r.min(*a)) })
+}
+
+/// Draws one clip; its name and fx badge stay inside `free`, the x range of the name band that no
+/// transition covers ([`free_name_band`]).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn draw_clip(
     app: &mut FilmcraftApp,
     ctx: &egui::Context,
     p: &egui::Painter,
     body: Rect,
+    free: (f32, f32),
     it: &TrackItem,
     kind: TrackKind,
     selected: bool,
@@ -266,31 +297,30 @@ pub(super) fn draw_clip(
         let speed = format!("[{}%]", ((if it.reverse { -1.0 } else { 1.0 }) * it.speed * 100.0).round());
         label = if label.is_empty() { speed } else { format!("{label} {speed}") };
     }
-    if w > 24.0 && !label.is_empty() {
-        clip_p.text(
-            pos2(body.min.x + 6.0, body.min.y + 8.5),
-            Align2::LEFT_CENTER,
-            label,
-            Tokens::ui(11.5),
-            if it.custom_label_color.is_some() && u32::from(fill.r()) * 299 + u32::from(fill.g()) * 587 + u32::from(fill.b()) * 114 > 140_000 {
-                Color32::BLACK
-            } else if it.enabled {
-                Color32::from_rgb(0xd9, 0xd9, 0xd9)
-            } else {
-                t.text_faint
-            },
-        );
-    }
-    // fx badge right-aligned in the header (italic-ish "fx")
-    if (it.has_standard_effects() || it.has_modified_intrinsics()) && w > 40.0 {
+    // the fx badge sits right-aligned in the name band and the name takes the room left of it, cut
+    // with "…" where it does not fit, so the two never overlap (#41)
+    let badge = (it.has_standard_effects() || it.has_modified_intrinsics()).then(|| {
         let col = if it.has_standard_effects() { Color32::from_rgb(0xe8, 0xc5, 0x4a) } else { Color32::from_rgb(0x91, 0xa2, 0xac) };
-        clip_p.text(
-            pos2(body.max.x - 6.0, body.min.y + 8.5),
-            Align2::RIGHT_CENTER,
-            "fx",
-            egui::FontId::new(11.0, egui::FontFamily::Name("semibold".into())),
-            col,
-        );
+        p.layout_no_wrap("fx".to_owned(), egui::FontId::new(11.0, egui::FontFamily::Name("semibold".into())), col)
+    });
+    // only the part of the name band no transition covers (on a compact track they cover it)
+    let (left, right) = (free.0.max(body.min.x), free.1.min(body.max.x));
+    let badge = badge.filter(|g| right - left > g.size().x + 2.0 * NAME_PAD + MIN_NAME_W);
+    let name_x = left + NAME_PAD;
+    let name_end = badge.as_ref().map_or(right - NAME_PAD, |g| right - NAME_PAD - g.size().x - NAME_GAP);
+    if !label.is_empty() && name_end - name_x >= MIN_NAME_W {
+        let color = if it.custom_label_color.is_some() && u32::from(fill.r()) * 299 + u32::from(fill.g()) * 587 + u32::from(fill.b()) * 114 > 140_000 {
+            Color32::BLACK
+        } else if it.enabled {
+            Color32::from_rgb(0xd9, 0xd9, 0xd9)
+        } else {
+            t.text_faint
+        };
+        let name = elided(p, label, Tokens::ui(11.5), color, name_end - name_x);
+        clip_p.galley(pos2(name_x, body.min.y + NAME_BAND_MID - name.size().y / 2.0), name, color);
+    }
+    if let Some(g) = badge {
+        clip_p.galley(pos2(right - NAME_PAD - g.size().x, body.min.y + NAME_BAND_MID - g.size().y / 2.0), g, Color32::WHITE);
     }
     // corner triangles where the clip reaches the media's first/last frame (no handles)
     let media_dur = app.session.project.item(it.item).map(|i| i.duration());
@@ -327,7 +357,9 @@ pub(super) fn paint_hatch(p: &egui::Painter, r: Rect) {
     }
 }
 
-pub(super) fn draw_transition(p: &egui::Painter, r: Rect, trn: &filmcraft_project::Transition, selected: bool, t: &Tokens) {
+/// Draws a transition; says whether its whole name is shown on it.
+/// `tag` allows the name tag: a transition over the clips' name band leaves the names clear.
+pub(super) fn draw_transition(p: &egui::Painter, r: Rect, trn: &filmcraft_project::Transition, selected: bool, tag: bool, t: &Tokens) -> bool {
     let cp = p.with_clip_rect(r.intersect(p.clip_rect()));
     cp.rect_filled(r, 0.0, Color32::from_black_alpha(90));
     paint_hatch(p, r);
@@ -352,10 +384,27 @@ pub(super) fn draw_transition(p: &egui::Painter, r: Rect, trn: &filmcraft_projec
     if selected {
         cp.rect_stroke(r, 0.0, Stroke::new(2.0, t.accent), StrokeKind::Inside);
     }
-    if r.width() > 34.0 && !audio {
-        let name = trn.effect.def().map(|d| d.name).unwrap_or(&trn.effect.effect);
-        let tr = Rect::from_min_size(r.min + vec2(2.0, 2.0), vec2((r.width() - 4.0).min(80.0), 13.0));
-        cp.rect_filled(tr, 0.0, Color32::from_black_alpha(170));
-        cp.text(pos2(tr.min.x + 3.0, tr.center().y), Align2::LEFT_CENTER, name, Tokens::ui(10.5), Color32::from_rgb(0xd9, 0xd9, 0xd9));
+    // the name in a tag at the top left, only when all of it fits: a narrow transition shows just
+    // its hatched shape, and the name on hover (#41)
+    if audio || !tag {
+        return false;
     }
+    let col = Color32::from_rgb(0xd9, 0xd9, 0xd9);
+    let name = p.layout_no_wrap(transition_name(trn).to_owned(), Tokens::ui(10.5), col);
+    let box_ = Rect::from_min_size(r.min + vec2(TAG_INSET, TAG_INSET), vec2(name.size().x + 2.0 * TAG_PAD, name.size().y.max(13.0)));
+    if box_.max.x > r.max.x - TAG_INSET || box_.max.y > r.max.y - TAG_INSET {
+        return false;
+    }
+    cp.rect_filled(box_, 0.0, Color32::from_black_alpha(170));
+    cp.galley(pos2(box_.min.x + TAG_PAD, box_.center().y - name.size().y / 2.0), name, col);
+    true
+}
+
+/// The space around a transition's name tag and inside it.
+const TAG_INSET: f32 = 2.0;
+const TAG_PAD: f32 = 3.0;
+
+/// A transition's display name ("Cross Dissolve"), or its effect id when it has no definition.
+pub(super) fn transition_name(trn: &filmcraft_project::Transition) -> &str {
+    trn.effect.def().map(|d| d.name).unwrap_or(&trn.effect.effect)
 }

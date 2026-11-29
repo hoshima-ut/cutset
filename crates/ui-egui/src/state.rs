@@ -189,6 +189,13 @@ pub struct TimelineView {
     pub split: f32,
     pub video_track_h: f32,
     pub audio_track_h: f32,
+    /// The track heights and the divider were set by hand: they are shown as set. Until then the
+    /// tracks take up the spare height of the panel (#41).
+    #[serde(default)]
+    pub heights_by_hand: bool,
+    /// The heights and split the Timeline showed last (video, audio, split).
+    #[serde(skip)]
+    pub shown_fit: Option<(f32, f32, f32)>,
     pub header_w: f32,
     pub show_thumbnails: bool,
     /// Which frames a video clip shows while `show_thumbnails` is on (the wrench menu).
@@ -222,6 +229,22 @@ impl TimelineView {
     pub fn animating(&self) -> bool {
         self.pps != self.target_pps || self.scroll != self.target_scroll
     }
+
+    /// The video and audio track heights on screen (fitted, or as set before the first frame).
+    pub fn shown_heights(&self) -> (f32, f32) {
+        self.shown_fit.map_or((self.video_track_h, self.audio_track_h), |(v, a, _)| (v, a))
+    }
+
+    /// Before a change of track height or of the divider by hand: the heights and split on screen
+    /// become the set ones, so the change starts from what is seen, and the panel stops fitting them.
+    pub fn take_heights_by_hand(&mut self) {
+        if !self.heights_by_hand
+            && let Some((v, a, split)) = self.shown_fit
+        {
+            (self.video_track_h, self.audio_track_h, self.split) = (v.round(), a.round(), split);
+        }
+        self.heights_by_hand = true;
+    }
 }
 
 impl Default for TimelineView {
@@ -236,6 +259,8 @@ impl Default for TimelineView {
             split: 0.5,
             video_track_h: 60.0,
             audio_track_h: 56.0,
+            heights_by_hand: false,
+            shown_fit: None,
             header_w: 204.0,
             show_thumbnails: true,
             thumbnail_mode: ThumbnailMode::Head,

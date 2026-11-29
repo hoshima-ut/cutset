@@ -295,11 +295,13 @@ fn timeline_settings(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     }
     ui.separator();
     if ui.button(tl!("Expand All Tracks")).clicked() {
+        app.ui.timeline.take_heights_by_hand();
         app.ui.timeline.video_track_h = 64.0;
         app.ui.timeline.audio_track_h = 64.0;
         ui.close();
     }
     if ui.button(tl!("Minimize All Tracks")).clicked() {
+        app.ui.timeline.take_heights_by_hand();
         app.ui.timeline.video_track_h = 26.0;
         app.ui.timeline.audio_track_h = 26.0;
         ui.close();

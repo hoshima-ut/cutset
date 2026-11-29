@@ -40,7 +40,10 @@ mod waveforms;
 
 #[cfg(test)]
 use clips::MAX_THUMBNAIL_TILES;
-use clips::{DuplicateMarkers, DuplicatesKey, draw_clip, draw_transition, duplicate_markers, paint_duplicate_stripes, paint_hatch, paint_through_edit};
+use clips::{
+    DuplicateMarkers, DuplicatesKey, draw_clip, draw_transition, duplicate_markers, free_name_band, paint_duplicate_stripes, paint_hatch, paint_through_edit,
+    transition_name,
+};
 pub use clips::{thumbnail_tiles, zoomed_thumbnail_tiles};
 use headers::draw_headers;
 pub(crate) use interact::wheel_input;
@@ -49,7 +52,9 @@ use interact::{interact, move_transition_preview, preview_drag};
 use layout::new_track_at;
 pub(crate) use layout::reveal_playhead;
 use layout::video_row_tops;
-pub use layout::{Layout, Row, max_scroll, min_pps, scroll_to_reveal, timeline_extent, zoom_about};
+pub use layout::{
+    Layout, MAX_FITTED_TRACK_H, MIN_FITTED_TRACK_H, Row, TrackCount, TrackFit, fit_tracks, max_scroll, min_pps, scroll_to_reveal, timeline_extent, zoom_about,
+};
 #[cfg(test)]
 pub(crate) use menus::{CLIP_MENU, EDIT_POINT_TYPES};
 use ruler::draw_top;
@@ -323,19 +328,23 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let caption_area = Rect::from_min_max(pos2(rect.min.x, content.min.y), pos2(content.max.x, content.min.y + cap_n as f32 * super::timeline_captions::ROW_H));
     let cap_h = if cap_n > 0 { caption_area.height() + DIVIDER_H } else { 0.0 };
     let tracks_area = Rect::from_min_max(pos2(content.min.x, content.min.y + cap_h), content.max);
-    let split_y = tracks_area.min.y + (tracks_area.height() - DIVIDER_H) * app.ui.timeline.split;
+    let nv = seq.video_tracks.len();
+    let na = seq.audio_tracks.len();
+    let used = |tracks: &[filmcraft_project::Track]| tracks.iter().rposition(|t| !t.items.is_empty()).map_or(0, |i| i + 1);
+    let (video, audio) = (TrackCount { n: nv, used: used(&seq.video_tracks) }, TrackCount { n: na, used: used(&seq.audio_tracks) });
+    let tv = &mut app.ui.timeline;
+    let fit = fit_tracks(tracks_area.height(), video, audio, (tv.video_track_h, tv.audio_track_h), tv.split, tv.heights_by_hand);
+    tv.shown_fit = Some((fit.video_h, fit.audio_h, fit.split));
+    let split_y = tracks_area.min.y + (tracks_area.height() - DIVIDER_H) * fit.split;
     let video_area = Rect::from_min_max(pos2(rect.min.x, tracks_area.min.y), pos2(content.max.x, split_y));
     let audio_area = Rect::from_min_max(pos2(rect.min.x, split_y + DIVIDER_H), pos2(content.max.x, tracks_area.max.y - MASTER_H));
-    let vh = app.ui.timeline.video_track_h;
-    let ah = app.ui.timeline.audio_track_h;
+    let (vh, ah) = (fit.video_h, fit.audio_h);
     let mut rows = Vec::new();
-    let nv = seq.video_tracks.len();
     let (video_tops, max_vs) = video_row_tops(video_area, nv, vh, &mut app.ui.timeline.v_scroll);
     for ((i, tr), top) in seq.video_tracks.iter().enumerate().zip(video_tops) {
         let rect = Rect::from_min_max(pos2(content.min.x, top), pos2(content.max.x, top + vh));
         rows.push(Row { track: tr.id, kind: TrackKind::Video, index: i, rect, lane: false });
     }
-    let na = seq.audio_tracks.len();
     let max_as = (na as f32 * ah - audio_area.height()).max(0.0);
     app.ui.timeline.a_scroll = app.ui.timeline.a_scroll.clamp(0.0, max_as);
     for (i, tr) in seq.audio_tracks.iter().enumerate() {
@@ -410,8 +419,13 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         ctx.set_cursor_icon(CursorIcon::ResizeVertical);
     }
     if div_resp.dragged() {
+        app.ui.timeline.take_heights_by_hand();
         let f = app.ui.timeline.split + div_resp.drag_delta().y / (tracks_area.height() - DIVIDER_H).max(1.0);
         app.ui.timeline.split = f.clamp(0.1, 0.9);
+    }
+    // a double-click on the divider gives the spare height back to the tracks
+    if div_resp.double_clicked() {
+        app.ui.timeline.heights_by_hand = false;
     }
     // master track
     let master = Rect::from_min_max(pos2(rect.min.x, tracks_area.max.y - MASTER_H), pos2(content.max.x, tracks_area.max.y));
@@ -638,6 +652,12 @@ fn draw_clips(
                 app.auto.add("timeline.gap", gap.intersect(content), "Selected gap");
             }
         }
+        // on a compact track the transitions cover the clips' name band: the names keep clear of them
+        let covers: Vec<(f32, f32)> = if super::timeline_hit::transition_top(r.rect) <= r.rect.min.y + 1.0 {
+            tr.transitions.iter().map(|x| (layout.x_of(x.start), layout.x_of(x.end()))).collect()
+        } else {
+            Vec::new()
+        };
         for it in &tr.items {
             let it = edited.get(&it.id).unwrap_or(it);
             let (start, dur, moved_track) = previews.get(&it.id).copied().unwrap_or((it.start, it.duration, None));
@@ -650,7 +670,8 @@ fn draw_clips(
             let x0 = layout.x_of(start);
             let x1 = layout.x_of(start + dur);
             let body = Rect::from_min_max(pos2(x0, r.rect.min.y + 1.0), pos2(x1.max(x0 + 1.0), r.rect.max.y - 1.0));
-            draw_clip(app, ctx, &p, body, it, r.kind, selection.contains(&it.id), &t, rate);
+            let free = if previews.contains_key(&it.id) { (body.min.x, body.max.x) } else { free_name_band(body, &covers) };
+            draw_clip(app, ctx, &p, body, free, it, r.kind, selection.contains(&it.id), &t, rate);
             if volume_line {
                 super::timeline_volume::paint(&p, body, it);
             }
@@ -682,7 +703,7 @@ fn draw_clips(
                 && let Some((_, it)) = seq.find_item(*cid)
             {
                 let body = Rect::from_min_max(pos2(layout.x_of(*start), r.rect.min.y + 1.0), pos2(layout.x_of(*start + *dur), r.rect.max.y - 1.0));
-                draw_clip(app, ctx, &p, body, it, r.kind, true, &t, rate);
+                draw_clip(app, ctx, &p, body, (body.min.x, body.max.x), it, r.kind, true, &t, rate);
                 if volume_line {
                     super::timeline_volume::paint(&p, body, it);
                 }
@@ -694,7 +715,7 @@ fn draw_clips(
                 && mt.unwrap_or(home) == r.track
             {
                 let body = Rect::from_min_max(pos2(layout.x_of(*start), r.rect.min.y + 1.0), pos2(layout.x_of(*start + *dur), r.rect.max.y - 1.0));
-                draw_clip(app, ctx, &p, body, it, r.kind, true, &t, rate);
+                draw_clip(app, ctx, &p, body, (body.min.x, body.max.x), it, r.kind, true, &t, rate);
                 app.auto.add(&format!("timeline.clip.{}.copy", cid.0), body.intersect(content), &it.name);
             }
         }
@@ -777,9 +798,17 @@ fn paint_track_edits(
         for (trn, start, end, ghost) in draws {
             let x0 = layout.x_of(start);
             let x1 = layout.x_of(end);
-            let tr_rect = Rect::from_min_max(pos2(x0, super::timeline_hit::transition_top(r.rect)), pos2(x1, r.rect.max.y - 1.0));
+            let top = super::timeline_hit::transition_top(r.rect);
+            let tr_rect = Rect::from_min_max(pos2(x0, top), pos2(x1, r.rect.max.y - 1.0));
             let selected = app.session.state.transition_selection.contains(&trn.id);
-            draw_transition(&p, tr_rect, trn, ghost || selected, &t);
+            let named = draw_transition(&p, tr_rect, trn, ghost || selected, top > r.rect.min.y + 1.0, &t);
+            // a transition too narrow for its name shows it on hover (#41)
+            let hovered = p.ctx().pointer_hover_pos().is_some_and(|pos| tr_rect.intersect(p.clip_rect()).contains(pos));
+            if !named && !ghost && hovered && app.tl.drag.is_none() {
+                let tip =
+                    egui::Tooltip::always_open(p.ctx().clone(), p.layer_id(), egui::Id::unique(("tl-transition-tip", trn.id.0)), egui::PopupAnchor::Pointer);
+                tip.show(|ui| ui.label(transition_name(trn)));
+            }
             let suffix = if ghost { ".copy" } else { "" };
             app.auto.add(&format!("timeline.transition.{}{}", trn.id.0, suffix), tr_rect, &trn.effect.effect);
             // its ends, for dragging the duration (the same zones as the hit test)

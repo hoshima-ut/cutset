@@ -1,0 +1,7 @@
+asset:        timeline-fit-pilot-after.png
+title:        Cutset Timeline with the 64-second pilot project, after #41
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

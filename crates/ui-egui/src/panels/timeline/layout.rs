@@ -91,6 +91,73 @@ pub(super) fn video_row_tops(area: Rect, n: usize, vh: f32, v_scroll: &mut f32) 
     (tops, max_vs)
 }
 
+/// The track heights and the video share of the track area (`split`) the Timeline shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TrackFit {
+    pub video_h: f32,
+    pub audio_h: f32,
+    pub split: f32,
+}
+
+/// The tallest a track grows to while it takes up spare height; the rest of the space stays above
+/// the video tracks, where a drop adds a track.
+pub const MAX_FITTED_TRACK_H: f32 = 160.0;
+/// The least a track shrinks to so that the tracks with clips fit, with its name band and header
+/// controls still usable. Beyond it the halves scroll.
+pub const MIN_FITTED_TRACK_H: f32 = 36.0;
+
+/// How many tracks of a kind the fit counts: `n` in all, and `used`, up to the outermost one that
+/// holds a clip (empty tracks beyond it may scroll out of view when room is short).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TrackCount {
+    pub n: usize,
+    pub used: usize,
+}
+
+/// #41: the heights the tracks are shown at in a track area `height` points high (divider and Mix
+/// row included), for `video` and `audio` tracks of the heights `base` (video, audio).
+/// Heights set by hand (`by_hand`) are shown as they are, at the `split` the divider was left at.
+/// Otherwise spare height goes to the tracks, video and audio by one factor so their ratio stays,
+/// and the divider moves so the audio tracks end at the Mix row: no empty band above it, and no
+/// audio track hidden while space is left. When not all tracks fit as set, the ones that hold
+/// clips are kept whole, shrinking by one factor if they must, down to [`MIN_FITTED_TRACK_H`];
+/// the room left goes to the empty tracks beyond them in both halves, which scroll. Past the
+/// least height each half gets its share and scrolls.
+pub fn fit_tracks(height: f32, video: TrackCount, audio: TrackCount, base: (f32, f32), split: f32, by_hand: bool) -> TrackFit {
+    let as_set = TrackFit { video_h: base.0, audio_h: base.1, split };
+    let halves = height - DIVIDER_H;
+    let room = halves - MASTER_H;
+    let need_of = |nv: usize, na: usize| nv as f32 * base.0 + na as f32 * base.1;
+    let need_all = need_of(video.n, audio.n);
+    if by_hand || !(room > 0.0 && need_all > 0.0 && base.0 > 0.0 && base.1 > 0.0) || audio.n == 0 {
+        return as_set;
+    }
+    // (the factor on the heights, the height of the audio half)
+    let (scale, audio_pane) = if room >= need_all {
+        let scale = (room / need_all).min((MAX_FITTED_TRACK_H / base.0.max(base.1)).max(1.0));
+        (scale, audio.n as f32 * base.1 * scale)
+    } else {
+        let (vu, au) = (video.used.max(1).min(video.n), audio.used.max(1).min(audio.n));
+        let need = need_of(vu, au);
+        let scale = (room / need).clamp((MIN_FITTED_TRACK_H / base.0.min(base.1)).min(1.0), 1.0);
+        let spare = room - need * scale;
+        // the room left, shared by the empty tracks beyond the used ones in either half
+        let extra = ((video.n - vu) as f32 * base.0, (audio.n - au) as f32 * base.1);
+        let audio_pane = match spare {
+            s if s < 0.0 => room * au as f32 * base.1 / need,
+            s if extra.0 + extra.1 > 0.0 => au as f32 * base.1 * scale + s * extra.1 / (extra.0 + extra.1),
+            _ => au as f32 * base.1 * scale,
+        };
+        (scale, audio_pane)
+    };
+    let (video_h, audio_h) = (base.0 * scale, base.1 * scale);
+    let split = (1.0 - (audio_pane + MASTER_H) / halves).clamp(MIN_FIT_SPLIT, 1.0 - MIN_FIT_SPLIT);
+    TrackFit { video_h, audio_h, split }
+}
+
+/// The least share of the track area either half keeps while the heights are fitted.
+const MIN_FIT_SPLIT: f32 = 0.05;
+
 /// How far the Timeline reaches, in seconds: ten minutes past the end of the sequence. Premiere
 /// Pro's Timeline does the same (on a 6 s sequence its view stops with 00:10:06 at the right
 /// edge). The view cannot be scrolled past it and the scroll bar spans it.
