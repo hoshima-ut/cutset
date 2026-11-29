@@ -2,6 +2,8 @@
 //! what the tool does, as a key cap and one word ("⇧ Add", "⌥ One Side"). A held key's cap fills in
 //! and its word turns semibold, so the change is a shape and a weight, not a colour alone.
 //! Assistive technology reads each chip as the key's name and the word, pressed while held.
+//! While text is edited (on the Program monitor or a caption's text in Properties), the chips are
+//! the keys of that edit instead (#50): "Tab Next", "⇧Tab Previous", "Esc Done".
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
 
@@ -84,13 +86,113 @@ fn colours(t: &Tokens, held: bool) -> (Option<Color32>, Color32, Color32, Color3
     if held { (Some(t.text), t.text, t.header_bg, t.text) } else { (None, palette::button_outline(t, t.header_bg), t.text_dim, t.text_dim) }
 }
 
-/// Draw the current tool's name and chips from `left` along the middle of `bar`.
+/// A key that moves on or ends while text is edited (#45): Tab, Shift+Tab, Esc.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextKey {
+    Next,
+    Previous,
+    Done,
+}
+
+impl TextKey {
+    pub const ALL: [Self; 3] = [Self::Next, Self::Previous, Self::Done];
+
+    fn cap(self, mac: bool) -> &'static str {
+        match (self, mac) {
+            (Self::Next, _) => "Tab",
+            (Self::Previous, true) => "⇧Tab",
+            (Self::Previous, false) => "Shift+Tab",
+            (Self::Done, _) => "Esc",
+        }
+    }
+
+    fn name(self) -> String {
+        match self {
+            Self::Next => "Tab".into(),
+            Self::Previous => format!("{} Tab", tl!("Shift")),
+            Self::Done => "Escape".into(),
+        }
+    }
+
+    /// The word, in the words of the text being edited: "Next", "Previous", "Done".
+    pub fn word(self) -> &'static str {
+        let w = match self {
+            Self::Next => "Next",
+            Self::Previous => "Previous",
+            Self::Done => "Done",
+        };
+        crate::i18n::tr_ctx("Text editing key", w)
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Next => "tab",
+            Self::Previous => "shiftTab",
+            Self::Done => "escape",
+        }
+    }
+}
+
+/// Whether text is being edited where Tab goes on to the next text: on the Program monitor, or in
+/// a selected caption's text in Properties.
+fn editing_text(app: &FilmcraftApp, ctx: &egui::Context) -> bool {
+    app.ui.gfx_edit.is_some() || ctx.memory(|m| app.session.state.caption_selection.iter().any(|c| m.has_focus(crate::panels::caption_step::field_id(c.0))))
+}
+
+/// One chip: a key cap and its word, read as `spoken`. `held` is `Some` for a modifier key.
+struct Chip<'a> {
+    cap: &'a str,
+    word: &'a str,
+    held: Option<bool>,
+    id: &'a str,
+    spoken: String,
+}
+
+/// Draw `c` at `at` (its left edge, on the bar's middle): the key cap, then its word; held, the
+/// cap fills in and the word turns semibold. Returns where the next chip starts.
+fn chip(app: &mut FilmcraftApp, ui: &egui::Ui, at: egui::Pos2, c: &Chip<'_>) -> f32 {
+    let t = app.tokens;
+    let Chip { cap, word, held, id, ref spoken } = *c;
+    let (x, y) = (at.x, at.y);
+    let held_now = held == Some(true);
+    let (fill, outline, cap_text, word_text) = colours(&t, held_now);
+    let g = ui.painter().layout_no_wrap(cap.to_string(), Tokens::ui(11.0), cap_text);
+    let cap_rect = Rect::from_min_size(pos2(x, y - 7.5), vec2((g.size().x + 8.0).max(16.0), 15.0));
+    if let Some(fill) = fill {
+        ui.painter().rect_filled(cap_rect, 3.0, fill);
+    }
+    ui.painter().rect_stroke(cap_rect, 3.0, Stroke::new(1.0, outline), StrokeKind::Inside);
+    ui.painter().galley(cap_rect.center() - g.size() / 2.0, g, cap_text);
+    let font = if held_now { Tokens::semibold(11.0) } else { Tokens::ui(11.0) };
+    let w = ui.painter().text(pos2(cap_rect.max.x + 4.0, y), Align2::LEFT_CENTER, word, font, word_text);
+    let rect = cap_rect.union(w);
+    let resp = ui.interact(rect, egui::Id::unique(("status-key", id)), Sense::hover());
+    // a modifier chip is pressed while its key is held; the other keys are labels
+    resp.widget_info(|| match held {
+        Some(h) => egui::WidgetInfo::selected(egui::Role::Label, true, h, spoken),
+        None => egui::WidgetInfo::labeled(egui::Role::Label, true, spoken),
+    });
+    app.auto.add(&format!("status.key.{id}"), rect, spoken);
+    rect.max.x + 12.0
+}
+
+/// Draw the current tool's name and chips from `left` along the middle of `bar`; while text is
+/// edited, the keys that go on to the next or previous text and end the edit instead.
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, left: f32) {
     let t = app.tokens;
     let mac = cfg!(target_os = "macos");
+    let y = bar.center().y;
+    if editing_text(app, ui.ctx()) {
+        let mut x = left;
+        for key in TextKey::ALL {
+            let word = key.word();
+            let c = Chip { cap: key.cap(mac), word, held: None, id: key.id(), spoken: format!("{} {word}", key.name()) };
+            x = chip(app, ui, pos2(x, y), &c);
+        }
+        return;
+    }
     let mods = ui.input(|i| i.modifiers);
     let tool = app.ui.tool;
-    let y = bar.center().y;
     let name = crate::i18n::t(tool.label());
     let g = ui.painter().layout_no_wrap(name.to_string(), Tokens::ui(11.0), t.text_dim);
     let name_rect = Rect::from_min_size(pos2(left, y - g.size().y / 2.0), g.size());
@@ -99,23 +201,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, left: f32) {
     app.auto.add("status.tool", name_rect, name);
     let mut x = name_rect.max.x + 14.0;
     for (key, word) in chips(tool) {
-        let held = key.held(mods);
-        let (fill, outline, cap_text, word_text) = colours(&t, held);
-        let cap = ui.painter().layout_no_wrap(key.cap(mac).to_string(), Tokens::ui(11.0), cap_text);
-        let cap_rect = Rect::from_min_size(pos2(x, y - 7.5), vec2((cap.size().x + 8.0).max(16.0), 15.0));
-        if let Some(fill) = fill {
-            ui.painter().rect_filled(cap_rect, 3.0, fill);
-        }
-        ui.painter().rect_stroke(cap_rect, 3.0, Stroke::new(1.0, outline), StrokeKind::Inside);
-        ui.painter().galley(cap_rect.center() - cap.size() / 2.0, cap, cap_text);
-        let font = if held { Tokens::semibold(11.0) } else { Tokens::ui(11.0) };
-        let w = ui.painter().text(pos2(cap_rect.max.x + 4.0, y), Align2::LEFT_CENTER, word, font, word_text);
-        let chip = cap_rect.union(w);
-        let spoken = format!("{} {word}", key.name(mac));
-        let resp = ui.interact(chip, egui::Id::unique(("status-key", key.id())), Sense::hover());
-        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Label, true, held, &spoken));
-        app.auto.add(&format!("status.key.{}", key.id()), chip, &spoken);
-        x = chip.max.x + 12.0;
+        let c = Chip { cap: key.cap(mac), word, held: Some(key.held(mods)), id: key.id(), spoken: format!("{} {word}", key.name(mac)) };
+        x = chip(app, ui, pos2(x, y), &c);
     }
 }
 

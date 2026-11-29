@@ -501,10 +501,11 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     bui.painter().text(pos2(hr.min.x, hr.center().y), Align2::LEFT_CENTER, format!("C{} · {}", track_idx + 1, track_name), Tokens::semibold(12.5), t.text);
     bui.label(egui::RichText::new(tl!("Text")).size(12.0).color(t.text_dim));
     let key = egui::Id::unique(("props-cap-text", c.id.0));
+    let field = crate::panels::caption_step::field_id(c.id.0);
     let mut buf = bui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(|| c.text.clone());
     // Tab goes on to the next caption with its text selected (#45)
-    crate::panels::caption_step::take_focus(&bui, c.id.0, key.with("te"), &c.text);
-    if let Some(forward) = crate::panels::caption_step::tab_pressed(&bui, key.with("te"))
+    crate::panels::caption_step::take_focus(&bui, c.id.0, field, &c.text);
+    if let Some(forward) = crate::panels::caption_step::tab_pressed(&bui, field)
         && let Some(track) = seq.caption_tracks.get(track_idx)
         && let Some(moves) = crate::panels::caption_step::step(&bui, track, c.id, forward)
     {
@@ -514,7 +515,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
         actions.extend(moves);
     }
     let resp = crate::widgets::accessible_name(
-        bui.add(egui::TextEdit::multiline(&mut buf).id(key.with("te")).desired_rows(3).desired_width(bui.available_width()).font(Tokens::ui(12.5))),
+        bui.add(egui::TextEdit::multiline(&mut buf).id(field).desired_rows(3).desired_width(bui.available_width()).font(Tokens::ui(12.5))),
         "Caption text",
     );
     app.auto.add("properties.caption.text", resp.rect, &c.text);

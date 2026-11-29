@@ -6,6 +6,11 @@
 
 use serde_json::{Value, json};
 
+/// The id of the `TextEdit` of `caption`'s text in Properties.
+pub(crate) fn field_id(caption: u64) -> egui::Id {
+    egui::Id::unique(("props-cap-text", caption)).with("te")
+}
+
 /// Where the caption field that takes the keyboard next is remembered between passes: the
 /// field does not exist until Properties shows that caption.
 fn pending_id() -> egui::Id {

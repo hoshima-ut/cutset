@@ -6,6 +6,7 @@
 //! With `FILMCRAFT_UI_SHOTS=<dir>` the first test also saves the monitor before and after Tab.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_shot, with_shots};
+use egui_kittest::kittest::Queryable;
 use filmcraft_project::{ClipId, ParamValue};
 use filmcraft_time::Tick;
 use serde_json::json;
@@ -77,6 +78,54 @@ fn tab_edits_the_next_title_with_its_text_selected_and_the_playhead_follows() {
     let (start, end) = d.clip_span(earlier);
     let ph = d.harness.state().session.playhead();
     assert!(start <= ph && ph < end, "the playhead goes back with it");
+}
+
+/// The status bar's chips while text is edited (#50): Tab, Shift+Tab and Esc in that order, in
+/// place of the tool and its modifier keys, each in the accessibility tree; back to the tool when
+/// the edit ends.
+fn assert_edit_chips(d: &mut Driver, what: &str) {
+    assert!(!d.has("status.tool") && !d.has("status.key.shift"), "{what}: the tool's chips give way");
+    let v = d.ok("ui.elements", json!({"prefix": "status.key."}));
+    let chips: Vec<(String, f64, String)> = v
+        .as_array()
+        .expect("elements")
+        .iter()
+        .map(|e| {
+            (e["id"].as_str().unwrap_or_default().to_string(), e["rect"][0].as_f64().unwrap_or_default(), e["label"].as_str().unwrap_or_default().to_string())
+        })
+        .collect();
+    let ids: Vec<&str> = chips.iter().map(|c| c.0.as_str()).collect();
+    assert_eq!(ids, ["status.key.tab", "status.key.shiftTab", "status.key.escape"], "{what}: {chips:?}");
+    assert!(chips.windows(2).all(|w| w[0].1 < w[1].1), "{what}: left to right: {chips:?}");
+    for (_, _, spoken) in &chips {
+        assert!(d.harness.query_by_label(spoken).is_some(), "{what}: {spoken} is not in the accessibility tree");
+    }
+}
+
+#[test]
+fn the_status_bar_shows_the_text_keys_while_text_is_edited() {
+    let (mut d, _, _) = Driver::two_titles();
+    assert_edit_chips(&mut d, "on the monitor");
+    save_shot(&mut d, 8, "status-bar-text-edit.png");
+    d.ok("ui.key", json!({"key": "Escape"}));
+    d.frames(3);
+    assert!(d.editing().is_none());
+    assert!(d.has("status.tool") && !d.has("status.key.tab"), "the tool's chips come back");
+    // a caption's text in Properties
+    let dir = std::env::temp_dir().join(format!("cutset-caption-chips-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let srt = dir.join("one.srt");
+    std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,500\nFirst line\n").expect("write srt");
+    d.exec("captions.import", json!({"path": srt.to_string_lossy()}));
+    let _ = std::fs::remove_dir_all(&dir);
+    let id = d.exec("captions.list", json!({}))["tracks"][0]["captions"][0]["id"].as_u64().expect("a caption");
+    d.ok("ui.panel.show", json!({"panel": "Properties"}));
+    d.ok("ui.click", json!({"id": format!("timeline.caption.{id}")}));
+    d.frames(3);
+    assert!(d.has("status.tool"), "a selected caption alone is not an edit");
+    d.ok("ui.click", json!({"id": "properties.caption.text"}));
+    d.frames(3);
+    assert_edit_chips(&mut d, "in a caption's text");
 }
 
 #[test]

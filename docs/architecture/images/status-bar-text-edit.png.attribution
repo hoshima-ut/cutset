@@ -1,0 +1,7 @@
+asset:        status-bar-text-edit.png
+title:        Cutset editor's status bar while text is edited: Tab, Shift+Tab and Esc chips
+author:       Cutset contributors
+source:       Rendered by the Cutset UI test harness (FILMCRAFT_UI_SHOTS) with the built-in demo project; cropped to the status bar.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29
