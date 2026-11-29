@@ -113,18 +113,30 @@ fn play_from_a_resting_monitor_starts_the_clock_at_once() {
     h.state_mut().play(1.0);
     assert!(h.state().playback.preroll.is_some(), "nothing was asked for yet: Play waits for its first frames");
     h.state_mut().stop();
-    // the paused picture, then the frames around it, decode on the workers
+    // The paused picture, then (after the monitor has rested on it) the frames around it, decode
+    // on the workers. Each try waits until the frame server has stayed idle for well over the rest
+    // delay of simulated time, so the rest has asked for its frames and they are done, then plays.
+    // A try that came too early (media still opening under load) lets the monitor see one playing
+    // pass before Stop, as a person's Play and Stop would: that pass drops the rest, so the monitor
+    // asks again once it rests. A Play and Stop with no pass between would cancel the rest's
+    // frames (Stop drops prefetch jobs) while the monitor still counts the position as asked for.
+    const IDLE_STEPS: u32 = 30; // 0.5 s at 60 steps per simulated second, several times the rest delay
     let t0 = std::time::Instant::now();
     let mut started = false;
-    while !started && t0.elapsed() < std::time::Duration::from_secs(30) {
-        for _ in 0..100 {
+    while !started && t0.elapsed() < std::time::Duration::from_secs(120) {
+        let mut idle = 0;
+        while idle < IDLE_STEPS && t0.elapsed() < std::time::Duration::from_secs(120) {
             h.step();
-            std::thread::sleep(std::time::Duration::from_millis(5));
+            idle = if h.state().frames.pending_jobs() == 0 { idle + 1 } else { 0 };
+            std::thread::sleep(std::time::Duration::from_millis(2));
         }
         h.state_mut().play(1.0);
         started = h.state().playback.preroll.is_none();
-        h.state_mut().stop();
-        h.state_mut().session.set_playhead(Tick::ZERO);
+        if !started {
+            h.step();
+            h.state_mut().stop();
+            h.state_mut().session.set_playhead(Tick::ZERO);
+        }
     }
     assert!(started, "Play from rest still waited for its first frames");
 }
