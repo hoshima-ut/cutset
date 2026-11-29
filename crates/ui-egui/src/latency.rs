@@ -8,7 +8,10 @@
 //! - **content** (中身の遅れ): until the frame on which the Program monitor shows the picture due
 //!   (the playhead's frame at the project's revision, moving or at rest) has been handed to the
 //!   display. Only inputs that change the picture due get one; others (a zoom) are counted as
-//!   `unchanged`. Starting or stopping the transport changes it (#46): Play is answered by the first
+//!   `unchanged`. The picture due is the input's own: the one due when the pass that handled it
+//!   ended, or one due later (#51). A drag moves the picture on every pass, so the picture due
+//!   now is never the one a frame job started for a pass earlier; an input is answered when the
+//!   monitor shows its position, or a later one that replaced it. Starting or stopping the transport changes it (#46): Play is answered by the first
 //!   frame on which the playback clock runs and the monitor shows the playhead's frame, not by the
 //!   next frame of the media, which comes a frame period later whatever the app does.
 //!
@@ -34,6 +37,8 @@ pub const REFRESH_HZ: f64 = 60.0;
 const REFRESH_JITTER: f64 = 0.1;
 /// An input whose picture due has not changed by then does not change the picture.
 const UNCHANGED_AFTER: Duration = Duration::from_millis(500);
+/// The changes of the picture due kept to match a picture shown against (a few seconds of a drag).
+const DUES: usize = 256;
 /// An input whose picture changed but was not shown by then is counted as `timedOut`.
 const CONTENT_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -85,6 +90,9 @@ struct Pending {
     cue_drawn: bool,
     cue_ms: Option<f64>,
     changed: bool,
+    /// The pass that handled it ([`Latency::passes`] at its first [`Latency::pass_end`]): a
+    /// picture due at this pass or later answers it.
+    pass: Option<u64>,
     content_drawn: bool,
     /// No content time will come (unchanged, timed out, no sequence).
     content_done: bool,
@@ -99,6 +107,10 @@ pub struct Latency {
     next: usize,
     hook_at: Option<Instant>,
     last_due: Option<Picture>,
+    /// Accepted passes so far.
+    passes: u64,
+    /// Each change of the picture due: the pass it became due at, oldest first.
+    dues: VecDeque<(u64, Picture)>,
     pointer_down: bool,
     label: String,
     dropped: u64,
@@ -114,6 +126,8 @@ impl Default for Latency {
             next: 0,
             hook_at: None,
             last_due: None,
+            passes: 0,
+            dues: VecDeque::with_capacity(DUES),
             pointer_down: false,
             label: String::new(),
             dropped: 0,
@@ -185,6 +199,7 @@ impl Latency {
             cue_drawn: false,
             cue_ms: None,
             changed: false,
+            pass: None,
             content_drawn: false,
             content_done: false,
         });
@@ -194,16 +209,28 @@ impl Latency {
     /// monitor drew. Returns how soon another pass is needed to finish the waiting inputs (`ZERO`:
     /// the next frame, to stamp a present), or `None` when nothing waits.
     pub fn pass_end(&mut self, now: Instant, due: Option<Picture>, shown: Option<Picture>) -> Option<Duration> {
+        self.passes += 1;
+        let pass = self.passes;
+        if let Some(d) = due
+            && self.dues.back().is_none_or(|(_, last)| *last != d)
+        {
+            if self.dues.len() >= DUES {
+                self.dues.pop_front();
+            }
+            self.dues.push_back((pass, d));
+        }
+        let shown_due_until = shown.and_then(|s| self.due_until(s, pass));
         let mut soonest: Option<Duration> = None;
         let mut sooner = |d: Duration| soonest = Some(soonest.map_or(d, |s| s.min(d)));
         for p in self.pending.iter_mut() {
             p.cue_drawn = true;
+            let own = *p.pass.get_or_insert(pass);
             let age = now.saturating_duration_since(p.at);
             if !p.content_drawn && !p.content_done {
                 p.changed |= due.is_some() && due != p.due_before;
                 if due.is_none() {
                     p.content_done = true;
-                } else if p.changed && shown == due {
+                } else if p.changed && shown_due_until.is_some_and(|until| until >= own) {
                     p.content_drawn = true;
                 } else if p.changed && age >= CONTENT_TIMEOUT {
                     p.content_done = true;
@@ -224,6 +251,18 @@ impl Latency {
         soonest
     }
 
+    /// The last pass (up to `now`) at which `shown` was the picture due, among the changes kept.
+    fn due_until(&self, shown: Picture, now: u64) -> Option<u64> {
+        let mut until = now;
+        for (from, d) in self.dues.iter().rev() {
+            if *d == shown {
+                return Some(until);
+            }
+            until = from.saturating_sub(1);
+        }
+        None
+    }
+
     /// Name the samples that follow (a gesture of a measuring script); empty for none.
     pub fn set_label(&mut self, label: &str) {
         label.clone_into(&mut self.label);
@@ -233,6 +272,7 @@ impl Latency {
     pub fn reset(&mut self) {
         self.pending.clear();
         self.ring.clear();
+        self.dues.clear();
         self.next = 0;
         self.dropped = 0;
         self.unchanged = 0;
@@ -421,6 +461,50 @@ mod tests {
         contents.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
         assert!(matches!(contents[..], [None, Some(c)] if c < 100.0), "{:?}", l.samples());
         assert_eq!(l.report()["unchanged"], json!(1));
+    }
+
+    /// #51: a drag moves the picture due on every pass; a monitor one pass behind the mouse shows
+    /// each move's own picture a pass later, and that answers the move, though a newer one is due.
+    #[test]
+    fn each_move_of_a_drag_is_answered_by_its_own_picture() {
+        let mut l = Latency::default();
+        let t0 = Instant::now();
+        let pass = |i: u64| t0 + Duration::from_millis(17 * i);
+        let at = |frame: i64| Picture { frame, revision: 1, moving: false };
+        l.hook(t0);
+        l.pass_end(t0, Some(at(0)), Some(at(0)));
+        for i in 1..=10 {
+            l.hook(pass(i));
+            l.take_inputs(&[egui::Event::Key { key: egui::Key::ArrowRight, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
+            // the picture due moves on; the monitor shows the one due a pass earlier
+            l.pass_end(pass(i) + Duration::from_millis(2), Some(at(i as i64 * 30)), Some(at((i as i64 - 1) * 30)));
+        }
+        l.hook(pass(11));
+        let answered: Vec<f64> = l.samples().iter().filter_map(|s| s.content_ms).collect();
+        assert_eq!(answered.len(), 9, "every move but the last was shown while the drag went on: {:?}", l.samples());
+        assert!(answered.iter().all(|c| *c < 17.0 * 3.0), "each within the pass after its own: {answered:?}");
+        assert_eq!(l.report()["waiting"], json!(1), "the last move waits for its picture");
+    }
+
+    /// #51: a move whose picture was never shown, because a later move replaced it, is answered
+    /// by the later move's picture; an older picture answers nothing.
+    #[test]
+    fn a_replaced_picture_is_answered_by_the_later_one_and_not_by_an_older_one() {
+        let mut l = Latency::default();
+        let t0 = Instant::now();
+        let at = |frame: i64| Picture { frame, revision: 1, moving: false };
+        l.hook(t0);
+        l.pass_end(t0, Some(at(0)), Some(at(0)));
+        l.take_inputs(&[press()]);
+        l.pass_end(t0 + Duration::from_millis(2), Some(at(30)), Some(at(0)));
+        l.hook(t0 + Duration::from_millis(17));
+        l.take_inputs(&[press()]);
+        l.pass_end(t0 + Duration::from_millis(19), Some(at(60)), Some(at(0)));
+        l.hook(t0 + Duration::from_millis(34));
+        assert!(l.samples().is_empty(), "the picture before the drag answers no move: {:?}", l.samples());
+        l.pass_end(t0 + Duration::from_millis(36), Some(at(60)), Some(at(60)));
+        l.hook(t0 + Duration::from_millis(51));
+        assert_eq!(l.samples().iter().filter(|s| s.content_ms.is_some()).count(), 2, "{:?}", l.samples());
     }
 
     #[test]

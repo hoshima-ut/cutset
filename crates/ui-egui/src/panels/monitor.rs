@@ -156,7 +156,7 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
             app.playback.preroll_key = Some((key, last));
         }
     } else {
-        app.frames.request(key, rate.tick_of(frame), scale, &project, 0);
+        crate::panels::monitor_due::ask_paused(app, &ctx, which == Which::Program, prefix, key, rate, scale);
     }
     let asked = asked_before(app, prefix, key, playing);
     let tex_name = if channel {

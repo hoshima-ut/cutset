@@ -495,7 +495,24 @@ pub const PREROLL_FRAMES: i64 = 6;
 /// Seconds before a scrubbed-to frame whose frames a seek still decodes in full (see
 /// [`FrameServer::request`]); earlier non-reference pictures are skipped on the way.
 pub const SCRUB_KEEP_S: f64 = 2.0;
+
 pub const PREROLL_TIMEOUT_S: f64 = 0.5;
+
+/// Frames a held drag moves the picture between two requests beyond which it is moving fast
+/// (#51): it will not come back through the frames it passed over, so a seek to its next position
+/// decodes only what that frame needs ([`scrub_keep`]).
+pub const SCRUB_FAST_FRAMES: i64 = 4;
+
+/// The margin before a frame on screen whose pictures a seek decodes in full and caches: up to
+/// [`SCRUB_KEEP_S`] for a click, a step or a slow scrub (stepping back after it finds them ready),
+/// none while a held drag moves the picture faster than [`SCRUB_FAST_FRAMES`] a request (#51). A
+/// long-GOP stream then skips the non-reference pictures on the way, and the frame the drag is on
+/// is ready a refresh sooner instead of after the decoder walked every frame the drag jumped over.
+/// The frame itself is always decoded exactly, and once the drag rests the monitor asks for the
+/// frames around it that Play starts on ([`FrameServer::prefetch_preroll`]).
+pub fn scrub_keep(moved_frames: i64, held: bool) -> Tick {
+    if held && moved_frames.unsigned_abs() > SCRUB_FAST_FRAMES.unsigned_abs() { Tick::ZERO } else { Tick::from_seconds_f64(SCRUB_KEEP_S) }
+}
 
 /// The priority of the frames a resting monitor asks for ahead of Play (#46): after the monitor's
 /// own picture and its reference frame.
@@ -736,6 +753,13 @@ impl FrameServer {
         }
     }
 
+    /// Whether the frame is ready, or queued or running and not cancelled.
+    pub fn is_asked(&self, k: &FrameKey) -> bool {
+        self.is_ready(k)
+            || self.shared.queue.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|j| j.key == *k)
+            || self.shared.in_flight.lock().unwrap_or_else(PoisonError::into_inner).iter().any(|(key, c, ..)| key == k && !c.load(Ordering::Relaxed))
+    }
+
     /// Nearest cached plan at or before `frame`.
     /// The plan of `key`'s frame, else of the nearest frame within `back` (see [`Lookback`]).
     pub fn nearest_plan(&self, key: FrameKey, back: Lookback) -> Option<(FrameKey, Arc<GpuPlan>)> {
@@ -772,6 +796,12 @@ impl FrameServer {
     pub fn request(&self, key: FrameKey, time: Tick, scale: f32, project: &Arc<Project>, prio: u32) {
         let late = (prio == 0).then(|| Tick::from_seconds_f64(SCRUB_KEEP_S));
         self.request_job(FrameRequest { key, time, scale, project, priority: prio, prefetch: false, catch_up: late, view: 0 });
+    }
+
+    /// [`FrameServer::request`] at `prio` 0 with the margin `keep` before the frame whose pictures a
+    /// seek still decodes in full ([`scrub_keep`]).
+    pub fn request_scrub(&self, key: FrameKey, time: Tick, scale: f32, project: &Arc<Project>, keep: Tick) {
+        self.request_job(FrameRequest { key, time, scale, project, priority: 0, prefetch: false, catch_up: Some(keep), view: 0 });
     }
 
     /// [`FrameServer::request`] at `prio` 0 for one of several pictures of the same target and

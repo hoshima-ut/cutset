@@ -19,6 +19,7 @@ mod control_drag_ui;
 mod delete_caption_tracks_ui;
 mod deselect_ui;
 mod dialog_buttons_ui;
+mod drag_picture_ui;
 mod drop_preview_ui;
 mod edit_point_menu_ui;
 mod effect_controls_hierarchy_ui;

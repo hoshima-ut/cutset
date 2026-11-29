@@ -383,6 +383,9 @@ pub struct FilmcraftApp {
     pub(crate) monitor_asked: HashMap<String, std::collections::VecDeque<FrameKey>>,
     /// The frame whose picture the Program monitor drew last: the frame due, or its stand-in.
     pub(crate) program_shown: Option<FrameKey>,
+    /// What the paused Program monitor asked for on this pass, asked for again at the frame due
+    /// when the pass ends (`panels::monitor_due`, #51).
+    pub(crate) program_ask: Option<panels::monitor_due::ProgramAsk>,
     /// Consecutive frames the timeline zoom / scroll has been at rest. `ui.elements` answers from
     /// the frame before the last one, so its timeline rects are final from 2 on.
     pub(crate) timeline_still: u32,

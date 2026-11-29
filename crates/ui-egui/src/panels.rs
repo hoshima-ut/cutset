@@ -31,6 +31,7 @@ pub mod meters;
 pub mod misc;
 pub mod mixer;
 pub mod monitor;
+pub(crate) mod monitor_due;
 pub mod monitor_view;
 pub mod motion_path;
 pub mod multicam;

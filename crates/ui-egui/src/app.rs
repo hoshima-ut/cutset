@@ -97,6 +97,7 @@ impl FilmcraftApp {
             monitor_inexact: false,
             monitor_asked: HashMap::new(),
             program_shown: None,
+            program_ask: None,
             timeline_still: 0,
             input_waiters: Vec::new(),
             styled: false,
@@ -445,6 +446,7 @@ impl FilmcraftApp {
             }
         }
         if !ctx.will_discard() {
+            crate::panels::monitor_due::ask_due(self, &ctx);
             self.latency_pass_end(&ctx);
         }
         // Only a real, accepted UI pass may issue a capture: it observes the final layout for this

@@ -354,7 +354,10 @@ file ──► codecs (MP4/MOV, MKV, audio)        demux + decode, GOP-aware see
   (`play_ahead::spawn_from`), so sound and picture start together.
   Every refresh, `schedule_playback` asks for the next frames and drops (or cancels, through
   `filmcraft_media::cancel`) jobs for frames the playhead has passed; a new on-screen frame
-  replaces the one asked for before (scrubbing); Stop cancels the prefetch. When frames cost more
+  replaces the one asked for before (scrubbing); Stop cancels the prefetch. The Program monitor
+  draws before the Timeline and Effect Controls move what it shows, so when a pass ends with the
+  playhead or the project changed after the monitor asked, it asks again for the frame due then
+  (`panels::monitor_due`, #51): a drag's picture is on screen the pass after the move. When frames cost more
   than the workers can render in real time (CPU effects), it starts only frames that can still be
   on time and spaces them evenly (`playback_plan`). When one decoder cannot produce the frame rate (a
   slow 4K source; `source_cannot_keep_up`, estimated from the source time of the recent jobs that
@@ -365,7 +368,8 @@ file ──► codecs (MP4/MOV, MKV, audio)        demux + decode, GOP-aware see
   at most one second) instead of
   freezing on one. When decoding is what falls behind, each job
   tells its sources which frames are already late (`filmcraft_media::cancel::with_catch_up`: the
-  playhead's distance, two seconds for a scrubbed-to frame), and the GOP cache skips
+  playhead's distance, two seconds for a scrubbed-to frame, none while a held drag moves the
+  picture more than `SCRUB_FAST_FRAMES` (4) a request, #51), and the GOP cache skips
   non-reference pictures of late frames on the way (`VideoDecoder::is_disposable`, H.264
   `nal_ref_idc` 0 and HEVC sub-layer non-reference pictures; the wanted frame decodes exactly as
   before). With Settings ▸ Playback ▸ Draft decoding (off by default), frames played at 1/2
