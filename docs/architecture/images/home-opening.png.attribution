@@ -1,0 +1,7 @@
+asset:        home-opening.png
+title:        Cutset Home while a large synthetic project opens in the background (#52)
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with projects made from the built-in demo project; cropped and downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29
