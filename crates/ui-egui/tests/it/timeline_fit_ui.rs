@@ -177,3 +177,32 @@ fn heights_set_by_hand_are_kept_and_start_from_what_is_shown() {
     d.frames(3);
     assert!(d.row_height(TrackKind::Audio) > 30.0, "fitted again, the tracks grow");
 }
+
+/// #50: Fit Track Heights, by its key in the Timeline and from the panel menu, gives the spare
+/// height back to tracks whose heights were set by hand.
+#[test]
+fn fit_track_heights_gives_the_spare_height_back_by_key_and_menu() {
+    let mut d = Driver::open(demo_session(), builder().with_size(egui::vec2(1600.0, 1400.0)));
+    d.frames(3);
+    let fitted = d.row_height(TrackKind::Audio);
+    let set_by_hand = |d: &mut Driver| {
+        d.ok("ui.set", json!({"timeline": {"videoTrackHeight": 40.0, "audioTrackHeight": 30.0}}));
+        d.frames(3);
+        assert!(d.row_height(TrackKind::Audio) < fitted, "set by hand, the tracks are lower than fitted");
+    };
+    set_by_hand(&mut d);
+    let key = d.harness.state().session.shortcuts.for_command("timeline.fitTrackHeights").first().map(|b| b.keys.clone()).expect("a key");
+    d.ok("ui.set", json!({"focused": "Timeline"}));
+    d.ok("ui.key", json!({"key": key}));
+    d.frames(3);
+    assert!(d.row_height(TrackKind::Audio) > 30.0, "{key} fits the tracks to the panel again: they grow");
+    // the panel menu has it too, with the key
+    set_by_hand(&mut d);
+    let seq = d.app().session.state.active_sequence.expect("a sequence").0;
+    d.ok("ui.click", json!({"id": format!("timeline.tab.{seq}"), "button": "right"}));
+    d.frames(3);
+    d.ok("ui.click", json!({"id": "panel.menu.Timeline.fitTrackHeights"}));
+    d.frames(3);
+    assert!(d.row_height(TrackKind::Audio) > 30.0, "the menu item fits the tracks again");
+    assert!(!d.has("panel.menu.Timeline.fitTrackHeights"), "and closes the menu");
+}

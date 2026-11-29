@@ -306,4 +306,26 @@ fn timeline_settings(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         app.ui.timeline.audio_track_h = 26.0;
         ui.close();
     }
+    if fit_heights_item(app, ui, "timeline.settings.fitTrackHeights") {
+        ui.close();
+    }
+}
+
+/// Fit Track Heights (`timeline.fitTrackHeights`, #50) as a menu item, with its Timeline key;
+/// greyed out while the heights already follow the panel. True when it was chosen.
+pub(crate) fn fit_heights_item(app: &mut FilmcraftApp, ui: &mut egui::Ui, auto_id: &str) -> bool {
+    const ID: &str = "timeline.fitTrackHeights";
+    let bindings = app.session.shortcuts.for_command(ID);
+    let key = bindings.iter().find(|b| b.panel.as_deref() == Some("Timeline")).or_else(|| bindings.iter().find(|b| b.panel.is_none()));
+    let key = key.map(|b| crate::menus::shortcut_text(&b.keys)).unwrap_or_default();
+    let label = tl!("Fit Track Heights");
+    let r = ui.add_enabled(app.ui.timeline.heights_by_hand, egui::Button::new(label).shortcut_text(key));
+    app.auto.add(auto_id, r.rect, label);
+    if !r.clicked() {
+        return false;
+    }
+    if let Err(e) = crate::menus::invoke(app, ui.ctx(), ID, json!({})) {
+        app.ui.status = e;
+    }
+    true
 }

@@ -105,6 +105,40 @@ fn premiere_table_has_no_dangling_ids_or_new_conflicts() {
     }
 }
 
+/// Fit Track Heights (#50) has the same key in FilmCraft Default and in the Premiere preset, and
+/// in its panel that key runs nothing else, on a Mac or elsewhere.
+#[test]
+fn fit_track_heights_has_a_key_of_its_own_in_both_sets() {
+    use filmcraft_engine::shortcuts::Chord;
+    let id = "timeline.fitTrackHeights";
+    let mut s = Session::default();
+    s.shortcuts.register_external(filmcraft_ui_egui::menus::external_commands());
+    let mut sets = Vec::new();
+    for preset in [None, Some(PREMIERE_PRESET)] {
+        if let Some(p) = preset {
+            s.shortcuts.load_preset(p).unwrap();
+        }
+        let own: Vec<(String, Option<String>)> = s.shortcuts.for_command(id).iter().map(|b| (b.keys.clone(), b.panel.clone())).collect();
+        assert!(!own.is_empty(), "{preset:?}: {id} has no key");
+        for (keys, panel) in &own {
+            for p in [Platform::Mac, Platform::Windows] {
+                let key = Chord::parse(keys).unwrap().effective(p);
+                let others: Vec<&str> = s
+                    .shortcuts
+                    .bindings
+                    .iter()
+                    .filter(|o| o.command != id && (o.panel.is_none() || o.panel == *panel))
+                    .filter(|o| Chord::parse(&o.keys).is_ok_and(|c| c.effective(p) == key))
+                    .map(|o| o.command.as_str())
+                    .collect();
+                assert!(others.is_empty(), "{preset:?} {p:?}: {keys} in {panel:?} also runs {others:?}");
+            }
+        }
+        sets.push(own);
+    }
+    assert_eq!(sets[0], sets[1], "the same key in both sets");
+}
+
 #[test]
 fn new_keys_work_in_the_app() {
     let mut d = Driver::new();

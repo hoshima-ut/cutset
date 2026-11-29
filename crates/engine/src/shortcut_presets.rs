@@ -18,6 +18,9 @@ pub const FILMCRAFT_PANEL: &[Entry] = &[
     ("edit.undo", "Left", "History"),
     ("edit.redo", "Right", "History"),
     ("sequence.close", "Cmd+W", "Timeline"),
+    // the tracks share the panel's height again (#50): `\` fits the sequence across, Shift+\ fits
+    // the tracks down; free in the Timeline in both FilmCraft Default and the Premiere preset
+    ("timeline.fitTrackHeights", "Shift+\\", "Timeline"),
     ("script.thumbnailBack", "Shift+Left", "Script"),
     ("script.thumbnailForward", "Shift+Right", "Script"),
     ("edit.clear", "Backspace", "Script"),

@@ -457,6 +457,7 @@ pub(crate) fn panel_items(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKin
         app.auto.add("panel.menu.Timeline.videoNames", r.rect, "Video Names");
         let r = ui.checkbox(&mut app.ui.timeline.show_audio_names, tl!("Audio Names"));
         app.auto.add("panel.menu.Timeline.audioNames", r.rect, "Audio Names");
+        close |= timeline::fit_heights_item(app, ui, "panel.menu.Timeline.fitTrackHeights");
         let mut work_area = app.session.active_sequence().is_some_and(|q| q.work_area.is_some());
         let r = ui.add_enabled(app.session.state.active_sequence.is_some(), egui::Checkbox::new(&mut work_area, tl!("Work Area Bar")));
         app.auto.add("panel.menu.Timeline.workAreaBar", r.rect, "Work Area Bar");

@@ -16,6 +16,7 @@
 //! | `playback.inToOutPreroll` / `playback.toOut` | Play In to Out with Preroll/Postroll / Play from Playhead to Out Point | Shift+Space / Ctrl+Space |
 //! | `timeline.expandAllTracks` / `timeline.minimizeAllTracks` | Expand / Minimize All Tracks | Shift+= / Shift+- |
 //! | `timeline.increaseVideoHeight` … `timeline.decreaseAudioHeight` | Increase / Decrease Video / Audio Tracks Height | Cmd+= / Cmd+- / Alt+= / Alt+- (Timeline) |
+//! | `timeline.fitTrackHeights` | (none: Cutset's own, #50) the tracks share the panel's height again | Shift+\ (Timeline) |
 //! | `timeline.nextScreen` / `timeline.prevScreen` | Show Next / Previous Screen | PageDown / PageUp (Timeline) |
 //! | `projectPanel.*` | Project panel: List / Icon / Toggle View, Hover Scrub, thumbnail size, Move / Extend Selection | (Project) |
 //! | `textPanel.*` | Text panel transcript: word / line / segment navigation and selection, Delete, Ripple Delete, Show Program Transcript | (Text) |
@@ -82,6 +83,7 @@ pub const COMMANDS: &[UiCommand] = &[
     uic!("timeline.decreaseVideoHeight", "Decrease Video Tracks Height", [], None),
     uic!("timeline.increaseAudioHeight", "Increase Audio Tracks Height", [], None),
     uic!("timeline.decreaseAudioHeight", "Decrease Audio Tracks Height", [], None),
+    uic!("timeline.fitTrackHeights", "Fit Track Heights", [], None),
     uic!("timeline.nextScreen", "Show Next Screen", [], None),
     uic!("timeline.prevScreen", "Show Previous Screen", [], None),
     uic!("projectPanel.viewList", "List", [], None),
@@ -223,6 +225,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
             *h = (*h + d).clamp(MIN_TRACK_H, MAX_TRACK_H);
             Ok(json!({"videoTrackHeight": tv.video_track_h, "audioTrackHeight": tv.audio_track_h}))
         }
+        "timeline.fitTrackHeights" => Ok(fit_heights(app)),
         "timeline.nextScreen" | "timeline.prevScreen" => {
             let tv = &mut app.ui.timeline;
             let w = (app.last_timeline_width.max(200.0) - tv.header_w) as f64;
@@ -349,6 +352,14 @@ fn play_range(app: &mut FilmcraftApp, preroll: bool) -> Result<Value, String> {
     app.playback.stop_at = Some(stop);
     app.playback.rest_at = rest_at;
     Ok(json!({"from": start.0, "to": stop.0}))
+}
+
+/// Fit Track Heights (#50): heights set by hand give way to the panel's height again, as a
+/// double-click on the video/audio divider does; Expand / Minimize All Tracks start over.
+fn fit_heights(app: &mut FilmcraftApp) -> Value {
+    app.ui.timeline.heights_by_hand = false;
+    app.ui.keys.saved_heights = None;
+    json!({"fitHeights": true})
 }
 
 fn all_heights(app: &mut FilmcraftApp, expand: bool) -> Value {
