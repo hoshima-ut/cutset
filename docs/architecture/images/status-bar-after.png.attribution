@@ -1,0 +1,7 @@
+asset:        status-bar-after.png
+title:        Cutset editor's status bar with the Selection tool's modifier key chips
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

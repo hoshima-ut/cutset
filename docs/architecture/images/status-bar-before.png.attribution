@@ -1,0 +1,7 @@
+asset:        status-bar-before.png
+title:        Cutset editor's status bar before the key chips, with a long hint sentence
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

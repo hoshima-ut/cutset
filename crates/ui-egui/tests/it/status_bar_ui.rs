@@ -1,12 +1,13 @@
-//! The status bar (#2295): its hint or message is a label, so it can be selected and copied (painted
-//! text could not), a click beside the text still dismisses a message, and a long message ends
-//! before the running job's progress instead of running under it.
+//! The status bar (#2295): its message is a label, so it can be selected and copied (painted text
+//! could not), a click beside the text still dismisses a message, and a long message ends before
+//! the running job's progress instead of running under it. With no message it shows the current
+//! tool's modifier keys as chips (#43).
 
 use std::sync::atomic::Ordering;
 
 use crate::support::{Drive, builder, demo_session, driver, launch, start, step};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use filmcraft_engine::Job;
 use serde_json::json;
 
@@ -101,13 +102,67 @@ fn a_status_message_can_be_selected_and_copied() {
     assert_eq!(d.app().ui.status, MESSAGE, "copying the message replaced it");
 }
 
+/// Whether the status bar's chip for `key` (`shift`, `alt`, `command`) reads as selected, by its
+/// spoken name.
+fn chip_selected(d: &mut Driver, key: &str) -> bool {
+    let (_, name) = d.element(&format!("status.key.{key}"));
+    d.harness.query_by_label(&name).unwrap_or_else(|| panic!("no chip named {name}")).accesskit_node().toggled() == Some(egui::accesskit::Toggled::True)
+}
+
+fn hold(d: &mut Driver, modifiers: Modifiers) {
+    d.harness.input_mut().events.push(Event::ModifiersChanged(modifiers));
+    d.frames(2);
+}
+
+/// With no message the bar names the tool and its modifier keys (#43): short chips in one line,
+/// no sentence, each named for assistive technology.
 #[test]
-fn the_hint_is_a_label_too() {
+fn the_bar_shows_the_tools_modifier_keys_in_one_line() {
     let mut d = Driver::new();
     assert!(d.app().ui.status.is_empty());
-    let (text, hint) = d.element("status.text");
-    assert!(hint.starts_with("Click to select"), "{hint}");
-    assert!(text.width() > 0.0 && d.harness.query_by_label(&hint).is_some());
+    assert!(!d.has("status.text"), "no hint sentence");
+    let (tool, name) = d.element("status.tool");
+    assert_eq!(name, "Selection Tool");
+    let keys: Vec<(Rect, String)> = ["shift", "alt", "command"].map(|k| d.element(&format!("status.key.{k}"))).into();
+    for (rect, spoken) in &keys {
+        assert!((rect.center().y - tool.center().y).abs() < 1.0 && rect.min.x > tool.max.x, "{spoken} is not on the tool's line after it");
+        assert!(d.harness.query_by_label(spoken).is_some(), "{spoken} is not in the accessibility tree");
+    }
+    assert!(keys[0].1.starts_with("Shift"), "{}", keys[0].1);
+    // another tool, other keys: the Razor's Shift cuts every track and nothing else changes it
+    d.app().ui.tool = filmcraft_ui_egui::state::Tool::Razor;
+    d.frames(2);
+    assert!(d.element("status.key.shift").1.ends_with("All Tracks"));
+    assert!(!d.has("status.key.alt") && !d.has("status.key.command"));
+    // a tool no key changes shows its name alone
+    d.app().ui.tool = filmcraft_ui_egui::state::Tool::Hand;
+    d.frames(2);
+    assert_eq!(d.element("status.tool").1, "Hand Tool");
+    assert!(d.ids("status.key.").is_empty());
+}
+
+#[test]
+fn holding_a_modifier_selects_its_chip_and_only_its_chip() {
+    let mut d = Driver::new();
+    assert_eq!((chip_selected(&mut d, "shift"), chip_selected(&mut d, "alt")), (false, false));
+    hold(&mut d, Modifiers::SHIFT);
+    assert_eq!((chip_selected(&mut d, "shift"), chip_selected(&mut d, "alt")), (true, false));
+    hold(&mut d, Modifiers::ALT);
+    assert_eq!((chip_selected(&mut d, "shift"), chip_selected(&mut d, "alt")), (false, true));
+    hold(&mut d, Modifiers::NONE);
+    assert!(!chip_selected(&mut d, "alt"));
+}
+
+/// A message takes the line and the chips come back when it is dismissed.
+#[test]
+fn a_message_takes_the_place_of_the_keys() {
+    let mut d = Driver::new();
+    d.app().ui.status = MESSAGE.into();
+    d.frames(2);
+    assert!(d.has("status.text") && !d.has("status.tool") && d.ids("status.key.").is_empty());
+    d.app().ui.status.clear();
+    d.frames(2);
+    assert!(!d.has("status.text") && d.has("status.key.shift"));
 }
 
 #[test]

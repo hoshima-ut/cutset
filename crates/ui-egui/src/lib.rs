@@ -88,6 +88,7 @@ pub mod sequence_shape;
 mod shuttle;
 pub mod source_playback;
 pub mod state;
+mod status_keys;
 pub mod theme;
 mod theme_cutset;
 mod theme_favorites;

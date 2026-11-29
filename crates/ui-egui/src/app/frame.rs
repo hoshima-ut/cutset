@@ -130,13 +130,18 @@ impl FilmcraftApp {
                 }
             }
         }
-        let hint = if !self.ui.status.is_empty() { self.ui.status.clone() } else { self.hint_text() };
         // the bar goes under the text and the job's controls, so they get their own clicks
         let resp = ui.interact(sb, egui::Id::unique("status-bar"), egui::Sense::click());
         if resp.clicked() {
             self.ui.status.clear();
         }
         let right = self.job_status(ui, sb, &t).unwrap_or(sb.max.x);
+        // no message: the current tool's modifier keys, as short chips (#43)
+        if self.ui.status.is_empty() {
+            crate::status_keys::show(self, ui, sb, sb.min.x + 10.0);
+            return;
+        }
+        let hint = self.ui.status.clone();
         // A label, not painted text, so a path or an error can be selected and copied (#2295);
         // too long a message ends in "…" before the job's progress and shows in full on hover.
         let text = egui::Rect::from_min_max(egui::pos2(sb.min.x + 10.0, sb.min.y), egui::pos2((right - 10.0).max(sb.min.x + 10.0), sb.max.y));
@@ -220,31 +225,6 @@ impl FilmcraftApp {
             self.watched_render = None;
         }
         Some(start)
-    }
-
-    /// Contextual hint for the status bar (Premiere shows tool/gesture hints here).
-    fn hint_text(&self) -> String {
-        let mac = cfg!(target_os = "macos");
-        match self.ui.tool {
-            state::Tool::Selection if mac => {
-                tl!("Click to select, or click in empty space and drag to marquee select. Use Shift, Opt, and Cmd for other options.")
-            }
-            state::Tool::Selection => tl!("Click to select, or click in empty space and drag to marquee select. Use Shift, Alt, and Ctrl for other options."),
-            state::Tool::TrackSelectForward => tl!("Click to select all clips to the right in all tracks. Shift-click for a single track."),
-            state::Tool::TrackSelectBackward => tl!("Click to select all clips to the left in all tracks. Shift-click for a single track."),
-            state::Tool::Ripple => tl!("Drag an edit point to ripple trim; later clips move to keep the gap closed."),
-            state::Tool::Rolling => tl!("Drag an edit point to roll it: the out of one clip and the in of the next move together."),
-            state::Tool::RateStretch => tl!("Drag an edge to change the clip's speed so it fills the new duration."),
-            state::Tool::Remix => tl!("Drag the edge of a music clip to remix it to the new duration at musically matching beats."),
-            state::Tool::Razor => tl!("Click to split a clip. Shift-click to split all tracks."),
-            state::Tool::Slip => tl!("Drag a clip to slip its source in/out without moving it."),
-            state::Tool::Slide => tl!("Drag a clip to slide it between its neighbours."),
-            state::Tool::Hand => tl!("Drag to scroll the timeline."),
-            state::Tool::Zoom if mac => tl!("Click to zoom in; Opt-click to zoom out."),
-            state::Tool::Zoom => tl!("Click to zoom in; Alt-click to zoom out."),
-            _ => "",
-        }
-        .to_string()
     }
 }
 
