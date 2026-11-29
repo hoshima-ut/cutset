@@ -497,6 +497,10 @@ pub const PREROLL_FRAMES: i64 = 6;
 pub const SCRUB_KEEP_S: f64 = 2.0;
 pub const PREROLL_TIMEOUT_S: f64 = 0.5;
 
+/// The priority of the frames a resting monitor asks for ahead of Play (#46): after the monitor's
+/// own picture and its reference frame.
+pub const PREROLL_PREFETCH_PRIO: u32 = 4;
+
 /// How many revisions behind the project a playing monitor's picture may be while the frame due
 /// is not ready at the current one (#1673). A value dragged during playback makes a revision per
 /// UI pass, so no frame was ever ready at the current revision and the picture froze until the
@@ -911,6 +915,26 @@ impl FrameServer {
             |k| k.target != target || (k.revision == rev && wanted(k, 0)),
             |k| k.target != target || (k.revision.saturating_add(PLAYING_REVISION_LAG) >= rev && k.revision <= rev && wanted(k, behind)),
         );
+    }
+
+    /// While the monitor rests on `key`'s frame (#46): asks, behind the monitor's own frames, for
+    /// the [`PREROLL_FRAMES`] frames playback starts on in either direction (up to `last`), at the
+    /// key's playing size, so Play finds them ready and starts the clock at once.
+    pub fn prefetch_preroll(&self, key: FrameKey, rate: filmcraft_time::FrameRate, scale: f32, project: &Arc<Project>, last: i64) {
+        let around = (0..PREROLL_FRAMES).flat_map(|i| [key.frame + i, key.frame - i]).filter(|f| (0..=last).contains(f));
+        for (i, f) in around.enumerate() {
+            let priority = PREROLL_PREFETCH_PRIO + (i as u32 / 2);
+            self.request_job(FrameRequest {
+                key: FrameKey { frame: f, ..key },
+                time: rate.tick_of(f),
+                scale,
+                project,
+                priority,
+                prefetch: true,
+                catch_up: None,
+                view: 0,
+            });
+        }
     }
 
     /// Whether playback can start at `key`: the next [`PREROLL_FRAMES`] frames (up to `last`)

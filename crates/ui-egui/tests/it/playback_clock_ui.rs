@@ -95,3 +95,36 @@ fn a_fallback_note_from_the_audio_device_reaches_the_status_bar() {
     }
     assert_eq!(h.state_mut().ui.status, note, "the note survives while playback runs");
 }
+
+/// #46: Play with the Program monitor at rest on the playhead's frame starts the clock in the call
+/// that took it: the picture on screen is the play's first frame, and the frames after it were
+/// asked for while the monitor rested. A Play that does not find them waits for its first frames.
+#[test]
+fn play_from_a_resting_monitor_starts_the_clock_at_once() {
+    let mut s = demo_session();
+    s.set_playhead(Tick::ZERO);
+    let mut app = FilmcraftApp::new(s);
+    app.audio = Some(Box::new(FakeOut { played: Arc::new(AtomicU64::new(0)), per_poll: 4_800, started: false, note: None }));
+    let mut h = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
+        filmcraft_ui_egui::framework::install_headless(&cc.egui_ctx);
+        app
+    });
+    h.step();
+    h.state_mut().play(1.0);
+    assert!(h.state().playback.preroll.is_some(), "nothing was asked for yet: Play waits for its first frames");
+    h.state_mut().stop();
+    // the paused picture, then the frames around it, decode on the workers
+    let t0 = std::time::Instant::now();
+    let mut started = false;
+    while !started && t0.elapsed() < std::time::Duration::from_secs(30) {
+        for _ in 0..100 {
+            h.step();
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        h.state_mut().play(1.0);
+        started = h.state().playback.preroll.is_none();
+        h.state_mut().stop();
+        h.state_mut().session.set_playhead(Tick::ZERO);
+    }
+    assert!(started, "Play from rest still waited for its first frames");
+}

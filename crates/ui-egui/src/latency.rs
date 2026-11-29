@@ -6,8 +6,11 @@
 //!   the display (the next `raw_input_hook`, which eframe runs after it painted the frame); this is
 //!   the frame with the playhead line, the value's digits or the selection box moved.
 //! - **content** (中身の遅れ): until the frame on which the Program monitor shows the picture due
-//!   (the playhead's frame at the project's revision) has been handed to the display. Only inputs
-//!   that change the picture due get one; others (a zoom) are counted as `unchanged`.
+//!   (the playhead's frame at the project's revision, moving or at rest) has been handed to the
+//!   display. Only inputs that change the picture due get one; others (a zoom) are counted as
+//!   `unchanged`. Starting or stopping the transport changes it (#46): Play is answered by the first
+//!   frame on which the playback clock runs and the monitor shows the playhead's frame, not by the
+//!   next frame of the media, which comes a frame period later whatever the app does.
 //!
 //! Time starts when the app takes the input (the `raw_input_hook` before the pass that handles it):
 //! the OS's delivery and, for a real device, the wait for the next frame to start are not in it.
@@ -54,11 +57,13 @@ impl Kind {
     }
 }
 
-/// The Program monitor's picture: a frame of the active sequence at a project revision.
+/// The Program monitor's picture: a frame of the active sequence at a project revision, and
+/// whether the playback clock moves it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Picture {
     pub frame: i64,
     pub revision: u64,
+    pub moving: bool,
 }
 
 /// One finished input.
@@ -163,6 +168,12 @@ impl Latency {
 
     /// One input the app took at `at`.
     pub fn input(&mut self, kind: Kind, at: Instant) {
+        // A picture that changes from here on is this input's: an earlier one whose pass left the
+        // picture as it was (a Stop after playback already ended) did not change it (#46).
+        for p in self.pending.iter_mut().filter(|p| p.cue_drawn && !p.changed && !p.content_drawn && !p.content_done) {
+            p.content_done = true;
+            self.unchanged += 1;
+        }
         if self.pending.len() >= PENDING {
             self.pending.pop_front();
             self.dropped += 1;
@@ -309,8 +320,8 @@ fn summary(mut v: Vec<f64>) -> Value {
 mod tests {
     use super::*;
 
-    const PIC: Picture = Picture { frame: 10, revision: 1 };
-    const NEXT: Picture = Picture { frame: 11, revision: 1 };
+    const PIC: Picture = Picture { frame: 10, revision: 1, moving: false };
+    const NEXT: Picture = Picture { frame: 11, revision: 1, moving: false };
 
     fn press() -> egui::Event {
         egui::Event::Key { key: egui::Key::ArrowRight, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }
@@ -370,6 +381,45 @@ mod tests {
         l.pass_end(t0 + UNCHANGED_AFTER, Some(PIC), Some(PIC));
         l.hook(t0 + UNCHANGED_AFTER);
         assert!(matches!(l.samples(), [Sample { content_ms: None, .. }]));
+        assert_eq!(l.report()["unchanged"], json!(1));
+    }
+
+    /// #46: Play is answered by the first frame shown with the clock running on the playhead's
+    /// frame, before the media's next frame is due.
+    #[test]
+    fn starting_the_transport_changes_the_picture_due() {
+        let mut l = Latency::default();
+        let t0 = Instant::now();
+        l.hook(t0);
+        l.pass_end(t0, Some(PIC), Some(PIC));
+        l.take_inputs(&[press()]);
+        // the pass that took the key waits for the first frames: the clock has not started
+        l.pass_end(t0 + Duration::from_millis(2), Some(PIC), Some(PIC));
+        l.hook(t0 + Duration::from_millis(5));
+        let playing = Picture { moving: true, ..PIC };
+        l.pass_end(t0 + Duration::from_millis(8), Some(playing), Some(playing));
+        l.hook(t0 + Duration::from_millis(12));
+        let [s] = l.samples() else { panic!("one sample: {:?}", l.samples()) };
+        assert!(s.content_ms.is_some_and(|c| c >= s.cue_ms), "{s:?}");
+        assert_eq!(l.report()["unchanged"], json!(0));
+    }
+
+    /// #46: a key that changed nothing does not take the picture of the key after it.
+    #[test]
+    fn a_later_input_s_picture_is_not_an_earlier_input_s() {
+        let mut l = Latency::default();
+        let t0 = Instant::now();
+        l.hook(t0);
+        l.pass_end(t0, Some(PIC), Some(PIC));
+        l.take_inputs(&[press()]);
+        l.pass_end(t0 + Duration::from_millis(2), Some(PIC), Some(PIC));
+        l.hook(t0 + Duration::from_millis(100));
+        l.take_inputs(&[press()]);
+        l.pass_end(t0 + Duration::from_millis(102), Some(NEXT), Some(NEXT));
+        l.hook(t0 + Duration::from_millis(110));
+        let mut contents: Vec<Option<f64>> = l.samples().iter().map(|s| s.content_ms).collect();
+        contents.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        assert!(matches!(contents[..], [None, Some(c)] if c < 100.0), "{:?}", l.samples());
         assert_eq!(l.report()["unchanged"], json!(1));
     }
 

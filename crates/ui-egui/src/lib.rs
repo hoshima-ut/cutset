@@ -184,6 +184,15 @@ pub struct Playback {
     /// s; negative = not yet stamped), and whether the Program monitor has them ready.
     pub preroll: Option<f64>,
     pub preroll_ready: bool,
+    /// The frame the Program monitor asked to start from and the last frame of the range, so the
+    /// clock checks readiness again when it runs, instead of a pass later (#46).
+    pub(crate) preroll_key: Option<(frames::FrameKey, i64)>,
+    /// While stopped with the playhead's frame on screen: the frame playback would start on at its
+    /// playing size, and the last frame, so Play starts the clock at once when its frames are
+    /// ready (#46).
+    pub(crate) resting: Option<(frames::FrameKey, i64)>,
+    /// The frame the Program monitor has shown since when (monotonic host s), before `resting`.
+    pub(crate) rest_since: Option<(frames::FrameKey, f64)>,
     /// The window was hidden (occluded/minimized) since the monitor last refreshed.
     pub hidden: bool,
     /// Forward playback stops here (Play In to Out, Play from Playhead to Out Point).

@@ -9,11 +9,16 @@
 //! When the ring does run dry (an underrun), the callback plays silence for the missing frames and
 //! counts them, and the mixer skips the same span, so sound stays locked to the picture.
 //!
+//! [`spawn_from`] also locks the start to the wall clock (#46): the picture starts moving when Play
+//! is pressed, and the device opens on its own thread, tens of milliseconds later. The first
+//! callback skips the sound of that wait, and [`AudioStats::clock_seconds`] counts it, so the
+//! clock runs on from where the wall clock got to and sound and picture stay together.
+//!
 //! Desktop only: the web build has no threads and keeps mixing in its callback.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How far ahead of the device the mixer keeps the ring (s). Edits made while playing are heard
 /// this much later.
@@ -35,6 +40,9 @@ pub struct AudioStats {
     /// Fewest frames left in the ring after a callback, once it first filled to the lead
     /// (`u64::MAX` until then).
     pub min_lead_frames: AtomicU64,
+    /// Frames of the start the first callback skipped because the device opened late
+    /// ([`spawn_from`]; `u64::MAX` until the first callback).
+    pub start_skip_frames: AtomicU64,
 }
 
 impl AudioStats {
@@ -43,6 +51,22 @@ impl AudioStats {
         self.underruns.store(0, Ordering::Relaxed);
         self.missing_frames.store(0, Ordering::Relaxed);
         self.min_lead_frames.store(u64::MAX, Ordering::Relaxed);
+        self.start_skip_frames.store(u64::MAX, Ordering::Release);
+    }
+
+    /// The play's clock in seconds, from the device's `played` frames at `sample_rate` and the start
+    /// its first callback skipped. Until the device has played anything the clock is `waited`, the
+    /// wall time since the play started, so the picture does not wait for the device.
+    pub fn clock_seconds(&self, played: u64, sample_rate: u32, waited: f64) -> f64 {
+        if sample_rate == 0 {
+            return waited.max(0.0);
+        }
+        match self.start_skip_frames.load(Ordering::Acquire) {
+            u64::MAX if played == 0 => waited.max(0.0),
+            // a device that plays without our callback (none should) keeps its own count
+            u64::MAX => played as f64 / f64::from(sample_rate),
+            skipped => played.saturating_add(skipped) as f64 / f64::from(sample_rate),
+        }
     }
 
     pub fn to_json(&self, sample_rate: u32) -> serde_json::Value {
@@ -108,6 +132,15 @@ impl Ring {
         self.read.store(r + (n * ch) as u64, Ordering::Release);
         n
     }
+
+    /// Consumer: drop up to `frames` whole frames of `ch` channels unplayed; returns how many went.
+    fn drop_frames(&self, frames: usize, ch: usize) -> usize {
+        let r = self.read.load(Ordering::Relaxed);
+        let avail = self.write.load(Ordering::Acquire).saturating_sub(r) as usize / ch.max(1);
+        let n = frames.min(avail);
+        self.read.store(r + (n * ch.max(1)) as u64, Ordering::Release);
+        n
+    }
 }
 
 /// Stops the mixing thread when the device callback that owns it is dropped (stream stopped).
@@ -123,7 +156,31 @@ impl Drop for StopOnDrop {
 /// thread, from `start`, and returns the device callback that plays it (`fill(buf, channels)`).
 /// The first block is mixed before this returns, so playback starts with sound. The thread runs
 /// until the returned callback is dropped.
-pub fn spawn<M>(mut mix: M, start: i64, sample_rate: u32, channels: usize, stats: Arc<AudioStats>) -> Box<dyn FnMut(&mut [f32], usize) + Send>
+pub fn spawn<M>(mix: M, start: i64, sample_rate: u32, channels: usize, stats: Arc<AudioStats>) -> Box<dyn FnMut(&mut [f32], usize) + Send>
+where
+    M: FnMut(i64, &mut [f32], usize) + Send + 'static,
+{
+    spawn_aligned(mix, start, sample_rate, channels, stats, false)
+}
+
+/// [`spawn`] for a play whose clock runs from when this returns (#46): the first device callback
+/// skips the sound due between then and itself, so sound plays where the wall clock is, and records
+/// the skip for [`AudioStats::clock_seconds`].
+pub fn spawn_from<M>(mix: M, start: i64, sample_rate: u32, channels: usize, stats: Arc<AudioStats>) -> Box<dyn FnMut(&mut [f32], usize) + Send>
+where
+    M: FnMut(i64, &mut [f32], usize) + Send + 'static,
+{
+    spawn_aligned(mix, start, sample_rate, channels, stats, true)
+}
+
+fn spawn_aligned<M>(
+    mut mix: M,
+    start: i64,
+    sample_rate: u32,
+    channels: usize,
+    stats: Arc<AudioStats>,
+    aligned: bool,
+) -> Box<dyn FnMut(&mut [f32], usize) + Send>
 where
     M: FnMut(i64, &mut [f32], usize) + Send + 'static,
 {
@@ -167,9 +224,18 @@ where
         }
     }
     let guard = StopOnDrop(stop);
+    let mut started = aligned.then(Instant::now);
     let mut primed = false;
+    let mut first = true;
     Box::new(move |buf: &mut [f32], dev_ch: usize| {
         let _keep = &guard;
+        if std::mem::take(&mut first) {
+            // the sound due while the device opened is skipped: what was mixed of it, then the rest
+            let late = started.take().map_or(0, |at| (at.elapsed().as_secs_f64() * f64::from(sample_rate)) as usize);
+            let dropped = ring.drop_frames(late, ch);
+            skip.fetch_add((late - dropped) as u64, Ordering::AcqRel);
+            stats.start_skip_frames.store(late as u64, Ordering::Release);
+        }
         stats.callbacks.fetch_add(1, Ordering::Relaxed);
         // a device wider or narrower than the mix (it changed since `channels` was read) still
         // plays the channels both have

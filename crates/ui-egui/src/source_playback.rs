@@ -189,7 +189,7 @@ impl FilmcraftApp {
 
                 audio.stop();
                 #[cfg(not(target_arch = "wasm32"))]
-                let fill = crate::play_ahead::spawn(mix, cursor, sr, audio.channels(), self.source_playback.clock.audio_stats.clone());
+                let fill = crate::play_ahead::spawn_from(mix, cursor, sr, audio.channels(), self.source_playback.clock.audio_stats.clone());
                 #[cfg(target_arch = "wasm32")]
                 let fill = {
                     let (mix, mut cursor) = (mix, cursor);
@@ -215,7 +215,7 @@ impl FilmcraftApp {
 
                 audio.stop();
                 #[cfg(not(target_arch = "wasm32"))]
-                let fill = crate::play_ahead::spawn(mix, cursor, sr, audio.channels(), self.source_playback.clock.audio_stats.clone());
+                let fill = crate::play_ahead::spawn_from(mix, cursor, sr, audio.channels(), self.source_playback.clock.audio_stats.clone());
                 #[cfg(target_arch = "wasm32")]
                 let fill = {
                     let (mut mix, mut cursor) = (mix, cursor);
@@ -304,7 +304,7 @@ impl FilmcraftApp {
             self.ui.status = "Source audio output stopped responding: playing without sound (check Settings > Audio Hardware)".into();
         }
         let elapsed = match reading {
-            Some((frames, sr)) if clock.audio_clock && sr > 0 => frames as f64 / f64::from(sr),
+            Some((frames, sr)) if clock.audio_clock && sr > 0 => clock.audio_seconds(frames, sr, (now - clock.anchor_time).max(0.0)),
             _ => (now - clock.anchor_time).max(0.0),
         };
         let next = Tick(clock.anchor_tick.0.saturating_add(Tick::from_seconds_f64(elapsed * clock.speed).0));

@@ -24,10 +24,16 @@ use filmcraft_ui_egui::{AudioDevices, AudioOut};
 /// The playback mixer callback handed to [`AudioOut::start`].
 type Fill = Box<dyn FnMut(&mut [f32], usize) + Send>;
 
+/// The playback output. The stream lives on its own thread (#46): opening and closing a CoreAudio
+/// stream takes 30-50 ms (measured), which made every Play and Stop miss frames on the UI thread.
+/// The UI posts the mixer and returns; the played-frame clock and the stream's health are shared
+/// atomics, and `play_ahead::spawn_from` skips the sound of the wait for the device.
 pub struct CpalOut {
-    stream: Option<cpal::Stream>,
-    /// The running playback's mixer, shared with the stream so a restarted stream continues it.
-    fill: Option<Arc<Mutex<Fill>>>,
+    tx: Sender<PlayCmd>,
+    /// A stream was asked for and not stopped since.
+    running: bool,
+    /// The current play's clock and health; each start gets new ones, so a stream still closing
+    /// on the thread never counts into the next play's clock.
     played: Arc<AtomicU64>,
     health: Arc<Health>,
     watchdog: Watchdog,
@@ -39,11 +45,27 @@ pub struct CpalOut {
     /// Sequence sample rate for "Attempt to force hardware to document sample rate".
     document_rate: Option<u32>,
     /// Status-bar note: the host's default device could not be opened and a fallback device is
-    /// in use, or no output device was found (playing without sound).
-    note: Option<Note>,
+    /// in use, or no output device was found (playing without sound). The thread updates it.
+    note: Arc<Mutex<Option<Note>>>,
     /// The fallback picked when the default device could not be opened, as (host, device) names,
     /// so later lookups (`devices`, `configure`, `start`) reuse it instead of probing every PCM.
-    fallback: Mutex<Option<(String, String)>>,
+    fallback: Arc<Mutex<Option<(String, String)>>>,
+}
+
+/// What the playback thread is asked to do.
+enum PlayCmd {
+    /// Open a stream playing `fill` into `played`, reporting on `health`.
+    Start {
+        fill: Arc<Mutex<Fill>>,
+        played: Arc<AtomicU64>,
+        health: Arc<Health>,
+    },
+    Stop,
+    /// Replace a dropped stream with a new one on the same mixer, clock and format.
+    Restart {
+        expect: (u32, u16),
+    },
+    Configure(AudioHardwarePrefs, Option<u32>),
 }
 
 /// A hardware note for the status bar, translated when it is shown.
@@ -231,7 +253,7 @@ fn output_device(h: &cpal::Host, name: &str, cache: &Mutex<Option<(String, Strin
 impl CpalOut {
     pub fn new() -> Self {
         let host = cpal::default_host();
-        let fallback = Mutex::new(None);
+        let fallback = Arc::new(Mutex::new(None));
         let choice = output_device(&host, "", &fallback);
         let cfg = choice.as_ref().and_then(|c| c.device.default_output_config().ok());
         let note = match choice {
@@ -241,9 +263,15 @@ impl CpalOut {
                 Some(Note::NoDevice)
             }
         };
+        let note = Arc::new(Mutex::new(note));
+        let (tx, rx) = channel();
+        let thread = PlayThread { hw: AudioHardwarePrefs::default(), document_rate: None, note: note.clone(), fallback: fallback.clone() };
+        if let Err(e) = std::thread::Builder::new().name("filmcraft-audio-out".into()).spawn(move || thread.run(rx)) {
+            log::warn!("the audio output thread could not start: {e}");
+        }
         Self {
-            stream: None,
-            fill: None,
+            tx,
+            running: false,
             played: Arc::new(AtomicU64::new(0)),
             health: Arc::new(Health::default()),
             watchdog: Watchdog::default(),
@@ -262,15 +290,91 @@ impl CpalOut {
         stream_config(&self.hw, self.document_rate, dev)
     }
 
+    /// Posts `cmd` to the playback thread; with the thread gone the play goes on without sound.
+    fn send(&self, cmd: PlayCmd) {
+        if self.tx.send(cmd).is_err() {
+            log::warn!("the audio output thread is gone");
+            self.health.failed.store(true, Ordering::SeqCst);
+        }
+    }
+
+    fn lock_note(&self) -> std::sync::MutexGuard<'_, Option<Note>> {
+        self.note.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// The playback thread: owns the stream (cpal's `Stream` is `!Send`).
+struct PlayThread {
+    hw: AudioHardwarePrefs,
+    document_rate: Option<u32>,
+    note: Arc<Mutex<Option<Note>>>,
+    fallback: Arc<Mutex<Option<(String, String)>>>,
+}
+
+/// The stream the playback thread runs, with the mixer, clock and health it plays into.
+struct Playing {
+    stream: Option<cpal::Stream>,
+    fill: Arc<Mutex<Fill>>,
+    played: Arc<AtomicU64>,
+    health: Arc<Health>,
+}
+
+impl PlayThread {
+    fn run(mut self, rx: Receiver<PlayCmd>) {
+        let mut playing: Option<Playing> = None;
+        while let Ok(cmd) = rx.recv() {
+            // Keys pressed again before the device opened: only the newest start or stop runs.
+            let mut cmds = vec![cmd];
+            cmds.extend(rx.try_iter());
+            let last_transport = cmds.iter().rposition(|c| matches!(c, PlayCmd::Start { .. } | PlayCmd::Stop));
+            for (i, cmd) in cmds.into_iter().enumerate() {
+                match cmd {
+                    PlayCmd::Configure(hw, rate) => {
+                        self.hw = hw;
+                        self.document_rate = rate;
+                    }
+                    PlayCmd::Start { .. } | PlayCmd::Stop if Some(i) != last_transport => {}
+                    PlayCmd::Restart { .. } if last_transport.is_some_and(|t| t > i) => {}
+                    PlayCmd::Stop => playing = None,
+                    PlayCmd::Start { fill, played, health } => {
+                        // the old stream goes first: only one stream ever runs a mixer
+                        drop(playing.take());
+                        let stream = self.open(&fill, &played, &health, None);
+                        playing = Some(Playing { stream, fill, played, health });
+                    }
+                    PlayCmd::Restart { expect } => {
+                        if let Some(p) = playing.as_mut() {
+                            p.stream = None;
+                            p.health.clear_errors();
+                            p.stream = self.open(&p.fill, &p.played, &p.health, Some(expect));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Opens the configured output device playing `fill`; a failure fails the play's `health`, so
+    /// the UI plays on without sound and retries.
+    fn open(&self, fill: &Arc<Mutex<Fill>>, played: &Arc<AtomicU64>, health: &Arc<Health>, expect: Option<(u32, u16)>) -> Option<cpal::Stream> {
+        match self.try_open(fill.clone(), played.clone(), health.clone(), expect) {
+            Ok(stream) => Some(stream),
+            Err(e) => {
+                log::warn!("audio output unavailable: {e}");
+                health.failed.store(true, Ordering::SeqCst);
+                None
+            }
+        }
+    }
+
     /// Open the configured output device and play `fill` on it. `expect` is the (sample rate,
     /// channels) a restarted stream must keep: the mixer was set up for them.
-    fn open(&mut self, fill: Arc<Mutex<Fill>>, expect: Option<(u32, u16)>) -> Result<(), String> {
+    fn try_open(&self, fill: Arc<Mutex<Fill>>, played: Arc<AtomicU64>, health: Arc<Health>, expect: Option<(u32, u16)>) -> Result<cpal::Stream, String> {
         let host = host(&self.hw.device_class);
         let DeviceChoice { device: dev, fallback } = output_device(&host, &self.hw.default_output, &self.fallback).ok_or("no output device")?;
-        self.note = fallback;
-        let cfg = self.config(&dev)?;
-        let channels = cfg.channels() as usize;
-        if channels == 0 || cfg.sample_rate().0 == 0 {
+        *self.note.lock().unwrap_or_else(PoisonError::into_inner) = fallback;
+        let cfg = stream_config(&self.hw, self.document_rate, &dev)?;
+        if cfg.channels() == 0 || cfg.sample_rate().0 == 0 {
             return Err("the output device returned an invalid channel count or sample rate".into());
         }
         if let Some((rate, ch)) = expect
@@ -284,22 +388,9 @@ impl CpalOut {
         {
             config.buffer_size = cpal::BufferSize::Fixed(self.hw.buffer_size);
         }
-        self.rate = cfg.sample_rate().0;
-        self.channels = cfg.channels();
-        let stream = stream_for(&dev, &config, cfg.sample_format(), fill, self.played.clone(), self.health.clone())?;
+        let stream = stream_for(&dev, &config, cfg.sample_format(), fill, played, health)?;
         stream.play().map_err(|e| e.to_string())?;
-        self.stream = Some(stream);
-        Ok(())
-    }
-
-    /// Replace a dropped stream with a new one on the same mixer, clock and format.
-    fn restart(&mut self) -> Result<(), String> {
-        let fill = self.fill.clone().ok_or("nothing is playing")?;
-        let expect = (self.rate, self.channels);
-        // The old stream (and its audio thread) goes first: only one stream ever runs the mixer.
-        self.stream = None;
-        self.health.clear_errors();
-        self.open(fill, Some(expect))
+        Ok(stream)
     }
 }
 
@@ -421,21 +512,23 @@ fn convert_samples<T: cpal::Sample + cpal::FromSample<f32>>(input: &[f32], outpu
 
 impl AudioOut for CpalOut {
     fn start(&mut self, fill: Box<dyn FnMut(&mut [f32], usize) + Send>) -> Result<u32, String> {
-        self.stop();
-        self.played.store(0, Ordering::SeqCst);
+        if matches!(*self.lock_note(), Some(Note::NoDevice)) {
+            return Err("no output device".into());
+        }
+        self.played = Arc::new(AtomicU64::new(0));
         self.health = Arc::new(Health::default());
         self.watchdog.reset(self.epoch.elapsed());
-        let fill = Arc::new(Mutex::new(fill));
-        self.open(fill.clone(), None)?;
-        self.fill = Some(fill);
+        self.running = true;
+        self.send(PlayCmd::Start { fill: Arc::new(Mutex::new(fill)), played: self.played.clone(), health: self.health.clone() });
         Ok(self.rate)
     }
     fn stop(&mut self) {
-        self.stream = None;
-        self.fill = None;
+        if std::mem::take(&mut self.running) {
+            self.send(PlayCmd::Stop);
+        }
     }
     fn recover(&mut self) {
-        if self.stream.is_none() || self.health.failed.load(Ordering::SeqCst) {
+        if !self.running || self.health.failed.load(Ordering::SeqCst) {
             return;
         }
         let lost = self.health.lost.swap(false, Ordering::SeqCst);
@@ -444,11 +537,7 @@ impl AudioOut for CpalOut {
             Verdict::Healthy => {}
             Verdict::Restart => {
                 log::warn!("the audio output stream {}; restarting it", if lost { "lost its device" } else { "stopped after an error" });
-                if let Err(e) = self.restart() {
-                    log::warn!("the audio output stream could not be restarted: {e}");
-                    self.stream = None;
-                    self.health.failed.store(true, Ordering::SeqCst);
-                }
+                self.send(PlayCmd::Restart { expect: (self.rate, self.channels) });
             }
             Verdict::GiveUp => {
                 log::warn!("the audio output stream keeps failing ({MAX_RESTARTS} restarts within {} s)", RESTART_WINDOW.as_secs());
@@ -463,7 +552,7 @@ impl AudioOut for CpalOut {
         self.channels as usize
     }
     fn played_frames(&self) -> Option<u64> {
-        self.stream.as_ref().filter(|_| !self.health.failed.load(Ordering::SeqCst)).map(|_| self.played.load(Ordering::SeqCst))
+        (self.running && !self.health.failed.load(Ordering::SeqCst)).then(|| self.played.load(Ordering::SeqCst))
     }
     fn devices(&self) -> AudioDevices {
         let h = host(&self.hw.device_class);
@@ -476,6 +565,7 @@ impl AudioOut for CpalOut {
     fn configure(&mut self, hw: &AudioHardwarePrefs, document_rate: Option<u32>) {
         self.hw = hw.clone();
         self.document_rate = document_rate;
+        self.send(PlayCmd::Configure(hw.clone(), document_rate));
         // the rate playback mixes at must be known before `start`
         let host = host(&self.hw.device_class);
         if let Some(choice) = output_device(&host, &self.hw.default_output, &self.fallback)
@@ -483,11 +573,11 @@ impl AudioOut for CpalOut {
         {
             self.rate = cfg.sample_rate().0;
             self.channels = cfg.channels();
-            self.note = choice.fallback;
+            *self.lock_note() = choice.fallback;
         }
     }
     fn note(&self) -> Option<String> {
-        self.note.as_ref().map(Note::text)
+        self.lock_note().as_ref().map(Note::text)
     }
 }
 

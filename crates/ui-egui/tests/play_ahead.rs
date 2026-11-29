@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use filmcraft_ui_egui::play_ahead::{AudioStats, BLOCK_FRAMES, LEAD_S, spawn};
+use filmcraft_ui_egui::play_ahead::{AudioStats, BLOCK_FRAMES, LEAD_S, spawn, spawn_from};
 
 const SR: u32 = 48_000;
 const PERIOD: usize = 512;
@@ -125,4 +125,37 @@ fn the_ring_keeps_no_more_than_the_lead() {
     std::thread::sleep(Duration::from_millis(100));
     let lead_blocks = (SR as f64 * LEAD_S / BLOCK_FRAMES as f64).ceil() as u64;
     assert!(calls.load(Ordering::Relaxed) <= lead_blocks + 1, "mixed {} blocks", calls.load(Ordering::Relaxed));
+}
+
+/// #46: the picture starts when Play is pressed and the device opens later on its own thread. The
+/// first callback skips the sound of that wait and the clock counts it: the frame the clock names
+/// and the frame heard stay together, and the offset between them does not grow.
+#[test]
+fn a_device_that_opens_late_plays_where_the_clock_is() {
+    let stats = Arc::new(AudioStats::default());
+    let mut fill = spawn_from(frame_numbers(Duration::ZERO, Arc::default()), 0, SR, 2, stats.clone());
+    let started = Instant::now();
+    std::thread::sleep(Duration::from_millis(40));
+    let waited = started.elapsed().as_secs_f64();
+    assert!(stats.clock_seconds(0, SR, waited) >= waited, "until the device calls back the clock is the wall clock");
+    let period = Duration::from_secs_f64(PERIOD as f64 / SR as f64);
+    let mut played = 0u64;
+    let mut offsets = Vec::new();
+    let mut first_heard = None;
+    for _ in 0..40 {
+        let mut buf = vec![f32::NAN; PERIOD * 2];
+        fill(&mut buf, 2);
+        let heard = f64::from(buf[0]);
+        first_heard.get_or_insert(heard);
+        // the clock before this callback names the first frame it plays
+        let clock = stats.clock_seconds(played, SR, 0.0) * f64::from(SR);
+        played += PERIOD as u64;
+        offsets.push(clock - heard);
+        std::thread::sleep(period);
+    }
+    assert!(first_heard.is_some_and(|f| f >= (waited * f64::from(SR)).floor()), "the sound of the wait was skipped: {first_heard:?} after {waited}");
+    assert_eq!(stats.underruns.load(Ordering::Relaxed), 0);
+    let (start, end) = (offsets[0].abs(), offsets[offsets.len() - 1].abs());
+    let spread = offsets.iter().copied().fold(f64::MIN, f64::max) - offsets.iter().copied().fold(f64::MAX, f64::min);
+    assert!(end <= start && spread < PERIOD as f64, "sound and clock drift apart: {offsets:?}");
 }

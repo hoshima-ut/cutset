@@ -26,6 +26,67 @@ pub enum Which {
     Program,
 }
 
+/// What [`rest_for_play`] reads of the monitor's pass.
+struct Rest {
+    /// The frame asked for, at the paused size.
+    key: FrameKey,
+    playing: bool,
+    /// The picture on screen is `key`'s.
+    exact: bool,
+    /// Frame pixels per screen pixel, as for the paused size.
+    screen_scale: f32,
+    rate: filmcraft_time::FrameRate,
+    last: i64,
+}
+
+/// How long the Program monitor shows the playhead's frame, with no button held, before it asks
+/// for the frames Play starts on: a scrub or a value drag that passes through never asks.
+const REST_S: f64 = 0.1;
+
+/// Remembers the frame Play would start on while the Program monitor rests on the playhead's
+/// frame, at the size playback renders, and asks for the frames around it once per position
+/// (#46); nothing while playing, while a button is held (a drag), or before the picture is the
+/// playhead's and has stayed so for [`REST_S`].
+fn rest_for_play(
+    app: &mut FilmcraftApp,
+    ctx: &egui::Context,
+    which: Which,
+    r: Rest,
+    mv: &crate::state::MonitorView,
+    project: &std::sync::Arc<filmcraft_project::Project>,
+) {
+    if which != Which::Program {
+        return;
+    }
+    let held = ctx.input(|i| i.pointer.any_down());
+    if r.playing || !r.exact || held {
+        // a press starts a scrub or a drag: the frames asked for at rest must not hold its decodes back
+        if app.playback.resting.take().is_some() && held && !r.playing {
+            app.frames.stop_prefetch();
+        }
+        app.playback.rest_since = None;
+        return;
+    }
+    let scale = quantize_scale(mv.effective_res(true).scale().min(r.screen_scale.max(1.0 / 32.0)));
+    let draft = crate::frames::draft_playback(true, scale, app.session.prefs.playback.draft_decode);
+    let key = FrameKey { size: (scale * 1000.0) as u32, draft, ..r.key };
+    if app.playback.resting.is_some_and(|(k, _)| k == key) {
+        return;
+    }
+    let now = app.now();
+    match app.playback.rest_since {
+        Some((k, since)) if k == key && now - since >= REST_S => {
+            app.frames.prefetch_preroll(key, r.rate, scale, project, r.last);
+            app.playback.resting = Some((key, r.last));
+        }
+        Some((k, _)) if k == key => ctx.request_repaint_after(std::time::Duration::from_secs_f64(REST_S)),
+        _ => {
+            app.playback.rest_since = Some((key, now));
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(REST_S));
+        }
+    }
+}
+
 /// What the monitor's picture block draws this frame.
 struct PictureCtx {
     target: Target,
@@ -90,7 +151,9 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
         let preroll = which == Which::Program && app.playback.preroll.is_some();
         app.frames.schedule_playback(key, rate, scale, &project, speed, preroll);
         if preroll {
-            app.playback.preroll_ready = app.frames.preroll_ready(key, app.playback.speed, rate.frame_at(duration) - 1);
+            let last = rate.frame_at(duration) - 1;
+            app.playback.preroll_ready = app.frames.preroll_ready(key, app.playback.speed, last);
+            app.playback.preroll_key = Some((key, last));
         }
     } else {
         app.frames.request(key, rate.tick_of(frame), scale, &project, 0);
@@ -132,6 +195,7 @@ fn draw_picture(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, mv: &cr
     if !playing && !exact {
         app.monitor_inexact = true;
     }
+    rest_for_play(app, &ctx, which, Rest { key, playing, exact, screen_scale, rate, last: rate.frame_at(duration) - 1 }, mv, &project);
     if playing {
         let clock = if which == Which::Program { &mut app.playback } else { &mut app.source_playback.clock };
         if std::mem::take(&mut clock.hidden) {

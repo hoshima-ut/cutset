@@ -346,6 +346,12 @@ file ──► codecs (MP4/MOV, MKV, audio)        demux + decode, GOP-aware see
   prioritised jobs: the frame on screen first, then playback prefetch, then thumbnails. The UI never
   decodes. It shows the exact frame when it is ready and holds the nearest cached frame meanwhile.
   Play waits for the first frames (`PREROLL_FRAMES`, at most 0.5 s) before starting the clock.
+  While the Program monitor rests on the playhead's frame it asks, behind its own picture, for the
+  frames playback starts on in either direction at the playing size, so Play usually finds them
+  ready and starts the clock in the pass that took the key (#46). The desktop playback stream opens
+  and closes on its own thread (`apps/filmcraft/src/audio.rs`); until its first callback the wall
+  clock runs the picture, and that callback skips the sound of the wait
+  (`play_ahead::spawn_from`), so sound and picture start together.
   Every refresh, `schedule_playback` asks for the next frames and drops (or cancels, through
   `filmcraft_media::cancel`) jobs for frames the playhead has passed; a new on-screen frame
   replaces the one asked for before (scrubbing); Stop cancels the prefetch. When frames cost more

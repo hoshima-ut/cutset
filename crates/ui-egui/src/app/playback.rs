@@ -5,6 +5,24 @@ use crate::state;
 #[cfg(test)]
 use filmcraft_engine::Session;
 
+impl super::Playback {
+    /// Seconds the audio clock has played at `sample_rate` after `played` device frames, with
+    /// `waited` the wall time since the clock's anchor. On the desktop the device opens on its own
+    /// thread and its first callback skips the sound of that wait (`play_ahead::spawn_from`), so
+    /// until then the wall clock runs the picture (#46); the web plays from its first callback.
+    pub(crate) fn audio_seconds(&self, played: u64, sample_rate: u32, waited: f64) -> f64 {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.audio_stats.clock_seconds(played, sample_rate, waited)
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = waited;
+            if sample_rate == 0 { 0.0 } else { played as f64 / f64::from(sample_rate) }
+        }
+    }
+}
+
 impl FilmcraftApp {
     // ---------------------------------------------------------------- playback
 
@@ -56,11 +74,19 @@ impl FilmcraftApp {
         self.playback.smooth_playhead = None;
         self.playback.preroll = Some(-1.0);
         self.playback.preroll_ready = false;
+        self.playback.preroll_key = None;
         if let Some(a) = self.audio.as_mut() {
             a.stop();
         }
         self.playback.audio_clock = false;
         self.playback.audio_retry_at = 0.0;
+        // The Program monitor rests on this frame and the frames after it are ready: the picture
+        // on screen is the first frame of the play, so the clock starts now (#46).
+        let frame = self.session.sequence_rate().frame_at(self.session.playhead());
+        let resting = self.playback.resting.filter(|(key, _)| key.frame == frame && key.revision == self.session.revision);
+        if self.ui.mode == state::Mode::Edit && resting.is_some_and(|(key, last)| self.frames.preroll_ready(key, speed, last)) {
+            self.end_preroll(self.now());
+        }
     }
 
     /// Start the clock (and audio) once the first frames are ready or the preroll timed out.
@@ -195,7 +221,7 @@ impl FilmcraftApp {
         a.stop();
         // Desktop: mix ahead on a thread so the device callback never waits on decoding.
         #[cfg(not(target_arch = "wasm32"))]
-        let fill = play_ahead::spawn(mix, cursor, sr, a.channels(), self.playback.audio_stats.clone());
+        let fill = play_ahead::spawn_from(mix, cursor, sr, a.channels(), self.playback.audio_stats.clone());
         #[cfg(target_arch = "wasm32")]
         let fill = {
             let (mut mix, mut cursor) = (mix, cursor);
@@ -272,7 +298,10 @@ impl FilmcraftApp {
         if let Some(since) = self.playback.preroll {
             let since = if since < 0.0 { now } else { since };
             self.playback.preroll = Some(since);
-            if self.playback.preroll_ready || now - since >= frames::PREROLL_TIMEOUT_S {
+            // the frames the monitor asked for last pass may be ready by now: start this pass
+            let ready =
+                self.playback.preroll_ready || self.playback.preroll_key.is_some_and(|(key, last)| self.frames.preroll_ready(key, self.playback.speed, last));
+            if ready || now - since >= frames::PREROLL_TIMEOUT_S {
                 self.end_preroll(now);
             } else {
                 ctx.request_repaint();
@@ -317,7 +346,7 @@ impl FilmcraftApp {
             } else if now - self.playback.audio_seen.1 >= AUDIO_STALL_S {
                 // the device stopped consuming samples: continue from where the audio got to on
                 // the wall clock, without sound
-                let played = if sr > 0 { f as f64 / sr as f64 } else { 0.0 };
+                let played = self.playback.audio_seconds(f, sr, now - self.playback.anchor_time);
                 self.playback.anchor_tick += Tick::from_seconds_f64(played * self.playback.speed);
                 self.playback.anchor_time = now;
                 self.playback.audio_clock = false;
@@ -329,7 +358,7 @@ impl FilmcraftApp {
             }
         }
         let elapsed = match reading {
-            Some((f, sr)) if self.playback.audio_clock && sr > 0 => f as f64 / sr as f64,
+            Some((f, sr)) if self.playback.audio_clock && sr > 0 => self.playback.audio_seconds(f, sr, now - self.playback.anchor_time),
             _ => now - self.playback.anchor_time,
         };
         let t = self.playback.anchor_tick + Tick::from_seconds_f64(elapsed * self.playback.speed);

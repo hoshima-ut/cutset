@@ -458,8 +458,14 @@ impl FilmcraftApp {
     /// due, and come back as soon as a waiting input needs another frame.
     fn latency_pass_end(&mut self, ctx: &egui::Context) {
         let revision = self.session.revision;
-        let due = self.session.active_sequence().map(|q| crate::latency::Picture { frame: q.settings.frame_rate.frame_at(self.session.playhead()), revision });
-        let shown = self.program_picture().map(|k| crate::latency::Picture { frame: k.frame, revision: k.revision });
+        // the clock runs once the preroll is over (#46)
+        let moving = self.playback.playing && self.playback.preroll.is_none();
+        let due = self.session.active_sequence().map(|q| crate::latency::Picture {
+            frame: q.settings.frame_rate.frame_at(self.session.playhead()),
+            revision,
+            moving,
+        });
+        let shown = self.program_picture().map(|k| crate::latency::Picture { frame: k.frame, revision: k.revision, moving });
         match self.latency.pass_end(web_time::Instant::now(), due, shown) {
             Some(std::time::Duration::ZERO) => ctx.request_repaint(),
             Some(after) => ctx.request_repaint_after(after),
