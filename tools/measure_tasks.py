@@ -234,6 +234,11 @@ def replaced(ctx):
 def captions_script(version, route):
     steps = []
     for n, (reading, conversions, text) in enumerate(CAPTION_EDITS):
+        if n > 0 and version == "main" and route == "keys":
+            # Tab keeps the text and selects the next caption's whole text (#45); the screen does
+            # not show it, so the screen route still picks each caption
+            steps += [key("Tab", f"{n + 1}枚目へ"), ime(reading, text, conversions)]
+            continue
         steps += [click(caption(n), f"{n + 1}枚目を選ぶ"), click("properties.caption.text", "文言の欄"),
                   key("Cmd+A", "全選択"), ime(reading, text, conversions)]
     return steps + [click("timeline.ruler", "欄の外をクリックして確定"), wait("5枚目の確定", replaced)]

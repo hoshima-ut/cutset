@@ -7,7 +7,9 @@
 //!   paragraph-text layer whose box is the dragged rectangle; click on a text layer → caret at
 //!   the click. Typing edits the text (one undo step per typing session); arrows, Home/End,
 //!   Shift-selection, ⌘A, ⌘C/⌘X/⌘V, Return (new line) and Esc (stop editing) work as in a text
-//!   field. Double-clicking a text layer with the Selection tool also edits it.
+//!   field. Tab / Shift+Tab go on to the next or previous text layer on the timeline with its
+//!   text selected (`title_step`). Double-clicking a text layer with the Selection tool also
+//!   edits it.
 //! - **Selection tool:** click selects a layer (bounding box with handles and anchor point); drag
 //!   moves it; drag the anchor point to move that alone. What a handle does depends on the layer
 //!   (see `HandleDrag`): point text scales about its anchor point, a paragraph-text box is
@@ -45,6 +47,7 @@ mod layer_identity;
 mod overlay;
 mod properties;
 mod text_edit;
+mod title_step;
 
 pub use canvas::visible_layers;
 pub(crate) use canvas::{frame_to_screen, unscale};

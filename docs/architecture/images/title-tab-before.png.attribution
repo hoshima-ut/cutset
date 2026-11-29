@@ -1,0 +1,7 @@
+asset:        title-tab-before.png
+title:        Cutset editor editing a title on the Program monitor, before Tab (#45)
+author:       Cutset contributors
+source:       Rendered by the Cutset UI test harness (FILMCRAFT_UI_SHOTS) with the built-in demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

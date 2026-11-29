@@ -108,6 +108,7 @@ mod timeline_transition_size_ui;
 mod timeline_transition_snap_ui;
 mod timeline_trim_ui;
 mod timeline_work_area_ui;
+mod title_tab_ui;
 mod track_color_ui;
 mod track_select_drag_ui;
 mod transcript_ui;

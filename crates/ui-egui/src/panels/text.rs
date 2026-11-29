@@ -502,6 +502,17 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     bui.label(egui::RichText::new(tl!("Text")).size(12.0).color(t.text_dim));
     let key = egui::Id::unique(("props-cap-text", c.id.0));
     let mut buf = bui.data(|d| d.get_temp::<String>(key)).unwrap_or_else(|| c.text.clone());
+    // Tab goes on to the next caption with its text selected (#45)
+    crate::panels::caption_step::take_focus(&bui, c.id.0, key.with("te"), &c.text);
+    if let Some(forward) = crate::panels::caption_step::tab_pressed(&bui, key.with("te"))
+        && let Some(track) = seq.caption_tracks.get(track_idx)
+        && let Some(moves) = crate::panels::caption_step::step(&bui, track, c.id, forward)
+    {
+        if buf != c.text {
+            actions.push(("captions.setText".into(), json!({"caption": c.id.0, "text": std::mem::replace(&mut buf, c.text.clone())})));
+        }
+        actions.extend(moves);
+    }
     let resp = crate::widgets::accessible_name(
         bui.add(egui::TextEdit::multiline(&mut buf).id(key.with("te")).desired_rows(3).desired_width(bui.available_width()).font(Tokens::ui(12.5))),
         "Caption text",

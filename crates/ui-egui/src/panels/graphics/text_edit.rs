@@ -33,6 +33,8 @@ struct TextEditState {
     changed: bool,
     stop: bool,
     custom_mutations: bool,
+    /// Tab (`true`) or Shift+Tab (`false`): end this edit and edit the next or previous text (#45).
+    step: Option<bool>,
 }
 
 impl TextEditState {
@@ -255,7 +257,8 @@ fn apply_moved_caret(app: &mut FilmcraftApp, state: &mut TextEditState, moved: O
 
 /// Apply one non-IME key press to the local edit: Enter/Backspace/Delete mutate text,
 /// Command+A selects all and arrows/Home/End move the caret. Text edits mark an application
-/// mutation; Escape stops editing and suspends IME input. Only Escape returns `Skip`.
+/// mutation; Escape stops editing and suspends IME input, and Tab / Shift+Tab also go on to the
+/// next or previous text. Only Escape and Tab return `Skip`.
 fn apply_key_event(
     app: &mut FilmcraftApp,
     ui: &egui::Ui,
@@ -272,6 +275,14 @@ fn apply_key_event(
             // not still be inserted after the user cancelled.
             state.stop = true;
             state.custom_mutations = false;
+            app.suspend_ime_input(ui.ctx());
+            return EventFlow::Skip;
+        }
+        // the input method keeps Tab while it composes, so this is never a conversion key
+        egui::Key::Tab if !modifiers.command && !modifiers.alt => {
+            state.stop = true;
+            state.custom_mutations = false;
+            state.step = Some(!shift);
             app.suspend_ime_input(ui.ctx());
             return EventFlow::Skip;
         }
@@ -462,7 +473,7 @@ pub(super) fn text_edit(app: &mut FilmcraftApp, ui: &mut egui::Ui, v: &LayerView
         ime_off(app, ui);
         return;
     };
-    let mut state = TextEditState { ed, text: tp.text.clone(), changed: false, stop: false, custom_mutations: true };
+    let mut state = TextEditState { ed, text: tp.text.clone(), changed: false, stop: false, custom_mutations: true, step: None };
     // `ui.set.gfxEdit` accepts arbitrary byte offsets. Clamp both ends to UTF-8 boundaries here,
     // before any slice/replace_range/insert_str, so hostile offsets can never panic the editor.
     clamp_edit_offsets(&state.text, &mut state.ed);
@@ -562,8 +573,10 @@ pub(super) fn text_edit(app: &mut FilmcraftApp, ui: &mut egui::Ui, v: &LayerView
         }
     }
     app.ui.gfx_edit = Some(state.ed);
-    if state.stop {
-        end_edit(app, ui);
+    match state.step {
+        Some(forward) => super::title_step::step(app, ui, forward),
+        None if state.stop => end_edit(app, ui),
+        None => {}
     }
 }
 
