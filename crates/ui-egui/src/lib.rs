@@ -73,6 +73,7 @@ pub mod menus;
 pub mod native_dialogs;
 pub mod notices;
 pub mod os_window;
+pub mod panel_memory;
 mod panel_rail;
 pub mod panels;
 pub mod perf;

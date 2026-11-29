@@ -38,6 +38,7 @@ mod interchange_export_ui;
 mod interface_zoom_ui;
 mod keyboard_ui;
 mod keyframes_ui;
+mod layout_restart_ui;
 mod links_ui;
 mod marked_playback_position;
 mod marker_edit_ui;

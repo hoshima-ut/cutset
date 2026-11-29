@@ -167,6 +167,8 @@ impl FilmcraftApp {
             self.ui.status = note;
         }
         if prev.is_none() && !self.workspace_restored {
+            // where closed floating panels float again and the effect list's width (#37)
+            self.workspaces.panels.clone().apply(&mut self.ui);
             // reopen the workspace in use when the app last closed, with the layout it had then.
             // When it names no workspace (a damaged or edited file) and a layout is remembered,
             // nothing is remembered this session: the default layout must not replace it.

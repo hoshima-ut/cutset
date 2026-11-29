@@ -14,7 +14,8 @@ impl FilmcraftApp {
             return;
         }
         let Ok(last) = dock::SavedWorkspace::new(&self.ui.workspace, &self.ui.dock) else { return };
-        if self.workspaces.last.as_ref() == Some(&last) && self.workspaces.current == self.ui.workspace {
+        let panels = crate::panel_memory::PanelMemory::of(&self.ui);
+        if self.workspaces.last.as_ref() == Some(&last) && self.workspaces.current == self.ui.workspace && self.workspaces.panels == panels {
             return;
         }
         let mut next = self.workspaces.clone();
@@ -22,6 +23,8 @@ impl FilmcraftApp {
         // switched would otherwise not know which workspace the layout belongs to
         next.current = self.ui.workspace.clone();
         next.last = Some(last);
+        // with the panel state the layout does not hold (#37)
+        next.panels = panels;
         if let Err(e) = self.set_workspaces(next) {
             log::warn!("{e}");
         }
