@@ -1,0 +1,7 @@
+asset:        editor-audit-wave2.png
+title:        Cutset editor with the built-in demo project, before the second UX wave
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29
