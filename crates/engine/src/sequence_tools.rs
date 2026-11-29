@@ -4,7 +4,7 @@
 //! | Id | Menu | Default key |
 //! |---|---|---|
 //! | `sequence.reverseMatchFrame` | Sequence ▸ Reverse Match Frame | Shift+R |
-//! | `sequence.goToNextGap` / `sequence.goToPrevGap` | Sequence ▸ Go to Gap ▸ Next / Previous in Sequence | Shift+; / Cmd+Shift+; |
+//! | `sequence.goToNextGap` / `sequence.goToPrevGap` | Sequence ▸ Go to Gap ▸ Next / Previous in Sequence | Shift+; / Alt+; |
 //! | `sequence.goToNextGapInTrack` / `sequence.goToPrevGapInTrack` | Sequence ▸ Go to Gap ▸ Next / Previous in Track | |
 //! | `sequence.selectionFollowsPlayhead` | Sequence ▸ Selection Follows Playhead | |
 //! | `sequence.showThroughEdits` | Sequence ▸ Show Through Edits | |
@@ -85,7 +85,7 @@ fn groups() -> Vec<(&'static str, Vec<CommandSpec>)> {
                 spec("sequence.goToNextGap", "Next in Sequence", &["Sequence", "Go to Gap"], Some("Shift+;"), "{}", has_seq, |s, p| {
                     go_to_gap(s, p, true, false)
                 }),
-                spec("sequence.goToPrevGap", "Previous in Sequence", &["Sequence", "Go to Gap"], Some("Cmd+Shift+;"), "{}", has_seq, |s, p| {
+                spec("sequence.goToPrevGap", "Previous in Sequence", &["Sequence", "Go to Gap"], Some("Alt+;"), "{}", has_seq, |s, p| {
                     go_to_gap(s, p, false, false)
                 }),
                 spec("sequence.goToNextGapInTrack", "Next in Track", &["Sequence", "Go to Gap"], None, r#"{"track":"V1"|id?}"#, has_seq, |s, p| {

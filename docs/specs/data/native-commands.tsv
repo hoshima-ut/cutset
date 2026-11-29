@@ -210,7 +210,7 @@ file.mediaProperties	IO-30	Selection…	File > Get Media File Properties for	Cmd
 file.mediaPropertiesFile	IO-30	File…	File > Get Media File Properties for		"{""path"":str}"	crates/engine/src/project_tools.rs
 file.newAdjustmentLayer	FX-04	Adjustment Layer…	File > New		"{""seconds"":f64=5,""bin"":binId?}"	crates/engine/src/commands.rs
 file.newBarsAndTone	IO-11	Bars and Tone…	File > New		"{""seconds"":f64=10,""bin"":binId?}"	crates/engine/src/commands.rs
-file.newBin	IO-15	Bin	File > New	Cmd+B	"{""name"":str,""parent"":binId?}"	crates/engine/src/commands.rs
+file.newBin	IO-15	Bin	File > New	Cmd+/	"{""name"":str,""parent"":binId?}"	crates/engine/src/commands.rs
 file.newBinFromSelection	IO-15	Bin From Selection	File > New	Shift+B	"{""items"":[id]?,""name"":str?}"	crates/engine/src/clip_ops.rs
 file.newBlackVideo	IO-11	Black Video…	File > New		"{""seconds"":f64,""bin"":binId?}"	crates/engine/src/commands.rs
 file.newColorMatte	IO-11	Color Matte…	File > New		"{""color"":""#rrggbb""?,""seconds"":f64=5,""bin"":binId?}"	crates/engine/src/commands.rs
@@ -351,11 +351,11 @@ markers.addChapter	ED-55	Add Chapter Marker…	Markers		"{""time"":ticks?,""name
 markers.addFlashCue	ED-55	Add Flash Cue Marker…	Markers		"{""time"":ticks?,""name"":str?,""comment"":str?,""color"":label_or_hex?,""author"":str?}"	crates/engine/src/sequence_extras.rs
 markers.addRange	ED-55	Add Range Marker	Markers	Ctrl+Shift+M	"{""time"":ticks?,""durationFrames"":i64=1s,""duration"":ticks?,""name"":str?,""comment"":str?,""color"":label_or_hex?,""author"":str?}"	crates/engine/src/sequence_tools.rs
 markers.addRangeInOut	ED-55	Add Range Marker to In and Out	Markers	Ctrl+M	"{""name"":str?,""comment"":str?,""color"":label_or_hex?,""author"":str?}"	crates/engine/src/sequence_tools.rs
-markers.clearAll	ED-55	Clear Markers	Markers	Cmd+Alt+Shift+M	"{""target"":""program|source""}"	crates/engine/src/commands.rs
-markers.clearCurrent	ED-55	Clear Selected Marker	Markers	Cmd+Alt+M	"{""target"":""program|source""}"	crates/engine/src/commands.rs
-markers.clearIn	ED-55	Clear In	Markers	Cmd+Shift+I	"{""target"":""program|source""}"	crates/engine/src/commands.rs
-markers.clearInOut	ED-55	Clear In and Out	Markers	Cmd+Shift+X	"{""target"":""program|source""}"	crates/engine/src/commands.rs
-markers.clearOut	ED-55	Clear Out	Markers	Cmd+Shift+O	"{""target"":""program|source""}"	crates/engine/src/commands.rs
+markers.clearAll	ED-55	Clear Markers	Markers	Cmd+Alt+M	"{""target"":""program|source""}"	crates/engine/src/commands.rs
+markers.clearCurrent	ED-55	Clear Selected Marker	Markers	Alt+M	"{""target"":""program|source""}"	crates/engine/src/commands.rs
+markers.clearIn	ED-55	Clear In	Markers	Alt+I	"{""target"":""program|source""}"	crates/engine/src/commands.rs
+markers.clearInOut	ED-55	Clear In and Out	Markers	Alt+X	"{""target"":""program|source""}"	crates/engine/src/commands.rs
+markers.clearOut	ED-55	Clear Out	Markers	Alt+O	"{""target"":""program|source""}"	crates/engine/src/commands.rs
 markers.copyPasteIncludesSequenceMarkers	ED-55	Copy Paste Includes Sequence Markers	Markers		"{""on"":bool?}"	crates/engine/src/sequence_tools.rs
 markers.delete	ED-55	Delete Markers			"{""target"":""program|source"",""sequence"":id?,""item"":id?,""marker"":id|""markers"":[id]}"	crates/engine/src/commands.rs
 markers.edit	ED-55	Edit Marker…			"{""target"":""program|source"",""sequence"":id?,""item"":id?,""marker"":id|""markers"":[id],""time"":ticks?,""frame"":i64?,""durationFrames"":i64?,""name"":str?,""comment"":str?,""author"":str?,""url"":str?,""color"":label_or_hex?,""kind"":""comment|chapter|segmentation|webLink|flashCue""?}"	crates/engine/src/commands.rs
@@ -592,7 +592,7 @@ sequence.duplicateFrames	ED-10	List Duplicate Frames			{}	crates/engine/src/sequ
 sequence.extract	ED-20	Extract	Sequence	'	{}	crates/engine/src/commands.rs
 sequence.goToNextGap	ED-10	Next in Sequence	Sequence > Go to Gap	Shift+;	{}	crates/engine/src/sequence_tools.rs
 sequence.goToNextGapInTrack	ED-10	Next in Track	Sequence > Go to Gap		"{""track"":""V1""|id?}"	crates/engine/src/sequence_tools.rs
-sequence.goToPrevGap	ED-10	Previous in Sequence	Sequence > Go to Gap	Cmd+Shift+;	{}	crates/engine/src/sequence_tools.rs
+sequence.goToPrevGap	ED-10	Previous in Sequence	Sequence > Go to Gap	Alt+;	{}	crates/engine/src/sequence_tools.rs
 sequence.goToPrevGapInTrack	ED-10	Previous in Track	Sequence > Go to Gap		"{""track"":""V1""|id?}"	crates/engine/src/sequence_tools.rs
 sequence.inspect	ED-10	Inspect Sequence			"{""item"":id?}"	crates/engine/src/commands.rs
 sequence.joinThroughEdits	ED-19	Join Through Edits			"{""clips"":[id]?,""cut"":[id,id]?,""all"":bool?}"	crates/engine/src/sequence_tools.rs

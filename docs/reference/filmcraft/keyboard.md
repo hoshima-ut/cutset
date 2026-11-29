@@ -52,6 +52,10 @@ Show/Hide Tracks… and Meter Input(s) Only are the commands `mixer.showHideTrac
 
 FilmCraft Default keeps its own keys where they differ (Shift+E is Clip ▸ Enable there, so Export
 Frame has no default key; the Premiere preset moves Shift+E to Export Frame and Enable to ⇧⌘E).
+Where an own default had no recorded reason, FilmCraft Default uses Premiere's key instead
+(Cutset #50): New Bin ⌘/ (and ⌘B in the Project panel), Clear In / Clear Out / Clear In and Out
+⌥I / ⌥O / ⌥X, Clear Selected Marker ⌥M, Clear Markers ⌥⌘M, Go to Gap ▸ Previous in Sequence ⌥;.
+`crates/engine/src/shortcuts_tests.rs` checks that both sets agree on them without new conflicts.
 
 ## Skipped Premiere default shortcuts
 

@@ -140,6 +140,9 @@ fn clear_new_bin_frees_cmd_b_in_the_project_panel_too() {
     let dir = temp_dir("new-bin");
     let mut s = Session::default();
     s.shortcuts.set_dir(&dir);
+    // since #50 New Bin's default is Premiere's (Cmd+/, and Cmd+B as the Project panel's own key),
+    // so give it Cmd+B application-wide again: the Project panel's Cmd+B is then a copy of it
+    s.execute("shortcuts.set", json!({"command": "file.newBin", "keys": "Cmd+B"})).unwrap();
     let b = Chord::parse("Cmd+B").unwrap();
     let p = Platform::current();
     assert_eq!(s.shortcuts.resolve(&b, Some("Project"), p).unwrap().command, "file.newBin");
@@ -160,6 +163,8 @@ fn clear_new_bin_frees_cmd_b_in_the_project_panel_too() {
 fn reassigning_new_bin_moves_its_project_panel_key_too() {
     // #1333: assigning New Bin another key replaced Cmd+B application-wide only.
     let mut s = Session::default();
+    // as above (#50): Cmd+B application-wide, so the Project panel's Cmd+B is a copy of it
+    s.execute("shortcuts.set", json!({"command": "file.newBin", "keys": "Cmd+B"})).unwrap();
     s.execute("shortcuts.set", json!({"command": "file.newBin", "keys": "Cmd+Alt+B"})).unwrap();
     let keys: Vec<(&str, Option<&str>)> = s.shortcuts.for_command("file.newBin").iter().map(|b| (b.keys.as_str(), b.panel.as_deref())).collect();
     assert_eq!(keys, [("Cmd+Alt+B", None)]);
@@ -223,6 +228,36 @@ fn compat_presets_map_other_editors() {
     assert!(s.execute("shortcuts.loadPreset", json!({"name": "Nope"})).is_err());
     s.execute("shortcuts.loadPreset", json!({"name": "FilmCraft Default"})).unwrap();
     assert_eq!(s.shortcuts.primary("source.insert").as_deref(), Some(","));
+}
+
+/// #50: the commands whose own default keys had no recorded reason take the Premiere Pro
+/// Compatible keys, so the default set and the Premiere preset agree on them (New Bin keeps its
+/// Project-panel key in both), and no key in the default set is shared with them.
+#[test]
+fn defaults_with_no_reason_to_differ_follow_premiere() {
+    let ids = ["file.newBin", "markers.clearIn", "markers.clearOut", "markers.clearInOut", "markers.clearCurrent", "markers.clearAll", "sequence.goToPrevGap"];
+    let default = {
+        let mut s = Session::default();
+        with_ui_commands(&mut s);
+        s
+    };
+    let mut premiere = Session::default();
+    with_ui_commands(&mut premiere);
+    premiere.execute("shortcuts.loadPreset", json!({"name": "Premiere Pro Compatible"})).unwrap();
+    let keys = |s: &Session, id: &str| {
+        let mut v: Vec<(String, Option<String>)> = s.shortcuts.for_command(id).iter().map(|b| (b.keys.clone(), b.panel.clone())).collect();
+        v.sort();
+        v
+    };
+    for id in ids {
+        assert!(!keys(&default, id).is_empty(), "{id} has a default key");
+        assert_eq!(keys(&default, id), keys(&premiere, id), "{id}: the default set and the Premiere preset differ");
+    }
+    for p in [Platform::Mac, Platform::Windows] {
+        for (ctx, key, commands) in default.shortcuts.conflicts(p) {
+            assert!(!commands.iter().any(|c| ids.contains(&c.as_str())), "{p:?}: {key} in {ctx} is shared by {commands:?}");
+        }
+    }
 }
 
 #[test]

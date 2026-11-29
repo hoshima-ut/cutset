@@ -78,7 +78,7 @@ and `audio`; the stream flags default to true for existing callers. Engine tests
 bounds, stream choices, linked placement, invalid parameters and undo/redo. UI tests exercise
 actual drags: `cargo test --release -p filmcraft-ui-egui --test it source_drag_ui::`.
 
-Ctrl+Shift+X (Cmd+Shift+X on macOS) clears In/Out on the focused Source clip, including split
+Alt+X (⌥X on macOS, as in Premiere; #50) clears In/Out on the focused Source clip, including split
 points, and restores the implicit full span. It is undoable and leaves Program marks unchanged.
 The command `markers.clearInOut` accepts `target: "source"|"program"`; omitting it addresses Program.
 Source drag icons use the Windows hand cursor because its native Grab mapping is crossed arrows.
