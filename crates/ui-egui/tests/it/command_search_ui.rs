@@ -162,3 +162,36 @@ fn a_command_with_one_value_asks_for_it_in_the_search() {
     assert!(now != start && (now.0 - 2 * second).abs() < second / 10, "the playhead went to the typed timecode: {now:?}");
     assert_eq!(d.app().session.prefs.general.recent_commands.first().map(String::as_str), Some("playhead.set"));
 }
+
+/// #29: Japanese input. While the IME composes, Return confirms the conversion and runs nothing;
+/// the committed word then finds the command and the next Return runs it.
+#[test]
+fn return_while_the_ime_composes_runs_nothing_and_the_committed_word_finds_the_command() {
+    let mut d = Driver::new();
+    d.ok("ui.set", json!({"focused": "Timeline"}));
+    d.frames(2);
+    d.key("Cmd+Shift+P");
+    assert!(d.is_open());
+    let ime = |d: &mut Driver, e: egui::ImeEvent| {
+        d.harness.input_mut().events.push(egui::Event::Ime(e));
+        d.frames(1);
+    };
+    ime(&mut d, egui::ImeEvent::Preedit { text: "かっと".into(), active_range_chars: None });
+    let recent_before = d.app().session.prefs.general.recent_commands.clone();
+    // the Return that confirms the conversion reaches the app while the preedit is still there
+    d.harness.input_mut().events.push(egui::Event::Key {
+        key: egui::Key::Enter,
+        physical_key: Some(egui::Key::Enter),
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::NONE,
+    });
+    d.frames(1);
+    assert!(d.is_open(), "Return during the conversion does not run or close anything");
+    assert_eq!(d.app().session.prefs.general.recent_commands, recent_before, "nothing ran");
+    ime(&mut d, egui::ImeEvent::Commit("カット".into()));
+    d.frames(2);
+    d.key("Enter");
+    assert!(!d.is_open(), "the second Return runs the command and closes the search");
+    assert_eq!(d.app().session.prefs.general.recent_commands.first().map(String::as_str), Some("sequence.addEdit"), "the committed カット found Add Edit");
+}
