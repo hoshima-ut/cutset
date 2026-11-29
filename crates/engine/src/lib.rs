@@ -46,6 +46,7 @@ pub mod presets;
 pub mod previews;
 pub mod prfpset;
 pub mod project_manager;
+pub mod project_marker;
 pub mod project_open;
 pub mod project_panel;
 pub mod project_tools;
@@ -607,6 +608,9 @@ pub struct Session {
     /// A project read and decoded off the session ([`project_open`]), used by the next
     /// `file.open` of its file.
     pub(crate) staged_open: Option<project_open::Prepared>,
+    /// The open-elsewhere marker kept beside the open project ([`project_marker`]; off until a
+    /// frontend enables it).
+    pub markers: project_marker::Markers,
 }
 
 /// An export advanced a batch at a time on the host's thread ([`Session::pump_jobs`]).
@@ -703,6 +707,7 @@ impl Session {
             media_stamps: Default::default(),
             media_scan: None,
             staged_open: None,
+            markers: Default::default(),
         }
     }
 
@@ -769,6 +774,7 @@ impl Session {
     }
 
     pub fn shutdown(&mut self) {
+        self.markers.release();
         self.sync_persistence();
         if let Some(p) = self.persistence.take() {
             p.close();
@@ -804,6 +810,7 @@ impl Session {
         scene_detect::poll(self);
         export_tools::pump_queue(self, false);
         panels::log_jobs(self);
+        project_marker::follow(self);
         let Some(p) = self.persistence.as_mut() else { return };
         for ev in p.drain_events() {
             match ev {
@@ -931,6 +938,7 @@ impl Session {
             self.log.push(panels::Level::Error, id, e.to_string());
         }
         self.sync_persistence();
+        project_marker::follow(self);
         // playback reads the newest snapshot (mixer moves, mutes… are heard while playing)
         self.previews.live.publish_project(self.project.clone());
         if r.is_ok() && journal {

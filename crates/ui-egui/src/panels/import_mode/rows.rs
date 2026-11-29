@@ -139,6 +139,11 @@ fn texts(app: &FilmcraftApp, ui: &egui::Ui, row: Rect, x: f32, path: &str, state
         // painted only: a list box's children are its options; the detail pane names the progress
         progress_bar(app, ui, bar, None);
         said.push(word);
+    } else if let Some(text) = super::elsewhere_text(app, path).filter(|_| state == RowState::Elsewhere) {
+        // where it is open: information, not a warning, so a lock in the text colour
+        lock_mark(&p, pos2(at.x + 6.0, at.y), t.text);
+        p.text(pos2(at.x + 18.0, at.y), Align2::LEFT_CENTER, &text, Tokens::ui(12.0), t.text);
+        said.push(text);
     } else if let Some(problem) = problem {
         warning(&p, pos2(at.x + 6.0, at.y), 12.0, super::palette::warning(&t, &super::palette::row_fills(&t)));
         p.text(pos2(at.x + 18.0, at.y), Align2::LEFT_CENTER, &problem, Tokens::ui(12.0), t.text);
@@ -234,6 +239,18 @@ fn pin_mark(p: &egui::Painter, c: egui::Pos2, pinned: bool, colour: Color32) {
     } else {
         p.circle_stroke(head, 4.0, stroke);
     }
+}
+
+/// A padlock centred on `c`: a project open elsewhere (the shape, not the colour, tells it).
+pub(crate) fn lock_mark(p: &egui::Painter, c: egui::Pos2, colour: Color32) {
+    let stroke = Stroke::new(1.6, colour);
+    let body = Rect::from_center_size(pos2(c.x, c.y + 2.0), vec2(11.0, 8.0));
+    p.rect_filled(body, 2.0, colour);
+    let (l, r, top) = (c.x - 3.2, c.x + 3.2, c.y - 5.0);
+    p.add(egui::Shape::line(
+        vec![pos2(l, body.min.y), pos2(l, top + 2.5), pos2(c.x - 1.6, top), pos2(c.x + 1.6, top), pos2(r, top + 2.5), pos2(r, body.min.y)],
+        stroke,
+    ));
 }
 
 /// A warning triangle with an exclamation mark, centred on `c`: the shape, not only the colour, says "warning".

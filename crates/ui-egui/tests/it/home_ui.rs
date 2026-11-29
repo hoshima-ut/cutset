@@ -303,6 +303,53 @@ fn home_keeps_answering_while_a_project_opens_and_escape_or_cancel_call_it_off()
 }
 
 #[test]
+fn a_project_open_on_another_machine_is_marked_and_offers_a_copy_or_open_anyway() {
+    use filmcraft_engine::project_marker::{self, Marker};
+    let mut d = Driver::demo();
+    let (dir, _, beta) = two_projects(&mut d, "elsewhere");
+    let original = std::path::Path::new(&beta);
+    assert!(!project_marker::marker_path(original).exists(), "this app's own marker went when it left the project");
+    // another machine has beta open (a marker as its app writes it)
+    let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let theirs = Marker { format: 1, app: "Cutset".into(), machine: "edit-bay-2".into(), pid: 4242, opened: now.clone(), refreshed: now };
+    std::fs::write(project_marker::marker_path(original), serde_json::to_vec(&theirs).unwrap()).unwrap();
+    d.home();
+    for _ in 0..400 {
+        if d.option("beta cut").contains("edit-bay-2") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        d.frames(1);
+    }
+    assert!(d.option("beta cut").contains("Open on edit-bay-2"), "{}", d.option("beta cut"));
+    assert!(d.has("home.openCopy") && d.has("home.openAnyway") && !d.has("home.open"), "{:?}", d.ids("home."));
+    // Return opens a copy beside it; the original and its marker are left alone
+    let before = std::fs::read(&beta).unwrap();
+    d.key("Enter");
+    let copy = d.path().expect("the copy is open");
+    assert!(copy != beta && std::path::Path::new(&copy).parent() == original.parent(), "{copy}");
+    assert_eq!(d.app().ui.mode, Mode::Edit);
+    assert_eq!(project_marker::read(std::path::Path::new(&copy)).map(|m| m.pid), Some(std::process::id()), "the copy is marked as ours");
+    assert_eq!(std::fs::read(&beta).unwrap(), before);
+    assert_eq!(project_marker::read(original), Some(theirs.clone()));
+    // Open Anyway opens the original, and their marker stays theirs
+    d.home();
+    // the copy is the newest row now; beta is the next
+    d.key("ArrowDown");
+    let row = d.row_of("beta cut.fcproj");
+    d.click(&row);
+    d.frames(2);
+    d.settle();
+    assert_ne!(d.path().as_deref(), Some(beta.as_str()), "a click on a marked row does not open it");
+    d.click("home.openAnyway");
+    d.frames(2);
+    d.settle();
+    assert_eq!(d.path().as_deref(), Some(beta.as_str()));
+    assert_eq!(project_marker::read(original), Some(theirs));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_project_that_cannot_open_offers_locate_and_remove_from_list() {
     let mut d = Driver::demo();
     let (dir, alpha, beta) = two_projects(&mut d, "cannot");

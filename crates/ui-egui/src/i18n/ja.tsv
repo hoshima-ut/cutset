@@ -3843,6 +3843,9 @@
 	Pin to Top	上に留める
 	Pin {name} to Top	「{name}」を上に留める
 	Recovery Versions…	復旧の版…
+	Open on {machine}	{machine} で開いています
+	Open as Copy	写しを開く
+	Open Anyway	このまま開く
 	In the folder	フォルダーの中身
 	Exchange file ({format})	交換ファイル（{format}）
 	Handoff sheet	引き継ぎ表

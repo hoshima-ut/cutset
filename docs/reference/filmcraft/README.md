@@ -9,6 +9,7 @@ FilmCraftから引き継いだ資料です。対応状況や測定値には、�
 - [Agents](agents.md)
 - [Control protocol & MCP](control-protocol.md)
 - [Project files](project-files.md)
+- [Open-elsewhere marker](project-marker.md)
 - [Captions](captions.md)
 - [Graphics](graphics.md)
 - [Keyboard parity with Premiere Pro](keyboard.md)

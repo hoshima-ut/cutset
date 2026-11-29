@@ -3,15 +3,20 @@
 //! without opening them, and checks that their media files exist (`filmcraft_engine::media_check`).
 //! A row changes when its result arrives, and the result is saved for the next Home. Leaving Home
 //! cancels the check; the next visit checks again. A project that cannot be read is remembered as
-//! broken, as is one that failed to open.
+//! broken, as is one that failed to open. The same thread reads each project's open-elsewhere
+//! marker (`filmcraft_engine::project_marker`), so a row shows when the project is open on another
+//! machine or in another running app.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 
-/// One project's result: its missing media count, or why it cannot be read.
-type Outcome = (String, Result<usize, String>);
+use filmcraft_engine::project_marker::{self, Host, Marker};
+
+/// One project's result: its missing media count, or why it cannot be read, and the live marker
+/// of another process on it.
+type Outcome = (String, Result<usize, String>, Option<Marker>);
 
 struct Run {
     paths: Vec<String>,
@@ -29,11 +34,13 @@ pub struct HomeCheck {
     missing: HashMap<String, usize>,
     /// Projects that cannot be read or opened, with the reason.
     broken: HashMap<String, String>,
+    /// Projects open in another process, with what their marker says.
+    elsewhere: HashMap<String, Marker>,
 }
 
 impl HomeCheck {
     /// Check `paths` in the background unless this visit already checks or checked them.
-    pub fn ensure(&mut self, paths: &[String]) {
+    pub fn ensure(&mut self, paths: &[String], host: Option<&Host>) {
         if cfg!(target_arch = "wasm32") || paths.is_empty() {
             return;
         }
@@ -43,12 +50,13 @@ impl HomeCheck {
         self.cancel();
         let cancel = Arc::new(AtomicBool::new(false));
         let (tx, rx) = channel();
-        let (list, stop) = (paths.to_vec(), cancel.clone());
+        let (list, stop, host) = (paths.to_vec(), cancel.clone(), host.cloned());
         let spawned = std::thread::Builder::new().name("cutset-home-check".into()).spawn(move || {
             // a missing project file is a row of its own (File not found), not a broken one
             for path in list.into_iter().filter(|p| std::path::Path::new(p).exists()) {
                 let Some(outcome) = check_one(&path, &stop) else { return };
-                if tx.send((path, outcome)).is_err() {
+                let marker = host.as_ref().and_then(|h| project_marker::open_elsewhere(std::path::Path::new(&path), h, filmcraft_engine::autosave::unix_now()));
+                if tx.send((path, outcome, marker)).is_err() {
                     return;
                 }
             }
@@ -66,14 +74,22 @@ impl HomeCheck {
         let mut finished = false;
         loop {
             match run.rx.try_recv() {
-                Ok((path, Ok(n))) => {
-                    self.broken.remove(&path);
-                    if self.missing.insert(path.clone(), n) != Some(n) {
-                        changed.push((path, n));
+                Ok((path, outcome, marker)) => {
+                    match marker {
+                        Some(m) => self.elsewhere.insert(path.clone(), m),
+                        None => self.elsewhere.remove(&path),
+                    };
+                    match outcome {
+                        Ok(n) => {
+                            self.broken.remove(&path);
+                            if self.missing.insert(path.clone(), n) != Some(n) {
+                                changed.push((path, n));
+                            }
+                        }
+                        Err(why) => {
+                            self.broken.insert(path, why);
+                        }
                     }
-                }
-                Ok((path, Err(why))) => {
-                    self.broken.insert(path, why);
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => break,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
@@ -109,6 +125,19 @@ impl HomeCheck {
     /// Why `path` cannot be opened, when a check or an opening found it so.
     pub fn broken(&self, path: &str) -> Option<&str> {
         self.broken.get(path).map(String::as_str)
+    }
+
+    /// The marker of the process that has `path` open elsewhere, as last read.
+    pub fn elsewhere(&self, path: &str) -> Option<&Marker> {
+        self.elsewhere.get(path)
+    }
+
+    /// Note what `path`'s marker said when it was read again (before opening).
+    pub fn note_elsewhere(&mut self, path: &str, marker: Option<Marker>) {
+        match marker {
+            Some(m) => self.elsewhere.insert(path.to_string(), m),
+            None => self.elsewhere.remove(path),
+        };
     }
 
     /// Note that opening `path` failed, or (`None`) that it opened.
@@ -173,15 +202,15 @@ mod tests {
         std::fs::write(&bad, b"{ not a project").unwrap();
         let mut check = HomeCheck::default();
         let paths = vec![good.clone(), bad.clone()];
-        check.ensure(&paths);
+        check.ensure(&paths, None);
         assert!(check.running());
         finish(&mut check);
         assert_eq!(check.missing(&good), Some(0), "the demo's media is generated");
         assert!(check.broken(&bad).is_some() && check.broken(&good).is_none());
-        check.ensure(&paths);
+        check.ensure(&paths, None);
         assert!(!check.running(), "one check per visit");
         check.cancel();
-        check.ensure(&paths);
+        check.ensure(&paths, None);
         assert!(check.running(), "the next visit checks again");
         check.cancel();
         assert!(!check.running(), "leaving Home stops it");

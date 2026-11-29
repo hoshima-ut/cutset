@@ -10,7 +10,9 @@
 //! read and decoded on a worker, Home keeps answering, and Escape or Cancel calls the opening off;
 //! the project is installed in the pass its read finishes. A project that cannot be found or read
 //! says so on its row and offers Locate…, Recovery Versions… (when it has readable auto-saves) and
-//! Remove from List instead of Open.
+//! Remove from List instead of Open. A project open on another machine or in another running app
+//! (its marker, `filmcraft_engine::project_marker`) says where on its row and offers Open as Copy
+//! (Return) and Open Anyway instead of Open; the engine has no read-only mode to offer.
 
 mod detail;
 mod first_run;
@@ -53,13 +55,15 @@ pub(super) enum RowState {
     NotFound,
     /// The file is there but cannot be read or opened.
     Broken,
+    /// Another process has it open (its marker is live).
+    Elsewhere,
 }
 
 impl RowState {
     /// The short state word a row shows, if any.
     fn word(self) -> Option<&'static str> {
         match self {
-            Self::Ready => None,
+            Self::Ready | Self::Elsewhere => None,
             Self::Opening => Some(tl!("Opening…")),
             Self::NotFound => Some(tl!("File not found")),
             Self::Broken => Some(tl!("Can't open")),
@@ -127,6 +131,8 @@ pub(super) fn row_state(app: &FilmcraftApp, path: &str, opening: Option<&str>) -
         RowState::NotFound
     } else if app.home_check.broken(path).is_some() {
         RowState::Broken
+    } else if app.home_check.elsewhere(path).is_some() {
+        RowState::Elsewhere
     } else {
         RowState::Ready
     }
@@ -166,10 +172,27 @@ pub(super) fn recovery_versions(app: &mut FilmcraftApp, ctx: &egui::Context, pat
     count
 }
 
+/// "Open on edit-bay-2": where `path` is open, from its marker as last read.
+pub(super) fn elsewhere_text(app: &FilmcraftApp, path: &str) -> Option<String> {
+    app.home_check.elsewhere(path).map(|m| tlf!("Open on {machine}", machine = m.machine))
+}
+
+/// How a project is asked to open from Home.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ask {
+    /// Open, unless another process has it open: then its row offers the choices.
+    Open,
+    /// Open a copy beside it (`file.openAsCopy`).
+    Copy,
+    /// Open it although another process has it open.
+    Anyway,
+}
+
 /// Start or follow the background media check of the listed projects; a finished result is
 /// saved with the project's facts.
 fn follow_check(app: &mut FilmcraftApp, ctx: &egui::Context, listed: &[String]) {
-    app.home_check.ensure(listed);
+    let host = app.session.markers.host().cloned();
+    app.home_check.ensure(listed, host.as_ref());
     for (path, n) in app.home_check.poll() {
         crate::home_thumbs::save_missing(app, &path, n);
     }
@@ -198,7 +221,7 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
     } else if keys.escape && project_open(app) {
         app.set_mode(crate::state::Mode::Edit);
     }
-    let mut request: Option<(String, Then)> = None;
+    let mut request: Option<(String, Then, Ask)> = None;
     let field = filter_field(app, ui, list, &mut filter);
     // the list follows the committed text, not an input method's unfinished one
     if !keys::composing(&ctx, field_id()) {
@@ -213,7 +236,10 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         selected = selected.saturating_sub(1);
     }
     if keys.enter && !shown.is_empty() {
-        request = Some((recent[shown[selected]].clone(), Then::Edit));
+        // Return is the primary button: Open as Copy for a project open elsewhere
+        let path = recent[shown[selected]].clone();
+        let ask = if app.home_check.elsewhere(&path).is_some() { Ask::Copy } else { Ask::Open };
+        request = Some((path, Then::Edit, ask));
     }
 
     let top = field.max.y + 14.0;
@@ -225,7 +251,7 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
     let picked = rows::show(app, ui, area, recent, &shown, selected, opening.as_deref());
     selected = picked.selected;
     if let Some(path) = picked.open {
-        request = Some((path, Then::Edit));
+        request = Some((path, Then::Edit, Ask::Open));
     }
     if let Some(&i) = shown.get(selected) {
         let row = rows::row_id(i).accesskit_id();
@@ -243,8 +269,10 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         toggle_pin(app, &pin);
     }
     match action {
-        Some(detail::Action::Open(path)) => request = request.or(Some((path, Then::Edit))),
-        Some(detail::Action::LocateMedia(path)) => request = Some((path, Then::LinkMedia)),
+        Some(detail::Action::Open(path)) => request = request.or(Some((path, Then::Edit, Ask::Open))),
+        Some(detail::Action::OpenCopy(path)) => request = Some((path, Then::Edit, Ask::Copy)),
+        Some(detail::Action::OpenAnyway(path)) => request = Some((path, Then::Edit, Ask::Anyway)),
+        Some(detail::Action::LocateMedia(path)) => request = Some((path, Then::LinkMedia, Ask::Open)),
         Some(detail::Action::CancelOpen) => {
             app.home_open.cancel();
         }
@@ -262,8 +290,38 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         d.insert_temp(keys::committed_id(), committed);
         d.insert_temp(selected_id(), selected);
     });
-    if let Some((path, then)) = request {
-        begin_open(app, &ctx, path, then);
+    if let Some((path, then, ask)) = request {
+        ask_open(app, &ctx, path, then, ask);
+    }
+}
+
+/// Open `path` as asked. Its marker is read again first: a project another process has open is
+/// not opened by a plain Open (a click); its row shows where and offers Open as Copy (Return) and
+/// Open Anyway.
+fn ask_open(app: &mut FilmcraftApp, ctx: &egui::Context, path: String, then: Then, ask: Ask) {
+    let ask = if ask == Ask::Open {
+        let now = filmcraft_engine::autosave::unix_now();
+        let live = app.session.markers.host().and_then(|h| filmcraft_engine::project_marker::open_elsewhere(std::path::Path::new(&path), h, now));
+        let found = live.is_some();
+        app.home_check.note_elsewhere(&path, live);
+        if found {
+            return;
+        }
+        Ask::Open
+    } else {
+        ask
+    };
+    if ask != Ask::Copy {
+        begin_open(app, ctx, path, then);
+        return;
+    }
+    match app.session.execute("file.openAsCopy", json!({"path": path, "open": false})) {
+        Ok(r) => {
+            if let Some(copy) = r["path"].as_str() {
+                begin_open(app, ctx, copy.to_string(), then);
+            }
+        }
+        Err(e) => app.ui.status = e.to_string(),
     }
 }
 

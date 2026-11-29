@@ -48,6 +48,15 @@ craft-docpath = { workspace = true }
 web-time = "1"
 image = { version = "0.25", default-features = false, features = ["png", "gif"] }
 
+# Open-elsewhere markers (`project_marker`): the host name and whether a process runs
+# (gethostname Apache-2.0, rustix Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT; both already
+# in the lockfile).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+gethostname = "1"
+
+[target.'cfg(all(unix, not(target_arch = "wasm32")))'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "process"] }
+
 [dev-dependencies]
 filmcraft-testkit = { workspace = true }
 tempfile = "3"

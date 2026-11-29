@@ -21,6 +21,12 @@ impl FilmcraftApp {
     /// directory and seeding IME epoch/sequence identity.
     pub fn new(mut session: Session) -> Self {
         session.shortcuts.register_external(menus::external_commands());
+        // the open project carries an open-elsewhere marker while this app has it open
+        if session.markers.host().is_none()
+            && let Some(host) = filmcraft_engine::project_marker::Host::this_process("Cutset")
+        {
+            session.markers.enable(host);
+        }
         let recovery = !session.recovery_candidates().is_empty();
         let frames = Arc::new(FrameServer::new(session.media.clone(), session.services.clone(), session.previews.clone(), FrameServer::default_workers()));
         let workspaces =

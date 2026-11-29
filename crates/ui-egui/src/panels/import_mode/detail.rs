@@ -25,6 +25,10 @@ pub(super) enum Action {
     RecoveryVersions(String),
     /// Call off the opening in flight.
     CancelOpen,
+    /// Open a copy of a project open elsewhere.
+    OpenCopy(String),
+    /// Open a project although it is open elsewhere.
+    OpenAnyway(String),
 }
 
 pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, state: RowState) -> Option<Action> {
@@ -46,6 +50,11 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
         super::rows::progress_bar(app, ui, Rect::from_min_size(pos2(x, y + 16.0), vec2(w.min(360.0), 4.0)), Some(egui::Id::unique("home-detail-progress")));
         said.push(word);
         y += 40.0;
+    } else if let Some(text) = super::elsewhere_text(app, path).filter(|_| state == RowState::Elsewhere) {
+        super::rows::lock_mark(ui.painter(), pos2(x + 7.0, y), t.text);
+        ui.painter().text(pos2(x + 22.0, y), Align2::LEFT_CENTER, &text, Tokens::semibold(14.0), t.text);
+        said.push(text);
+        y += 30.0;
     } else if let Some(word) = state.word() {
         if state.cannot_open() {
             super::rows::warning(ui.painter(), pos2(x + 7.0, y), 14.0, super::palette::warning(&t, &[t.tl_ruler_bg]));
@@ -80,6 +89,8 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
     }
     let legend = if state == RowState::Opening {
         format!("esc  {}", crate::i18n::t("Cancel"))
+    } else if state == RowState::Elsewhere {
+        format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open as Copy"))
     } else {
         format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"))
     };
@@ -95,6 +106,14 @@ fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, pat
     let path = path.to_string();
     if state == RowState::Opening {
         return secondary(app, ui, pos2(right_top.x, right_top.y - 18.0), tl!("Cancel"), "home.cancelOpen").then_some(Action::CancelOpen);
+    }
+    if state == RowState::Elsewhere {
+        // Return opens the copy; Open Anyway is a step away, never the default
+        let mut action = button(app, ui, right_top, tl!("Open as Copy"), "home.openCopy", true).then(|| Action::OpenCopy(path.clone()));
+        if secondary(app, ui, pos2(right_top.x, right_top.y + 40.0), tl!("Open Anyway"), "home.openAnyway") {
+            action = Some(Action::OpenAnyway(path));
+        }
+        return action;
     }
     if !state.cannot_open() {
         // Return opens (or tries again)
