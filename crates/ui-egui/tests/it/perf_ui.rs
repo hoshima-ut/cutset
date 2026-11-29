@@ -194,8 +194,12 @@ fn queued_frames_do_not_poll_the_ui() {
     d.exec("playhead.set", json!({"frame": 7}));
     d.frames(3);
     assert!(d.harness.state().frames.queue_len() > 0, "frames are queued");
-    // with nothing else going on the UI goes idle (no repaint asked for) instead of polling
-    let idle = (0..5).any(|_| {
+    // with nothing else going on the UI goes idle (no repaint asked for) instead of polling. One-shot
+    // wake-ups may still come first: the replaced server's workers finishing the jobs they held, and
+    // the Program monitor's rest timer (#46), which fires once after a wall-clock moment; so allow
+    // about half a second of real time, far less than a 60 Hz poll would leave idle.
+    let idle = (0..50).any(|_| {
+        std::thread::sleep(std::time::Duration::from_millis(10));
         d.frames(1);
         d.harness.output().viewport_output[&egui::ViewportId::ROOT].repaint_delay > std::time::Duration::from_secs(1)
     });
