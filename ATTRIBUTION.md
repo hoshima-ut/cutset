@@ -62,6 +62,8 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/architecture/images/home-first-run.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) on a fresh data directory; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/editor-before-simple.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/editor-after-simple.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/effect-controls-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/effect-controls-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
 | `apps/filmcraft-web/web/favicon.png` | Cutset contributors | Generated from assets/app-icon/cutset-wordmark.svg by packaging/icons.sh. | MIT OR Apache-2.0 |
 
 ## Golden test images
