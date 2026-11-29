@@ -53,7 +53,7 @@ pub(super) fn take(app: &FilmcraftApp, ctx: &egui::Context, field: egui::Id) -> 
     let ime = note_ime(ctx);
     let focus = ctx.memory(|m| m.focused());
     let ours = focus.is_none() || focus == Some(field);
-    if !ours || app.dialog.is_some() || app.ui.clip_dialog.is_some() || app.ui.command_search.is_some() {
+    if !ours || app.dialog.is_some() || app.ui.clip_dialog.is_some() || app.ui.command_search.is_some() || app.ui.key_sheet.is_some() {
         return Keys::default();
     }
     let keys = ctx.input_mut(|i| Keys {

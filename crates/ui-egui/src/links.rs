@@ -28,6 +28,7 @@ pub fn menu_hint(command: &str) -> Option<String> {
     Some(
         match command {
             "app.commandSearch" => tl!("Finds a command by name and runs it."),
+            "app.keyCheatSheet" => tl!("Shows the current keys by task."),
             "help.revealLogFiles" => tl!("Saves this session's log and shows it in your file manager."),
             "help.systemCompatibilityReport" => tl!("Shows a report on this computer."),
             "app.about" => tl!("Shows the version, community links and credits in a Cutset window."),

@@ -168,6 +168,7 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     uic!("app.checkForUpdates", "Check for Updates…", ["Help"], None),
     uic!("app.about", "About Cutset", ["Help"], None),
     uic!("app.commandSearch", "Find Command…", ["Help"], Some("Cmd+Shift+P")),
+    uic!("app.keyCheatSheet", "Key Cheat Sheet", ["Help"], Some(crate::key_sheet::DEFAULT_KEYS)),
     uic!("app.keyboardShortcuts", "Keyboard Shortcuts…", ["Edit"], Some("Cmd+Alt+K")),
     uic!("app.settings.general", "General…", ["Edit", "Preferences"], Some("Cmd+,")),
     uic!("app.settings.appearance", "Appearance…", ["Edit", "Preferences"], None),
@@ -641,6 +642,10 @@ fn run_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params
         crate::command_search::COMMAND => {
             crate::command_search::open(app, ctx);
             return Ok(Value::Null);
+        }
+        crate::key_sheet::COMMAND => {
+            crate::key_sheet::toggle(app, ctx);
+            return Ok(json!({"open": app.ui.key_sheet.is_some()}));
         }
         id if crate::links::url_for(id).is_some() => {
             let url = crate::links::url_for(id).unwrap_or_default();

@@ -1,0 +1,7 @@
+asset:        key-sheet-open.png
+title:        Cutset key cheat sheet open over the editor with the built-in demo project
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

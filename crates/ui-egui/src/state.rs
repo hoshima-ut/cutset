@@ -655,6 +655,9 @@ pub struct UiState {
     /// The command search, open when Some (`command_search`).
     #[serde(skip)]
     pub command_search: Option<crate::command_search::Open>,
+    /// The key cheat sheet, open when Some (`key_sheet`).
+    #[serde(skip)]
+    pub key_sheet: Option<crate::key_sheet::Open>,
     /// M3.11 menu items: their dialog, Dynamic Audio Waveforms, the Media Browser selection. See
     /// `panels::menu_dialogs`.
     #[serde(default)]
@@ -1115,6 +1118,7 @@ impl Default for UiState {
             workspace_dialog: None,
             clip_dialog: None,
             command_search: None,
+            key_sheet: None,
             extras: Default::default(),
             gfx_templates: Default::default(),
             panels: Default::default(),

@@ -70,6 +70,7 @@ pub mod i18n;
 pub mod icons;
 pub mod ime_composer;
 mod ime_reset;
+pub mod key_sheet;
 pub mod latency;
 pub mod links;
 pub mod menus;

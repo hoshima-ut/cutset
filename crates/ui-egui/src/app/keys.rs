@@ -16,6 +16,10 @@ impl FilmcraftApp {
         if crate::command_search::take_keys(self, ctx) {
             return;
         }
+        // so does the key cheat sheet
+        if crate::key_sheet::take_keys(self, ctx) {
+            return;
+        }
         // Esc exits cinema mode unconditionally, even when a dialog or text field has focus.
         if self.ui.fullscreen_program && crate::framework::take_window_cancel(ctx) {
             self.ui.fullscreen_program = false;

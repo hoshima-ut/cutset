@@ -60,6 +60,14 @@ pub fn open(app: &mut FilmcraftApp) {
     app.dialog = Some(crate::Dialog::Shortcuts);
 }
 
+/// Open the dialog on one command: the list filtered to its name, with it selected (from the key
+/// cheat sheet).
+pub fn open_for(app: &mut FilmcraftApp, command: &str) {
+    open(app);
+    app.shortcut_editor.search = label_of(app, command);
+    app.shortcut_editor.selected = Some(command.to_string());
+}
+
 /// The egui key for a canonical key name.
 fn egui_key(name: &str) -> Option<egui::Key> {
     crate::menus::parse_shortcut(name).map(|(_, k)| k)
