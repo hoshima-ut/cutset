@@ -5,7 +5,7 @@
 
 use std::sync::atomic::Ordering;
 
-use crate::support::{Drive, builder, demo_session, driver, launch, start, step};
+use crate::support::{Drive, builder, demo_session, driver, launch, save_shot, start, step, with_shots};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use filmcraft_engine::Job;
@@ -139,6 +139,27 @@ fn the_bar_shows_the_tools_modifier_keys_in_one_line() {
     d.frames(2);
     assert_eq!(d.element("status.tool").1, "Hand Tool");
     assert!(d.ids("status.key.").is_empty());
+}
+
+/// The tool's own key leads the line (#50): the key the current keymap has for it, as a cap
+/// before the name, following a rebinding; a tool with no key shows its name alone.
+#[test]
+fn the_bar_leads_with_the_tools_key_from_the_keymap() {
+    let (harness, tx) = launch(demo_session(), with_shots(builder().with_step_dt(1.0 / 60.0)));
+    let mut d = start(Driver { harness, tx, copied: Vec::new() });
+    save_shot(&mut d, 4, "status-bar-tool-key.png");
+    let shown = |d: &Driver, id: &str| d.harness.state().session.shortcuts.primary(id).map(|k| filmcraft_ui_egui::menus::shortcut_text(&k));
+    let (cap, key) = d.element("status.toolKey");
+    let (name, _) = d.element("status.tool");
+    assert_eq!(Some(key), shown(&d, "tool.selection"), "the Selection Tool's key");
+    assert!((cap.center().y - name.center().y).abs() < 1.0 && cap.max.x <= name.min.x, "the key is on the name's line before it");
+    d.app().session.execute("shortcuts.set", json!({"command": "tool.selection", "keys": "Alt+Q"})).unwrap();
+    d.frames(2);
+    let rebound = d.element("status.toolKey").1;
+    assert_eq!(Some(rebound), shown(&d, "tool.selection"), "the cap follows the keymap");
+    d.app().ui.tool = filmcraft_ui_egui::state::Tool::Rectangle;
+    d.frames(2);
+    assert!(d.has("status.tool") && !d.has("status.toolKey"), "a tool with no key shows no cap");
 }
 
 #[test]

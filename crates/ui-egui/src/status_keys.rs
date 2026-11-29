@@ -1,4 +1,4 @@
-//! The status bar's key chips (#43): the current tool's name, then each modifier key that changes
+//! The status bar's key chips (#43): the current tool's key (#50) and name, then each modifier key that changes
 //! what the tool does, as a key cap and one word ("⇧ Add", "⌥ One Side"). A held key's cap fills in
 //! and its word turns semibold, so the change is a shape and a weight, not a colour alone.
 //! Assistive technology reads each chip as the key's name and the word, pressed while held.
@@ -162,6 +162,19 @@ pub fn announce(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect) {
     app.auto.add("status.announcement", rect, &text);
 }
 
+/// Paint a key cap with `text` from `at` (its left edge, on the bar's middle), filled when held.
+fn key_cap(t: &Tokens, ui: &egui::Ui, at: egui::Pos2, text: &str, held: bool) -> Rect {
+    let (fill, outline, cap_text, _) = colours(t, held);
+    let g = ui.painter().layout_no_wrap(text.to_string(), Tokens::ui(11.0), cap_text);
+    let rect = Rect::from_min_size(pos2(at.x, at.y - 7.5), vec2((g.size().x + 8.0).max(16.0), 15.0));
+    if let Some(fill) = fill {
+        ui.painter().rect_filled(rect, 3.0, fill);
+    }
+    ui.painter().rect_stroke(rect, 3.0, Stroke::new(1.0, outline), StrokeKind::Inside);
+    ui.painter().galley(rect.center() - g.size() / 2.0, g, cap_text);
+    rect
+}
+
 /// One chip: a key cap and its word, read as `spoken`. `held` is `Some` for a modifier key.
 struct Chip<'a> {
     cap: &'a str,
@@ -178,14 +191,8 @@ fn chip(app: &mut FilmcraftApp, ui: &egui::Ui, at: egui::Pos2, c: &Chip<'_>) -> 
     let Chip { cap, word, held, id, ref spoken } = *c;
     let (x, y) = (at.x, at.y);
     let held_now = held == Some(true);
-    let (fill, outline, cap_text, word_text) = colours(&t, held_now);
-    let g = ui.painter().layout_no_wrap(cap.to_string(), Tokens::ui(11.0), cap_text);
-    let cap_rect = Rect::from_min_size(pos2(x, y - 7.5), vec2((g.size().x + 8.0).max(16.0), 15.0));
-    if let Some(fill) = fill {
-        ui.painter().rect_filled(cap_rect, 3.0, fill);
-    }
-    ui.painter().rect_stroke(cap_rect, 3.0, Stroke::new(1.0, outline), StrokeKind::Inside);
-    ui.painter().galley(cap_rect.center() - g.size() / 2.0, g, cap_text);
+    let word_text = colours(&t, held_now).3;
+    let cap_rect = key_cap(&t, ui, pos2(x, y), cap, held_now);
     let font = if held_now { Tokens::semibold(11.0) } else { Tokens::ui(11.0) };
     let w = ui.painter().text(pos2(cap_rect.max.x + 4.0, y), Align2::LEFT_CENTER, word, font, word_text);
     let rect = cap_rect.union(w);
@@ -217,10 +224,19 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect, left: f32) {
     let mods = ui.input(|i| i.modifiers);
     let tool = app.ui.tool;
     let name = crate::i18n::t(tool.label());
+    // the tool's own key in the current keymap first (#50), as a cap like the modifier chips
+    let mut left = left;
+    if let Some(keys) = tool.command_id().and_then(|id| app.session.shortcuts.primary(id)) {
+        let keys = crate::menus::shortcut_text(&keys);
+        let cap = key_cap(&t, ui, pos2(left, y), &keys, false);
+        app.auto.add("status.toolKey", cap, &keys);
+        left = cap.max.x + 4.0;
+    }
     let g = ui.painter().layout_no_wrap(name.to_string(), Tokens::ui(11.0), t.text_dim);
     let name_rect = Rect::from_min_size(pos2(left, y - g.size().y / 2.0), g.size());
     ui.painter().galley(name_rect.min, g, t.text_dim);
-    // painted only: the Tools panel's selected button already names the tool for assistive technology
+    // painted only: the Tools panel's selected button already names the tool for assistive
+    // technology, and its hint gives the key
     app.auto.add("status.tool", name_rect, name);
     let mut x = name_rect.max.x + 14.0;
     for (key, word) in chips(tool) {
