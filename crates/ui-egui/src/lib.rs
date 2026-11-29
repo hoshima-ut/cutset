@@ -59,6 +59,7 @@ pub mod frames;
 pub mod framework;
 pub mod graphics_notice;
 pub mod header;
+pub mod header_project;
 mod header_status;
 pub mod home_facts;
 pub mod home_thumbs;

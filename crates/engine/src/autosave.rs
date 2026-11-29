@@ -773,6 +773,8 @@ pub struct Persistence {
     events: Receiver<WorkerEvent>,
     thread: Option<JoinHandle<()>>,
     failure: Arc<WorkerFailure>,
+    /// Set by the worker while it writes an auto-save ([`Persistence::is_saving`]).
+    saving: Arc<AtomicBool>,
 }
 
 impl Persistence {
@@ -795,7 +797,9 @@ impl Persistence {
         let (tx, rx) = channel();
         let (etx, events) = channel();
         let failure = Arc::new(WorkerFailure { reported: AtomicBool::new(false), events: etx.clone() });
+        let saving = Arc::new(AtomicBool::new(false));
         let mut w = Worker {
+            saving: saving.clone(),
             data_dir: cfg.data_dir.clone(),
             session_dir: session_dir.clone(),
             local_offset: cfg.local_offset,
@@ -829,7 +833,13 @@ impl Persistence {
             events,
             thread: Some(thread),
             failure,
+            saving,
         })
+    }
+
+    /// Whether the worker is writing an auto-save (and, with Save Current Project, the project).
+    pub fn is_saving(&self) -> bool {
+        self.saving.load(Ordering::Relaxed)
     }
 
     pub(crate) fn send_dirty(&self, project: Arc<Project>, media: Arc<crate::MediaPool>, revision: u64, path: Option<String>) {
@@ -987,6 +997,7 @@ struct Worker {
     last_change: Instant,
     next_autosave: Instant,
     meta: JournalMeta,
+    saving: Arc<AtomicBool>,
 }
 
 impl Worker {
@@ -1120,6 +1131,13 @@ impl Worker {
     }
 
     fn auto_save(&mut self) -> Result<PathBuf, String> {
+        self.saving.store(true, Ordering::Relaxed);
+        let r = self.write_auto_save();
+        self.saving.store(false, Ordering::Relaxed);
+        r
+    }
+
+    fn write_auto_save(&mut self) -> Result<PathBuf, String> {
         let Some(s) = &self.latest else { return Err("nothing to save".into()) };
         let scratch = crate::project_tools::trusted_scratch(s.project.settings.scratch.auto_save.as_deref(), s.path.as_deref(), &self.prefs.scratch_folders);
         let (dir, name) = match (&s.path, scratch) {

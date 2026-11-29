@@ -268,6 +268,16 @@ pub(super) static CATEGORIES: &[Category] = &[
             b("general.showCompatibilityIssues", "Show system compatibility issues at startup", false),
             b("general.showProjectBinInTab", "Show \"Project:\" and \"Bin:\" in Project panel tab", false),
             b("general.showMaskTrackerPreview", "Show Mask Tracker Preview", false),
+            Row::Group(
+                "Default Sequence",
+                &[
+                    b("general.defaultSequence.enabled", "Use for New Sequences", true),
+                    sub("general.defaultSequence.width", "Width", int(16.0, 16384.0, "pixels"), "general.defaultSequence.enabled", true),
+                    sub("general.defaultSequence.height", "Height", int(16.0, 16384.0, "pixels"), "general.defaultSequence.enabled", true),
+                    sub("general.defaultSequence.timebase", "Timebase", Kind::Choice(TIMEBASE), "general.defaultSequence.enabled", true),
+                    sub("general.defaultSequence.sampleRate", "Sample Rate", Kind::Choice(RATES), "general.defaultSequence.enabled", true),
+                ],
+            ),
         ],
     },
     Category {

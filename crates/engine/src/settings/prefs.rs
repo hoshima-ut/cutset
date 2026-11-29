@@ -44,6 +44,8 @@ pub struct GeneralPrefs {
     pub first_steps_launches: u32,
     /// The next-step strip was closed with its × and is not shown again. Not shown in the dialog.
     pub first_steps_closed: bool,
+    /// The in-house default for new sequences (General ▸ Default Sequence).
+    pub default_sequence: DefaultSequencePrefs,
 }
 
 impl Default for GeneralPrefs {
@@ -70,7 +72,52 @@ impl Default for GeneralPrefs {
             new_sequence_shape: "matchMedia".into(),
             first_steps_launches: 0,
             first_steps_closed: false,
+            default_sequence: Default::default(),
         }
+    }
+}
+
+/// General ▸ Default Sequence: the frame size, timebase and sample rate a new sequence starts
+/// from when `enabled` (New Sequence…, `file.newSequence` without media, and what media leaves
+/// unset, such as a still's frame rate).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct DefaultSequencePrefs {
+    pub enabled: bool,
+    pub width: u32,
+    pub height: u32,
+    /// One of the Indeterminate Media Timebase choices (`29.97df` is drop-frame).
+    pub timebase: String,
+    pub sample_rate: u32,
+}
+
+impl Default for DefaultSequencePrefs {
+    fn default() -> Self {
+        let st = filmcraft_project::SequenceSettings::default();
+        Self { enabled: false, width: st.width, height: st.height, timebase: "23.976".into(), sample_rate: st.sample_rate }
+    }
+}
+
+impl DefaultSequencePrefs {
+    /// The settings a new sequence starts from: the preset when it is on, else the defaults.
+    pub fn settings(&self) -> filmcraft_project::SequenceSettings {
+        let st = filmcraft_project::SequenceSettings::default();
+        if !self.enabled {
+            return st;
+        }
+        let frame_rate = timebase_rate(&self.timebase);
+        let preset = format!("{}x{} {}", self.width, self.height, frame_rate.label());
+        let next = filmcraft_project::SequenceSettings {
+            width: self.width,
+            height: self.height,
+            frame_rate,
+            drop_frame: self.timebase.ends_with("df"),
+            sample_rate: self.sample_rate,
+            preset,
+            ..st.clone()
+        };
+        // a hand-edited file with an impossible size keeps the defaults
+        if next.validate().is_ok() { next } else { st }
     }
 }
 

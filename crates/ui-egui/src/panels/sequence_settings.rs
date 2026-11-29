@@ -96,10 +96,11 @@ pub fn open(app: &mut FilmcraftApp) {
     app.dialog = Some(crate::Dialog::SequenceSettings);
 }
 
-/// File ▸ New ▸ Sequence…: the dialog as New Sequence, from the default settings, named like
-/// `file.newSequence` would name it, with three video and three audio tracks.
+/// File ▸ New ▸ Sequence…: the dialog as New Sequence, from the default settings (Settings ▸
+/// General ▸ Default Sequence when it is on), named like `file.newSequence` would name it, with
+/// three video and three audio tracks.
 pub fn open_new(app: &mut FilmcraftApp, bin: Option<Option<u64>>) {
-    let st = SequenceSettings::default();
+    let st = app.session.prefs.general.default_sequence.settings();
     let n = app.session.project.sequences().count() + 1;
     app.ui.sequence_settings = SequenceSettingsDraft {
         tab: "general".into(),
@@ -127,8 +128,9 @@ pub fn open_new(app: &mut FilmcraftApp, bin: Option<Option<u64>>) {
 
 /// The `file.newSequence` parameters for a New Sequence draft. Settings `file.newSequence` doesn't
 /// take (drop-frame timecode, Maximum Render Quality) are the second map, for `sequence.settings`
-/// on the new sequence; empty when they are the defaults.
-fn new_sequence_params(d: &SequenceSettingsDraft) -> (Map<String, Value>, Map<String, Value>) {
+/// on the new sequence; empty when they are what `file.newSequence` makes from `base` (the
+/// defaults, or Settings ▸ General ▸ Default Sequence).
+fn new_sequence_params(d: &SequenceSettingsDraft, base: &SequenceSettings) -> (Map<String, Value>, Map<String, Value>) {
     let mut p = Map::new();
     let name = d.name.trim();
     if !name.is_empty() {
@@ -145,7 +147,14 @@ fn new_sequence_params(d: &SequenceSettingsDraft) -> (Map<String, Value>, Map<St
     p.insert("video".into(), json!(d.video_tracks.min(256)));
     p.insert("audio".into(), json!(d.audio_tracks.min(256)));
     // what's left: only the settings `file.newSequence` has no parameter for
-    let after = SequenceSettings { frame_rate: rate(d), width: d.width, height: d.height, sample_rate: d.sample_rate, ..Default::default() };
+    let after = SequenceSettings {
+        frame_rate: rate(d),
+        width: d.width,
+        height: d.height,
+        sample_rate: d.sample_rate,
+        drop_frame: base.drop_frame && rate(d).supports_drop_frame(),
+        ..base.clone()
+    };
     let mut rest = changes(d, &after, name);
     rest.retain(|k, _| matches!(k.as_str(), "dropFrame" | "videoDisplay" | "maxRenderQuality"));
     (p, rest)
@@ -494,7 +503,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
     // New Sequence compares against the defaults it started from; Sequence Settings against the
     // active sequence
     let (cur, cur_name) = if new_sequence {
-        (SequenceSettings::default(), String::new())
+        (app.session.prefs.general.default_sequence.settings(), String::new())
     } else {
         let Some(q) = app.session.active_sequence() else { return false };
         let name = app.session.state.active_sequence.and_then(|id| app.session.project.item(id)).map(|i| i.name.clone()).unwrap_or_default();
@@ -563,7 +572,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
         apply = true;
     }
     if apply && new_sequence {
-        let (p, rest) = new_sequence_params(&d);
+        let (p, rest) = new_sequence_params(&d, &cur);
         let r = app
             .session
             .execute("file.newSequence", Value::Object(p))
@@ -630,14 +639,14 @@ mod tests {
             audio_tracks: 4,
             ..Default::default()
         };
-        let (p, rest) = new_sequence_params(&d);
+        let (p, rest) = new_sequence_params(&d, &SequenceSettings::default());
         assert_eq!(
             Value::Object(p),
             json!({"name":"Shorts","width":1080,"height":1920,"fps":24_000.0/1001.0,"sampleRate":48_000,"mix":"Stereo","video":2,"audio":4})
         );
         assert!(rest.is_empty(), "everything else is the default: {rest:?}");
         // a sequence made while the Project panel shows a bin lands in it
-        let (p, _) = new_sequence_params(&SequenceSettingsDraft { new_sequence: true, bin: Some(7), ..Default::default() });
+        let (p, _) = new_sequence_params(&SequenceSettingsDraft { new_sequence: true, bin: Some(7), ..Default::default() }, &SequenceSettings::default());
         assert_eq!(p.get("bin"), Some(&json!(7)));
         // what file.newSequence has no parameter for follows on the new sequence; a blank name
         // lets the command name it
@@ -650,7 +659,7 @@ mod tests {
             max_render_quality: true,
             ..Default::default()
         };
-        let (p, rest) = new_sequence_params(&d);
+        let (p, rest) = new_sequence_params(&d, &SequenceSettings::default());
         assert!(p.get("name").is_none());
         assert_eq!(Value::Object(rest), json!({"dropFrame":true,"maxRenderQuality":true}));
     }

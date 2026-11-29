@@ -1019,14 +1019,21 @@ pub fn roll_delta(s: &Session, left: ClipId, right: ClipId, delta: Tick) -> Resu
 /// its frame size, rate and pixel aspect ratio (Interpret Footage's, else the file's), so a
 /// 1440 x 1080 clip with 4:3 pixels makes a 1440 x 1080 sequence that displays 16:9.
 pub(crate) fn default_seq_settings_for(media: &MediaClip) -> SequenceSettings {
+    seq_settings_from(SequenceSettings::default(), media)
+}
+
+/// `base` with the frame size, rate, pixel aspect and sample rate `media` has.
+fn seq_settings_from(base: SequenceSettings, media: &MediaClip) -> SequenceSettings {
     let info = &media.info;
-    let mut st = SequenceSettings::default();
+    let mut st = base;
     if let Some(v) = &info.video {
         st.width = v.width;
         st.height = v.height;
         st.frame_rate = v.frame_rate;
         st.par = media.pixel_aspect();
         st.preset = format!("{}x{} {}", v.width, v.height, v.frame_rate.label());
+        // a drop-frame preset counts drop-frame only at the rates that have it
+        st.drop_frame = st.drop_frame && st.frame_rate.supports_drop_frame();
     }
     if let Some(a) = info.audio() {
         st.sample_rate = a.sample_rate.max(8000);
@@ -1703,10 +1710,12 @@ fn build() -> Vec<CommandSpec> {
                 if let Some(one) = item_p(p, "fromItem") {
                     from_ids.insert(0, one);
                 }
-                let mut st = SequenceSettings::default();
-                if let Some(from) = from_ids.first().and_then(|i| s.project.item(*i)).and_then(|i| i.as_media()) {
-                    st = default_seq_settings_for(from);
-                }
+                // Settings ▸ General ▸ Default Sequence, then what the first media says
+                let base = s.prefs.general.default_sequence.settings();
+                let mut st = match from_ids.first().and_then(|i| s.project.item(*i)).and_then(|i| i.as_media()) {
+                    Some(from) => seq_settings_from(base, from),
+                    None => base,
+                };
                 if let Some(w) = checked_u32_p(p, "width", "file.newSequence")? {
                     st.width = w;
                 }
@@ -1730,6 +1739,7 @@ fn build() -> Vec<CommandSpec> {
                     ),
                     None => None,
                 };
+                st.drop_frame = st.drop_frame && st.frame_rate.supports_drop_frame();
                 st.preset = format!("{}x{} {}", st.width, st.height, st.frame_rate.label());
                 st.validate().map_err(|e| bad("file.newSequence", e))?;
                 let nv = checked_u32_p(p, "video", "file.newSequence")?.unwrap_or(3);

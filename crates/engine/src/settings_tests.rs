@@ -1255,3 +1255,32 @@ fn selection_follows_playhead_is_in_the_settings_registry() {
     assert!(matches!(f.kind, Kind::Bool));
     assert_eq!(settings::field("timeline.selectionFollowsPlayhead").map(|f| f.key), Some("timeline.selectionFollowsPlayhead"));
 }
+
+#[test]
+fn the_default_sequence_preset_starts_new_sequences_and_media_keeps_its_own_size() {
+    let mut s = demo();
+    for (key, value) in [
+        ("general.defaultSequence.width", json!(1080)),
+        ("general.defaultSequence.height", json!(1920)),
+        ("general.defaultSequence.timebase", json!("29.97df")),
+        ("general.defaultSequence.sampleRate", json!("44100")),
+    ] {
+        s.execute("prefs.set", json!({"key": key, "value": value})).unwrap();
+    }
+    s.execute("file.newSequence", json!({})).unwrap();
+    let off = s.active_sequence().unwrap().settings.clone();
+    assert!(off.width > off.height, "off, the preset does nothing");
+    s.execute("prefs.set", json!({"key": "general.defaultSequence.enabled", "value": true})).unwrap();
+    s.execute("file.newSequence", json!({})).unwrap();
+    let on = s.active_sequence().unwrap().settings.clone();
+    assert!(on.height > on.width && on.drop_frame && on.sample_rate < off.sample_rate, "{on:?}");
+    // an explicit rate without drop-frame timecode does not keep the preset's count
+    s.execute("file.newSequence", json!({"fps": 25})).unwrap();
+    assert!(!s.active_sequence().unwrap().settings.drop_frame);
+    // media sets its own frame size over the preset
+    let wide = |i: &&filmcraft_project::ProjectItem| i.as_media().is_some_and(|m| m.info.video.as_ref().is_some_and(|v| v.width > v.height));
+    let item = s.project.items.values().find(wide).map(|i| i.id.0).unwrap();
+    s.execute("file.newSequence", json!({"fromItem": item})).unwrap();
+    let from = s.active_sequence().unwrap().settings.clone();
+    assert!(from.width > from.height, "the media's shape");
+}

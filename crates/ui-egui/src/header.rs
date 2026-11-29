@@ -1,5 +1,6 @@
 //! The header bar (Premiere 26 layout, 38 pt): Home and Import / Edit / Export on the left, the
-//! document title centred, the workspace name and quick actions on the right. On macOS the menus
+//! document title centred with the folder it is saved in, the active sequence's settings, the
+//! workspace name and quick actions on the right. On macOS the menus
 //! live in the native menu bar (set up by the app); elsewhere a compact in-window menu bar follows
 //! the mode tabs.
 
@@ -127,24 +128,37 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let wresp = ui.interact(wr, egui::Id::unique("hdr-ws-name"), Sense::click());
     app.auto.add("header.workspaceName", wr, &ws);
     p.galley_with_override_text_color(pos2(wr.min.x + 4.0, rect.center().y - wg.size().y / 2.0), wg, if wresp.hovered() { t.text } else { t.text_dim });
-    // The project title between the mode tabs and the workspace name. The source code and handbook
-    // links live in the Help menu and on Home, not here: the header holds the edit's own state.
+    // the active sequence's settings, left of the workspace name
+    let seq_left = crate::header_project::sequence(app, ui, rect, wr.min.x - 12.0);
+    // The project title between the mode tabs and the sequence settings, over the folder it
+    // is saved in. The source code and handbook links live in the Help menu and on Home, not here:
+    // the header holds the edit's own state.
     {
         // Localized menus and user titles can be wider than English. Use the actual gap.
         let left = left_end + 12.0;
-        let right = wr.min.x - 12.0;
+        let right = seq_left - 12.0;
         if right > left + 40.0 {
-            let mut job = egui::text::LayoutJob::simple_singleline(title, Tokens::ui(14.0), t.tab_text_active);
-            job.wrap.max_width = right - left;
-            job.wrap.max_rows = 1;
-            let galley = p.layout_job(job);
-            let half = galley.size().x / 2.0;
+            let line = |text: String, size: f32, color: egui::Color32| {
+                let mut job = egui::text::LayoutJob::simple_singleline(text, Tokens::ui(size), color);
+                job.wrap.max_width = right - left;
+                job.wrap.max_rows = 1;
+                p.layout_job(job)
+            };
+            // with a folder, the title sits above it, as a document window's title does
+            let place = crate::header_project::location(app).map(|(text, full)| (line(text.clone(), 10.5, t.text_dim), text, full));
+            let galley = line(title, if place.is_some() { 13.0 } else { 14.0 }, t.tab_text_active);
+            let half = galley.size().x.max(place.as_ref().map_or(0.0, |(g, ..)| g.size().x)) / 2.0;
             let center = if rect.center().x - half >= left && rect.center().x + half <= right { rect.center().x } else { (left + right) / 2.0 };
+            let title_y = if place.is_some() { rect.center().y - galley.size().y + 1.0 } else { rect.center().y - galley.size().y / 2.0 };
             p.with_clip_rect(Rect::from_min_max(pos2(left, rect.min.y), pos2(right, rect.max.y))).galley(
-                pos2(center - half, rect.center().y - galley.size().y / 2.0),
+                pos2(center - galley.size().x / 2.0, title_y),
                 galley,
                 t.tab_text_active,
             );
+            if let Some((g, text, full)) = place {
+                let at = pos2(center - g.size().x / 2.0, rect.center().y + 1.0);
+                crate::header_project::show_location(app, ui, at, g, &full, &text);
+            }
         }
     }
     let popup_id = egui::Id::unique("workspaces-popup");

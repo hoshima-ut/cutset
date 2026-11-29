@@ -99,10 +99,7 @@ fn save_folder(app: &mut FilmcraftApp, ui: &mut egui::Ui, at: egui::Pos2) {
     let t = app.tokens;
     let Some(home) = app.session.services.home_dir() else { return };
     let dir = crate::home_facts::default_project_dir(&home);
-    let shown = dir.strip_prefix(&home).map_or_else(
-        |_| dir.to_string_lossy().into_owned(),
-        |rest| rest.iter().map(|c| crate::i18n::t(&c.to_string_lossy()).to_string()).collect::<Vec<_>>().join(" › "),
-    );
+    let shown = crate::home_facts::folder_text(Some(&home), &dir);
     let text = format!("{}  {shown}", crate::i18n::t("Save to"));
     let g = ui.painter().layout_no_wrap(text.clone(), Tokens::ui(13.0), t.text_dim);
     let r = Rect::from_min_size(pos2(at.x, at.y - g.size().y / 2.0), g.size());

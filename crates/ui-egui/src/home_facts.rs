@@ -83,6 +83,31 @@ pub fn default_project_dir(home: &str) -> std::path::PathBuf {
     std::path::Path::new(home).join("Documents").join("Cutset")
 }
 
+/// `dir` as the editor reads it: under the home folder, its folders joined by ` › ` and translated
+/// (`Documents › Cutset`, `書類 › Cutset`); elsewhere its last two folders (`Show › Reel 2`).
+pub fn folder_text(home: Option<&str>, dir: &std::path::Path) -> String {
+    let names = |p: &std::path::Path| -> Vec<String> {
+        p.components()
+            .filter_map(|c| match c {
+                std::path::Component::Normal(n) => Some(crate::i18n::t(&n.to_string_lossy()).to_string()),
+                _ => None,
+            })
+            .collect()
+    };
+    let under_home = home.and_then(|h| dir.strip_prefix(h).ok()).map(names).filter(|n| !n.is_empty());
+    let shown = under_home.unwrap_or_else(|| {
+        let all = names(dir);
+        all[all.len().saturating_sub(2)..].to_vec()
+    });
+    if shown.is_empty() { dir.to_string_lossy().into_owned() } else { shown.join(" › ") }
+}
+
+/// The local time of day of `unix` (`14:32`); `offset` is the local offset from UTC in seconds.
+pub fn time_of_day(unix: i64, offset: i32) -> Option<String> {
+    let at = DateTime::<Utc>::from_timestamp(unix, 0)?.with_timezone(&FixedOffset::east_opt(offset)?);
+    Some(at.format("%H:%M").to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
