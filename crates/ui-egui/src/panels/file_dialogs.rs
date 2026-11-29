@@ -15,6 +15,8 @@ use crate::{Dialog, FilmcraftApp};
 #[derive(Default)]
 pub struct FileDialogState {
     pub recovery_choice: usize,
+    /// File ▸ Open Recovery Version as Copy… (`panels::recovery_versions`).
+    pub versions: crate::panels::recovery_versions::VersionList,
 }
 
 pub(crate) fn modal_frame(t: &Tokens) -> Frame {
@@ -179,6 +181,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context, d: Dialog) -> Option<bo
         Dialog::Preferences => Some(crate::panels::settings::show(app, ctx)),
         Dialog::Recovery => Some(show_recovery(app, ctx)),
         Dialog::RevertConfirm => Some(show_revert(app, ctx)),
+        Dialog::RecoveryVersions => Some(crate::panels::recovery_versions::show(app, ctx)),
         _ => None,
     }
 }

@@ -51,6 +51,7 @@ image = { version = "0.25", default-features = false, features = ["png", "gif"] 
 [dev-dependencies]
 filmcraft-testkit = { workspace = true }
 tempfile = "3"
+sha2 = "0.10"
 filmcraft-audio-dsp = { workspace = true, features = ["test-util"] }
 rayon = { workspace = true }
 filmcraft-dng = { workspace = true, features = ["writer"] }

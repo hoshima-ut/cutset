@@ -4324,6 +4324,7 @@ fn build() -> Vec<CommandSpec> {
     v.extend(crate::graphic_templates::commands());
     v.extend(crate::shortcuts::commands());
     v.extend(crate::relink::commands());
+    v.extend(crate::recovery_versions::commands());
     v.extend(crate::relink_strict::commands());
     v.extend(crate::proxies::commands());
     v.extend(crate::project_manager::commands());
@@ -5446,12 +5447,12 @@ pub fn secs(s: f64) -> Tick {
 /// Copy. The first save over a file upgraded from an older schema keeps the original as
 /// `<name> (schema vN backup).fcproj`.
 /// A project is named after its file (as in Premiere): `/a/b/Trailer v2.fcproj` → `Trailer v2`.
-fn project_name_for(path: &str) -> Option<String> {
+pub(crate) fn project_name_for(path: &str) -> Option<String> {
     let stem = std::path::Path::new(path).file_stem()?.to_string_lossy().to_string();
     (!stem.is_empty()).then_some(stem)
 }
 
-fn name_project(p: &mut filmcraft_project::Project, name: String) {
+pub(crate) fn name_project(p: &mut filmcraft_project::Project, name: String) {
     p.root.name.clone_from(&name);
     p.name = name;
 }
@@ -5533,7 +5534,7 @@ pub(crate) fn install_project(s: &mut Session, mut proj: filmcraft_project::Proj
     crate::project_tools::warn_untrusted_scratch(s);
 }
 
-fn open_project(s: &mut Session, path: &str) -> Result<Value> {
+pub(crate) fn open_project(s: &mut Session, path: &str) -> Result<Value> {
     let bytes = s.services.read_file_bounded(path, filmcraft_format::MAX_PROJECT_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let loaded = filmcraft_format::decode(&bytes).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
     let (from, migrated) = (loaded.schema_version, loaded.migrated());
@@ -5592,7 +5593,7 @@ fn recover(s: &mut Session, id: Option<&str>) -> Result<Value> {
 }
 
 /// Where auto-saves of the current project go.
-fn auto_save_dir(s: &Session) -> std::path::PathBuf {
+pub(crate) fn auto_save_dir(s: &Session) -> std::path::PathBuf {
     if s.path.is_some()
         && let Some(d) =
             crate::project_tools::trusted_scratch(s.project.settings.scratch.auto_save.as_deref(), s.path.as_deref(), &s.prefs.auto_save.scratch_folders)
@@ -5606,6 +5607,6 @@ fn auto_save_dir(s: &Session) -> std::path::PathBuf {
     }
 }
 
-fn auto_save_name(s: &Session) -> String {
+pub(crate) fn auto_save_name(s: &Session) -> String {
     s.path.as_deref().and_then(|p| std::path::Path::new(p).file_stem()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| s.project.name.clone())
 }

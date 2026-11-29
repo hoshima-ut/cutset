@@ -764,6 +764,9 @@ fn run_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, mut params
             app.dialog = Some(crate::Dialog::Recovery);
             return Ok(json!({"dialog": "recovery"}));
         }
+        "file.openRecoveryAs" if params.as_object().is_none_or(|m| m.is_empty()) => {
+            return crate::panels::recovery_versions::open(app);
+        }
         _ => {}
     }
     if id == "view.appearanceMode.next" {

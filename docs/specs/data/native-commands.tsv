@@ -224,11 +224,13 @@ file.newSequenceFromClip	ED-09	Sequence From Clip	File > New		"{""items"":[id]?}
 file.newTransparentVideo	IO-11	Transparent Video…	File > New		"{""bin"":binId?}"	crates/engine/src/commands.rs
 file.open	IO-30	Open Project…	File	Cmd+O	"{""path"":str}"	crates/engine/src/commands.rs
 file.openDemoProject	IO-30	Demo Project	File > New		{}	crates/engine/src/commands.rs
+file.openRecoveryAs	UI-20	Open Recovery Version as Copy…	File		"{""version"":path,""path"":path?,""open"":bool=true}"	crates/engine/src/recovery_versions.rs
 file.projectManager	IO-56	Project Manager…	File		"{""destination"":str,""mode"":""collect|consolidate"",""sequences"":[id]?,""excludeUnused"":bool=true,""handles"":frames=30,""preset"":""prores_lt|prores_hq|h264|…"",""includeProxies"":bool,""includePreviews"":bool=false,""projectName"":str?,""dryRun"":bool=false,""overwrite"":bool=false,""wait"":bool=false}"	crates/engine/src/project_manager.rs
 file.projectSettings.general	IO-30	General…	File > Project Settings		"{""renderer"":""gpu|software""?,""videoDisplay"":""timecode|feet35|feet16|frames""?,""audioDisplay"":""samples|milliseconds""?,""captureFormat"":""DV|HDV""?,""titleSafe"":[h,v]?,""actionSafe"":[h,v]?}"	crates/engine/src/project_tools.rs
 file.projectSettings.scratchDisks	IO-30	Scratch Disks…	File > Project Settings		"{""captured"":path|null?,""videoPreviews"":path|null?,""audioPreviews"":path|null?,""autoSave"":path|null?}"	crates/engine/src/project_tools.rs
 file.recover	UI-20	Recover Unsaved Changes…	File		"{""id"":str?}"	crates/engine/src/commands.rs
 file.recoveryList	UI-20	List Recoverable Sessions			{}	crates/engine/src/commands.rs
+file.recoveryVersions	UI-20	List Recovery Versions			"{""project"":path?}"	crates/engine/src/recovery_versions.rs
 file.replaceFonts	GR-01	Replace Fonts in Projects…	Graphics and Titles		"{""from"":family|{""family"",""style""?},""to"":family|{""family"",""style""?},""toStyle"":str?}"	crates/engine/src/graphic_templates.rs
 file.reveal	IO-30	Reveal in Finder			"{""items"":[id]?}"	crates/engine/src/project_tools.rs
 file.revert	IO-30	Revert	File		{}	crates/engine/src/commands.rs

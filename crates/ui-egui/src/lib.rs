@@ -135,6 +135,8 @@ pub enum Dialog {
     Recovery,
     /// "Are you sure you want to discard your changes?" (File ▸ Revert).
     RevertConfirm,
+    /// The open project's auto-saves, one to open as a copy (File ▸ Open Recovery Version as Copy…).
+    RecoveryVersions,
     /// Clip ▸ Audio Gain… (G).
     AudioGain,
     /// Sequence ▸ Delete Tracks….

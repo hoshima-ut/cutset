@@ -24,7 +24,9 @@
 | <code>file.autoSaveStatus</code> | <code>{}</code> | [commands.rs](../../../../crates/engine/src/commands.rs) |
 | <code>file.discardRecovery</code> | <code>{"id":str?,"all":bool?}</code> | [commands.rs](../../../../crates/engine/src/commands.rs) |
 | <code>file.listAutoSaves</code> | <code>{}</code> | [commands.rs](../../../../crates/engine/src/commands.rs) |
+| <code>file.openRecoveryAs</code> | <code>{"version":path,"path":path?,"open":bool=true}</code> | [recovery_versions.rs](../../../../crates/engine/src/recovery_versions.rs) |
 | <code>file.recover</code> | <code>{"id":str?}</code> | [commands.rs](../../../../crates/engine/src/commands.rs) |
 | <code>file.recoveryList</code> | <code>{}</code> | [commands.rs](../../../../crates/engine/src/commands.rs) |
+| <code>file.recoveryVersions</code> | <code>{"project":path?}</code> | [recovery_versions.rs](../../../../crates/engine/src/recovery_versions.rs) |
 
 編集画面・支援技術・エージェント操作の共通条件は[分野別の操作契約](../../shared/interaction.md)を適用する。

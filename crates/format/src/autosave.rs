@@ -116,6 +116,16 @@ fn parse_stamp(s: &str) -> Option<(&str, Option<i64>, Option<u64>)> {
     Some((stamp, Some(unix), collision))
 }
 
+/// The project stem and unix time (when the name has one) of an auto-save file name such as
+/// `Cut-2026-09-30_13-45-07-1790775907.fcproj`; None for any other name.
+pub fn parse_auto_save_name(file_name: &str) -> Option<(&str, Option<i64>)> {
+    let base = file_name.strip_suffix(".fcproj")?;
+    base.char_indices().rev().filter(|(_, c)| *c == '-').find_map(|(i, _)| {
+        let (_, unix, _) = parse_stamp(base.get(i + 1..)?)?;
+        base.get(..i).filter(|stem| !stem.is_empty()).map(|stem| (stem, unix))
+    })
+}
+
 /// Auto-saves of project `name` in `dir`, oldest first (by real time, not by the local clock; files
 /// without a unix time in their name are older than those with one).
 pub fn list_auto_saves(dir: &Path, name: &str) -> Vec<PathBuf> {
@@ -225,6 +235,15 @@ mod tests {
         assert_eq!(file_stem("a/b:c"), "a_b_c");
         assert_eq!(file_stem("  "), "Untitled");
         assert_eq!(auto_save_dir(Path::new("/x/y/p.fcproj")), Path::new("/x/y/Auto-Save"));
+    }
+
+    #[test]
+    fn an_auto_save_name_gives_back_its_project_and_time() {
+        let name = auto_save_name("Cut-Two", 1_790_775_907, 3600);
+        assert_eq!(parse_auto_save_name(&name), Some(("Cut-Two", Some(1_790_775_907))));
+        assert_eq!(parse_auto_save_name("Cut-2026-09-30_13-45-07-1790775907-collision-2.fcproj"), Some(("Cut", Some(1_790_775_907))));
+        assert_eq!(parse_auto_save_name("Cut-2026-09-30_13-45-07.fcproj"), Some(("Cut", None)));
+        assert_eq!(parse_auto_save_name("Cut.fcproj"), None);
     }
 
     #[test]

@@ -67,6 +67,7 @@ mod playhead_step_ui;
 mod project_panel_ui;
 mod properties_multi_ui;
 mod properties_scroll_ui;
+mod recovery_versions_ui;
 mod relink_review_ui;
 mod remix_ui;
 mod script_ui;

@@ -48,6 +48,7 @@ pub mod project_manager;
 pub mod project_panel;
 pub mod project_tools;
 pub mod proxies;
+mod recovery_versions;
 pub mod relink;
 mod relink_strict;
 pub mod remix;
@@ -1506,6 +1507,8 @@ mod project_manager_tests;
 mod project_panel_tests;
 #[cfg(test)]
 mod proxies_tests;
+#[cfg(test)]
+mod recovery_versions_tests;
 #[cfg(test)]
 mod relink_strict_tests;
 #[cfg(test)]

@@ -266,6 +266,15 @@
 	Purple	パープル
 	Reconnect Full Resolution Media…	フル解像度メディアに再接続…
 	Recover Unsaved Changes…	未保存の変更を復元…
+	Open Recovery Version as Copy…	復旧の版を別名で開く…
+	List Recovery Versions	復旧の版の一覧
+	Recovery Versions	復旧の版
+	No recovery versions	復旧の版はありません
+	Open as Copy	別名で開く
+	Saved At	保存日時
+	Sequence Count	シーケンス数
+	Last Sequence	最後のシーケンス
+	Clip Count	クリップ数
 	Rectangle	長方形
 	Red	レッド
 	Redo	やり直し

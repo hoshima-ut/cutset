@@ -144,7 +144,9 @@ the copies, so a clock change at the end of daylight saving time cannot reorder 
 unsaved project uses `<data dir>/Auto-Save/`. After each write the oldest copies beyond the limit are
 deleted. Only files named exactly `<name>-<timestamp>.fcproj` or `<name>-<timestamp>-<unix seconds>.fcproj` are ever deleted. An auto-save is an
 ordinary project file: open it with File ▸ Open Project. `file.listAutoSaves` lists them, newest
-first.
+first. File ▸ Open Recovery Version as Copy… lists them with what each file holds (saved time,
+sequences, the sequence last worked in, clips) and opens the chosen one as a new file named
+`<name> (recovered 14.32).fcproj` beside the project; the project and the auto-save are not written.
 
 Project Settings ▸ Scratch Disks can send auto-saves (Project Auto Save), render previews (Video
 Previews), captured and generated media (Captured Audio and Video, also the default for proxies)
@@ -235,10 +237,13 @@ write (two fsynced files).
 | `file.autoSaveNow` | write an auto-save now (if anything is unsaved) |
 | `file.autoSaveStatus` | prefs, folders, last auto-save / journal times, last encode/write ms and bytes |
 | `file.listAutoSaves` | auto-save files of the current project, newest first |
+| `file.recoveryVersions {project?}` | each auto-save of the project (the open one by default), newest first: `path`, `savedAt`, `savedShort`, `sequences`, `lastSequence`, `clips`, or `error` for one that cannot be read |
+| `file.openRecoveryAs {version, path?, open?}` | write the auto-save `version` as a new project file (never over the project or the version) and open it; `open: false` only writes it. From the UI, `{}` opens the list |
 | `prefs.get {key?}` / `prefs.set {key, value}` or `{values:{…}}` / `prefs.reset {category?}` | settings (below) |
 
 UI automation ids: `recovery.recover`, `recovery.later`, `recovery.discard`, `recovery.item.<n>`;
-`revert.yes`, `revert.no` (File ▸ Revert asks first when invoked without params).
+`revert.yes`, `revert.no` (File ▸ Revert asks first when invoked without params);
+`recoveryVersions.row.<n>`, `recoveryVersions.openCopy`, `recoveryVersions.cancel`.
 
 ## Settings
 
