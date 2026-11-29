@@ -18,7 +18,7 @@ Cutsetは、FilmCraftをベースにしたオープンソースの動画編集�
 
 ## インストールと使い方
 
-Macへの導入、素材の読み込み、カット、字幕、書き出しの手順をまとめています。配布担当者は署名と公証を済ませたDMGを作成できます。[Macへのインストール](docs/manual/install.md) ・ [操作マニュアル](docs/manual/README.md) ・ [配布用DMGの作成](docs/development/build-installer.md)
+Macへの導入、素材の読み込み、カット、字幕、書き出しの手順をまとめています。配布担当者は署名と公証を済ませたDMGを作成できます。[Macへのインストール](docs/manual/install.md) ・ [動作環境](docs/manual/install.md#動作環境) ・ [操作マニュアル](docs/manual/README.md) ・ [配布用DMGの作成](docs/development/build-installer.md)
 
 ## 仕様と開発計画
 
