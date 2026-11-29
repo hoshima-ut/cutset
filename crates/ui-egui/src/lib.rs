@@ -62,6 +62,7 @@ pub mod graphics_notice;
 pub mod header;
 pub mod header_project;
 mod header_status;
+pub mod home_check;
 pub mod home_facts;
 pub mod home_thumbs;
 pub mod i18n;
@@ -245,6 +246,8 @@ pub struct FilmcraftApp {
     pub dialog: Option<Dialog>,
     pub(crate) updates_rt: updates_ui::Runtime,
     pub file_dialogs: panels::file_dialogs::FileDialogState,
+    /// Home's background media check ([`home_check`]).
+    pub home_check: home_check::HomeCheck,
     /// The native file dialog the host is showing ([`Self::pick`]).
     native_dialog: Option<native_dialogs::PendingDialog>,
     /// A save dialog's answer waiting for Replace or Cancel ([`native_dialogs`]).

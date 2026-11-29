@@ -931,7 +931,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) -> bool {
             if button(app, ui, "settings.reset", tl!("Reset…"), false) {
                 // this category back to its defaults (OK applies it)
                 let defaults = filmcraft_engine::autosave::Preferences::default().to_value();
-                let keep = ["general.recentProjects", "general.recentCommands"].map(|k| (k, get(&d.values, k).clone()));
+                let keep = ["general.recentProjects", "general.pinnedProjects", "general.recentCommands"].map(|k| (k, get(&d.values, k).clone()));
                 d.values[d.page.as_str()] = defaults[d.page.as_str()].clone();
                 for (k, v) in keep {
                     put(&mut d.values, k, v);

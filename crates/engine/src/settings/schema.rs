@@ -756,18 +756,18 @@ impl crate::autosave::Preferences {
     pub fn category_value(&self, id: &str) -> Option<Value> {
         self.to_value().get(id).cloned()
     }
-    /// Reset one category to its defaults (`recentProjects` and `recentCommands` survive a General
-    /// reset).
+    /// Reset one category to its defaults (`recentProjects`, `pinnedProjects` and `recentCommands`
+    /// survive a General reset).
     pub fn reset_category(&mut self, id: &str) -> std::result::Result<(), String> {
         if category(id).is_none() {
             return Err(format!("unknown settings category `{id}`"));
         }
         let mut v = self.to_value();
         let d = Self::default().to_value();
-        let keep = (self.general.recent_projects.clone(), self.general.recent_commands.clone());
+        let keep = (self.general.recent_projects.clone(), self.general.pinned_projects.clone(), self.general.recent_commands.clone());
         v[id] = d[id].clone();
         *self = serde_json::from_value(v).map_err(|e| e.to_string())?;
-        (self.general.recent_projects, self.general.recent_commands) = keep;
+        (self.general.recent_projects, self.general.pinned_projects, self.general.recent_commands) = keep;
         Ok(())
     }
     /// Remember a project as the most recent one.
@@ -776,6 +776,21 @@ impl crate::autosave::Preferences {
         r.retain(|p| p != path);
         r.insert(0, path.to_string());
         r.truncate(10);
+    }
+    /// Pin a project to the top of Home's list, or unpin it; true when it is pinned now.
+    pub fn toggle_pin(&mut self, path: &str) -> bool {
+        let pins = &mut self.general.pinned_projects;
+        let was = pins.iter().any(|p| p == path);
+        pins.retain(|p| p != path);
+        if !was {
+            pins.push(path.to_string());
+        }
+        !was
+    }
+    /// Take a project off Home's list (recent and pinned); the file is left alone.
+    pub fn forget_project(&mut self, path: &str) {
+        self.general.recent_projects.retain(|p| p != path);
+        self.general.pinned_projects.retain(|p| p != path);
     }
     /// Remember a command as the most recently run one; false when it already was.
     pub fn note_recent_command(&mut self, id: &str) -> bool {

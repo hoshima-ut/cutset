@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use crate::support::{Drive, Launch, driver, step};
-use egui::accesskit::{Role, Toggled};
+use egui::accesskit::{Live, Role, Toggled};
 use egui_kittest::kittest::{NodeT, Queryable};
 use filmcraft_ui_egui::state::Mode;
 use serde_json::json;
@@ -167,5 +167,144 @@ fn first_run_offers_the_shape_of_the_first_sequence() {
     let portrait = d.harness.get_by_role_and_label(Role::RadioButton, "Vertical 9:16");
     assert_eq!(portrait.accesskit_node().toggled(), Some(Toggled::True));
     assert!(d.has("home.saveFolder"), "the save folder is shown");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+impl Driver {
+    /// One frame with `key` pressed and released in it.
+    fn key_frame(&mut self, key: egui::Key) {
+        step(&mut self.harness, |raw| {
+            for pressed in [true, false] {
+                raw.events.push(egui::Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: egui::Modifiers::NONE });
+            }
+        });
+    }
+
+    /// What assistive technology hears for Home's row of `name` (a ListBoxOption).
+    fn option(&mut self, name: &str) -> String {
+        self.harness
+            .query_all_by_role(Role::ListBoxOption)
+            .map(|n| n.accesskit_node().label().unwrap_or_default())
+            .find(|l| l.starts_with(name))
+            .unwrap_or_else(|| panic!("no row {name}"))
+    }
+
+    /// The pin toggle of the row `name`: its toggled state.
+    fn pinned(&mut self, name: &str) -> Option<Toggled> {
+        let pins: Vec<(String, Option<Toggled>)> =
+            self.harness.query_all_by_role(Role::CheckBox).map(|n| (n.accesskit_node().label().unwrap_or_default(), n.accesskit_node().toggled())).collect();
+        pins.into_iter().find(|(l, _)| l.contains(name)).unwrap_or_else(|| panic!("no pin for {name}")).1
+    }
+
+    /// The id of the recent row labelled `name`.
+    fn row_of(&mut self, name: &str) -> String {
+        let rows = self.ok("ui.elements", json!({"prefix": "import.recent."}));
+        rows.as_array().unwrap().iter().find(|e| e["label"] == name).and_then(|e| e["id"].as_str()).unwrap_or_else(|| panic!("no row {name}")).to_string()
+    }
+}
+
+#[test]
+fn opening_shows_on_the_row_and_escape_cancels_it() {
+    let mut d = Driver::demo();
+    let (dir, _, beta) = two_projects(&mut d, "opening");
+    d.home();
+    // opening is synchronous: the row says so for the frame before the project opens
+    d.key_frame(egui::Key::Enter);
+    assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import), "not open yet");
+    assert!(d.option("beta cut").contains("Opening"), "{}", d.option("beta cut"));
+    d.key_frame(egui::Key::Escape);
+    d.frames(3);
+    assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import), "Escape called the opening off");
+    assert!(!d.option("beta cut").contains("Opening"));
+    d.key("Enter");
+    assert_eq!((d.path(), d.app().ui.mode), (Some(beta), Mode::Edit), "Return opens after the frame that shows it");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_project_that_cannot_open_offers_locate_and_remove_from_list() {
+    let mut d = Driver::demo();
+    let (dir, alpha, beta) = two_projects(&mut d, "cannot");
+    let gamma = dir.join("gamma cut.fcproj").to_string_lossy().into_owned();
+    std::fs::copy(&beta, &gamma).unwrap();
+    std::fs::remove_file(&beta).unwrap();
+    std::fs::write(&alpha, b"{ not a project").unwrap();
+    d.home();
+    // the missing file: a state word on the row, Locate and Remove from List instead of Open
+    assert!(d.option("beta cut").contains("File not found"));
+    assert!(d.has("home.locateProject") && d.has("home.forget") && !d.has("home.open"));
+    // the broken file: Return tries it once, then the row says it cannot open, interrupting
+    d.key("ArrowDown");
+    d.key("Enter");
+    d.frames(2);
+    assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import));
+    assert!(d.option("alpha cut").contains("Can't open"), "{}", d.option("alpha cut"));
+    let loud = d.harness.query_all_by_label_contains("Can't open").any(|n| n.accesskit_node().live() == Live::Assertive);
+    assert!(loud, "the state is announced assertively");
+    d.click("home.forget");
+    assert_eq!(d.rows(), ["beta cut.fcproj"], "Remove from List takes the row off");
+    assert!(!d.app().session.prefs.general.recent_projects.contains(&alpha));
+    // Locate… picks the moved file: it opens, and the stale row goes
+    let picked = gamma.clone();
+    d.app().hooks.pick_open_project = Some(Box::new(move || Some(picked.clone())));
+    d.click("home.locateProject");
+    d.frames(3);
+    assert_eq!((d.path(), d.app().ui.mode), (Some(gamma), Mode::Edit));
+    assert!(!d.app().session.prefs.general.recent_projects.contains(&beta), "the old place is forgotten");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_media_check_runs_in_the_background_and_updates_the_row() {
+    let mut d = Driver::demo();
+    let dir = std::env::temp_dir().join(format!("fc-home-{}-check", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    d.app().session.prefs_path = Some(dir.join("preferences.json"));
+    let (a, b) = (dir.join("a.mov"), dir.join("b.mov"));
+    crate::media_ui::make_movie(&a, filmcraft_media::DemoScene::Aurora, 64, 36, 4);
+    crate::media_ui::make_movie(&b, filmcraft_media::DemoScene::CityNight, 64, 36, 4);
+    // the demo project (with its sequence) and two movie files
+    d.exec("file.import", json!({"paths": [a.to_string_lossy(), b.to_string_lossy()]}));
+    let project = dir.join("check cut.fcproj").to_string_lossy().into_owned();
+    d.exec("file.saveAs", json!({"path": project}));
+    // leaving keeps the facts: nothing missing then
+    d.click("header.home");
+    d.exec("file.newProject", json!({"name": "Scratch"}));
+    assert_eq!(d.app().ui.mode, Mode::Edit);
+    assert!(!d.app().home_check.running(), "leaving Home stops the check");
+    std::fs::remove_file(&b).unwrap();
+    d.home();
+    for _ in 0..400 {
+        if d.option("check cut").contains("missing") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        d.frames(1);
+    }
+    assert!(d.option("check cut").contains("1 media files missing"), "{}", d.option("check cut"));
+    // the new result is kept, so the next Home shows it first
+    let facts = filmcraft_ui_egui::home_thumbs::facts_file(d.app(), &project).unwrap();
+    assert_eq!(filmcraft_ui_egui::home_facts::load(&facts).map(|f| f.missing_media), Some(1));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn pinned_projects_come_first_and_the_pin_is_a_toggle_by_keyboard() {
+    let mut d = Driver::demo();
+    let (dir, alpha, _) = two_projects(&mut d, "pin");
+    d.home();
+    assert_eq!(d.rows(), ["beta cut.fcproj", "alpha cut.fcproj"]);
+    assert_eq!(d.pinned("alpha cut"), Some(Toggled::False));
+    let pin = d.row_of("alpha cut.fcproj").replace("import.recent.", "home.pin.");
+    d.click(&pin);
+    assert_eq!(d.app().session.prefs.general.pinned_projects, std::slice::from_ref(&alpha), "kept in the preferences");
+    assert_eq!(d.rows(), ["alpha cut.fcproj", "beta cut.fcproj"], "pinned first, then recent");
+    assert_eq!(d.pinned("alpha cut"), Some(Toggled::True));
+    // the selected row's pin is the next stop after the filter field; Space toggles it
+    d.key("Tab");
+    d.key("Space");
+    assert!(d.app().session.prefs.general.pinned_projects.is_empty(), "unpinned by keyboard");
+    assert_eq!(d.rows(), ["beta cut.fcproj", "alpha cut.fcproj"]);
     let _ = std::fs::remove_dir_all(&dir);
 }

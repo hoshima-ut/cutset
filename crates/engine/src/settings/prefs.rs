@@ -32,6 +32,9 @@ pub struct GeneralPrefs {
     pub show_mask_tracker_preview: bool,
     /// Most recently opened / saved projects (newest first; not shown in the dialog).
     pub recent_projects: Vec<String>,
+    /// Projects pinned to the top of Home's list, in the order they were pinned; they stay listed
+    /// when they fall out of `recent_projects`. Not shown in the dialog.
+    pub pinned_projects: Vec<String>,
     /// Most recently run commands, by id (newest first; the command search lists them; not shown
     /// in the dialog).
     pub recent_commands: Vec<String>,
@@ -68,6 +71,7 @@ impl Default for GeneralPrefs {
             show_project_bin_in_tab: true,
             show_mask_tracker_preview: true,
             recent_projects: Vec::new(),
+            pinned_projects: Vec::new(),
             recent_commands: Vec::new(),
             new_sequence_shape: "matchMedia".into(),
             first_steps_launches: 0,

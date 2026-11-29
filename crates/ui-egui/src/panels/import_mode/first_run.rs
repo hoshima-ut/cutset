@@ -20,7 +20,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     app.auto.add("import.file.import", track, label);
     ui.painter().rect_filled(track, 10.0, if resp.hovered() { t.hover } else { t.panel_bg });
-    ui.painter().rect_stroke(track, 10.0, Stroke::new(2.0, t.button_border), StrokeKind::Inside);
+    ui.painter().rect_stroke(track, 10.0, Stroke::new(2.0, super::palette::button_outline(&t, t.tl_ruler_bg)), StrokeKind::Inside);
     if resp.has_focus() {
         ui.painter().rect_stroke(track.expand(3.0), 12.0, Stroke::new(2.0, t.focus), StrokeKind::Outside);
     }
@@ -61,7 +61,7 @@ fn shapes(app: &mut FilmcraftApp, ui: &mut egui::Ui, at: egui::Pos2) -> f32 {
     let mut chosen = None;
     let builder = UiBuilder::new().max_rect(outer).accessibility_role(egui::accesskit::Role::RadioGroup).accessibility_label(crate::i18n::t("Sequence Shape"));
     ui.scope_builder(builder, |ui| {
-        ui.painter().rect_stroke(outer, outer.height() / 2.0, Stroke::new(1.0, t.button_border), StrokeKind::Inside);
+        ui.painter().rect_stroke(outer, outer.height() / 2.0, Stroke::new(1.0, super::palette::button_outline(&t, t.tl_ruler_bg)), StrokeKind::Inside);
         let mut x = outer.min.x + 4.0;
         for (value, name, g) in galleys {
             let seg = Rect::from_min_size(pos2(x, outer.min.y + 4.0), vec2(g.size().x + 28.0, SEGMENT_H));
@@ -155,11 +155,11 @@ fn links(app: &mut FilmcraftApp, ui: &mut egui::Ui, at: egui::Pos2) {
     let mut x = at.x;
     for (id, label, url) in crate::links::ALL.iter() {
         let label = crate::i18n::t(label);
-        let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(11.5), t.text_faint);
+        let g = ui.painter().layout_no_wrap(label.to_string(), Tokens::ui(11.5), super::palette::quiet(&t, t.panel_bg));
         let r = Rect::from_min_size(pos2(x, at.y - g.size().y), g.size());
         let resp = ui.interact(r.expand(4.0), egui::Id::unique(("home-link", *id)), Sense::click()).on_hover_text(*url);
         app.auto.add(&format!("import.link.{}", id.trim_start_matches("help.")), r, label);
-        let colour = if resp.hovered() { t.text } else { t.text_faint };
+        let colour = if resp.hovered() { t.text } else { super::palette::quiet(&t, t.panel_bg) };
         ui.painter().galley_with_override_text_color(r.min, g, colour);
         if resp.clicked() {
             crate::links::open(app, &ctx, url);

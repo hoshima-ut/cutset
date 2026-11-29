@@ -70,6 +70,18 @@ fn save_facts(app: &FilmcraftApp, project: &str) {
     }
 }
 
+/// Keep a newer media check result in `project`'s saved facts, so the next Home shows it first.
+/// A project without saved facts has nothing to update.
+pub fn save_missing(app: &FilmcraftApp, project: &str, missing: usize) {
+    let Some(file) = facts_file(app, project) else { return };
+    let Some(facts) = crate::home_facts::load(&file).filter(|f| f.missing_media != missing) else { return };
+    let next = crate::home_facts::ProjectFacts { missing_media: missing, ..facts };
+    let written = serde_json::to_vec_pretty(&next).map_err(|e| e.to_string()).and_then(|b| std::fs::write(&file, b).map_err(|e| e.to_string()));
+    if let Err(e) = written {
+        log::warn!("home facts for {project}: {e}");
+    }
+}
+
 /// The facts last saved for `project`, if any, read once per file version.
 pub fn facts(app: &FilmcraftApp, ctx: &egui::Context, project: &str) -> Option<crate::home_facts::ProjectFacts> {
     let file = facts_file(app, project)?;

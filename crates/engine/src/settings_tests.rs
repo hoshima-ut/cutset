@@ -456,6 +456,31 @@ fn recent_projects_are_remembered() {
 }
 
 #[test]
+fn pinned_projects_toggle_survive_a_reset_and_leave_with_the_project() {
+    let mut p = Preferences::default();
+    p.note_recent("/a.fcproj");
+    p.note_recent("/b.fcproj");
+    assert!(p.toggle_pin("/a.fcproj"), "pinned");
+    assert_eq!(p.general.pinned_projects, ["/a.fcproj"]);
+    p.reset_category("general").unwrap();
+    assert_eq!(p.general.pinned_projects, ["/a.fcproj"], "pins survive a General reset, as recent projects do");
+    // a pinned project outlives the recent list's length
+    for i in 0..20 {
+        p.note_recent(&format!("/{i}.fcproj"));
+    }
+    assert!(!p.general.recent_projects.contains(&"/a.fcproj".to_string()));
+    assert_eq!(p.general.pinned_projects, ["/a.fcproj"]);
+    assert!(!p.toggle_pin("/a.fcproj"), "unpinned");
+    assert!(p.general.pinned_projects.is_empty());
+    p.toggle_pin("/b.fcproj");
+    p.forget_project("/b.fcproj");
+    assert!(
+        !p.general.pinned_projects.contains(&"/b.fcproj".to_string()) && !p.general.recent_projects.contains(&"/b.fcproj".to_string()),
+        "Remove from List forgets both"
+    );
+}
+
+#[test]
 fn media_cache_location_policy_and_clean() {
     let dir = tmp_dir("prefs-cache");
     let mut s = Session::default();
