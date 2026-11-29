@@ -47,6 +47,7 @@ impl FilmcraftApp {
             updates_rt: Default::default(),
             file_dialogs: Default::default(),
             home_check: Default::default(),
+            home_open: Default::default(),
             native_dialog: None,
             overwrite_prompt: None,
             auto: Default::default(),

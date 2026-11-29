@@ -23,6 +23,8 @@ pub(super) enum Action {
     Forget(String),
     /// The project's recovery versions, to open one as a copy.
     RecoveryVersions(String),
+    /// Call off the opening in flight.
+    CancelOpen,
 }
 
 pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str, state: RowState) -> Option<Action> {
@@ -38,7 +40,13 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
     let mut y = top + 34.0;
     let mut said = vec![name.clone()];
     let mut action = None;
-    if let Some(word) = state.word() {
+    if state == RowState::Opening {
+        let word = super::rows::opening_text(app);
+        ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, &word, Tokens::semibold(14.0), t.text);
+        super::rows::progress_bar(app, ui, Rect::from_min_size(pos2(x, y + 16.0), vec2(w.min(360.0), 4.0)), Some(egui::Id::unique("home-detail-progress")));
+        said.push(word);
+        y += 40.0;
+    } else if let Some(word) = state.word() {
         if state.cannot_open() {
             super::rows::warning(ui.painter(), pos2(x + 7.0, y), 14.0, super::palette::warning(&t, &[t.tl_ruler_bg]));
         }
@@ -70,7 +78,11 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
     if let Some(pressed) = buttons(app, ui, pos2(picture.max.x, top), path, state, versions) {
         action = Some(pressed);
     }
-    let legend = format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"));
+    let legend = if state == RowState::Opening {
+        format!("esc  {}", crate::i18n::t("Cancel"))
+    } else {
+        format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"))
+    };
     ui.painter().text(pos2(x, rect.max.y - 32.0), Align2::LEFT_CENTER, legend, Tokens::ui(12.0), super::palette::quiet(&t, t.tl_ruler_bg));
     action
 }
@@ -81,6 +93,9 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
 /// so finding it again would not help); a missing file leads with Locate…. Remove from List last.
 fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, path: &str, state: RowState, versions: bool) -> Option<Action> {
     let path = path.to_string();
+    if state == RowState::Opening {
+        return secondary(app, ui, pos2(right_top.x, right_top.y - 18.0), tl!("Cancel"), "home.cancelOpen").then_some(Action::CancelOpen);
+    }
     if !state.cannot_open() {
         // Return opens (or tries again)
         return button(app, ui, right_top, tl!("Open"), "home.open", true).then_some(Action::Open(path));

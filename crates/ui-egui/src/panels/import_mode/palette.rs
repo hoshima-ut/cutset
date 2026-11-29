@@ -56,6 +56,11 @@ pub(crate) fn warning(t: &Tokens, bgs: &[Color32]) -> Color32 {
     if bgs.iter().all(|bg| contrast(t.danger, *bg) >= OUTLINE) { t.danger } else { t.text }
 }
 
+/// The outline of the opening's progress track, on every one of `bgs`.
+pub(crate) fn track_outline(t: &Tokens, bgs: &[Color32]) -> Color32 {
+    if bgs.iter().all(|bg| contrast(t.button_border, *bg) >= OUTLINE) { t.button_border } else { t.text_dim }
+}
+
 /// A row's fills: plain, hovered, selected.
 pub(super) fn row_fills(t: &Tokens) -> [Color32; 3] {
     [t.panel_bg, t.hover, t.row_selected]

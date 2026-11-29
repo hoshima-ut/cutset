@@ -818,6 +818,12 @@ fn leave(app: &mut FilmcraftApp, ctx: &egui::Context, prompt: &ClipDialogDraft) 
     if command == "file.open"
         && let Some(path) = prompt.params["path"].as_str()
     {
+        // asked from a Home row: the project opens in the background there, as without a question
+        if prompt.info["editAfterOpen"].as_bool() == Some(true) && app.ui.mode == crate::state::Mode::Import {
+            app.home_open.start(app.session.services.clone(), path, crate::home_open::Then::Edit);
+            ctx.request_repaint();
+            return;
+        }
         match app.session.execute("file.open", json!({"path": path})) {
             Ok(_) => edit_after_open(app, prompt),
             Err(e) => app.ui.status = e.to_string(),

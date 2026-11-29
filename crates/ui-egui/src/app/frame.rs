@@ -89,6 +89,8 @@ impl FilmcraftApp {
         // Home's media check runs only while Home is shown
         if self.ui.mode != state::Mode::Import {
             self.home_check.cancel();
+            // and so does its opening: leaving Home calls it off
+            self.home_open.cancel();
         }
         // the Timeline has had its chance to place a file drop this frame; anything left stays a bin import
         self.pending_timeline_drop = None;

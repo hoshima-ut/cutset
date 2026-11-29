@@ -46,6 +46,7 @@ pub mod presets;
 pub mod previews;
 pub mod prfpset;
 pub mod project_manager;
+pub mod project_open;
 pub mod project_panel;
 pub mod project_tools;
 pub mod proxies;
@@ -603,6 +604,9 @@ pub struct Session {
     pub media_stamps: std::collections::HashMap<String, media_watch::Stamp>,
     /// The stamps being taken on a worker thread ([`Session::start_media_scan`]).
     pub media_scan: Option<media_watch::MediaScan>,
+    /// A project read and decoded off the session ([`project_open`]), used by the next
+    /// `file.open` of its file.
+    pub(crate) staged_open: Option<project_open::Prepared>,
 }
 
 /// An export advanced a batch at a time on the host's thread ([`Session::pump_jobs`]).
@@ -698,6 +702,7 @@ impl Session {
             command_origin: None,
             media_stamps: Default::default(),
             media_scan: None,
+            staged_open: None,
         }
     }
 
@@ -751,6 +756,18 @@ impl Session {
 
     /// Clean shutdown: flush and stop the worker. Unsaved changes stay in the journal (offered on
     /// the next launch); otherwise the session's journal directory is removed.
+    /// Hand `file.open` a project read on another thread ([`project_open::OpenJob`]): the next
+    /// `file.open` of the same file installs it instead of reading the file again, unless the
+    /// file changed since. A newer staged project replaces this one.
+    pub fn stage_open(&mut self, prepared: project_open::Prepared) {
+        self.staged_open = Some(prepared);
+    }
+
+    /// Drop a staged project `file.open` did not use (the open was asked about or cancelled).
+    pub fn unstage_open(&mut self) {
+        self.staged_open = None;
+    }
+
     pub fn shutdown(&mut self) {
         self.sync_persistence();
         if let Some(p) = self.persistence.take() {

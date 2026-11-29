@@ -16,6 +16,19 @@ impl Driver {
     fn key(&mut self, key: &str) {
         self.ok("ui.key", json!({"key": key}));
         self.frames(3);
+        self.settle();
+    }
+
+    /// Run passes until Home's opening in flight (read on a worker) has finished.
+    fn settle(&mut self) {
+        for _ in 0..2000 {
+            if self.app().home_open.path().is_none() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            self.frames(1);
+        }
+        panic!("the opening did not finish");
     }
 
     fn type_text(&mut self, text: &str) {
@@ -203,21 +216,89 @@ impl Driver {
     }
 }
 
+/// File services that hold every read of a project file until opened, so an opening stays in
+/// flight for as long as a test needs.
+#[derive(Clone, Default)]
+struct Gate(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+impl Gate {
+    fn wait(&self, path: &str) {
+        while path.ends_with(".fcproj") && !self.0.load(std::sync::atomic::Ordering::Relaxed) {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    }
+
+    fn open(&self) {
+        self.0.store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+impl filmcraft_engine::Services for Gate {
+    fn read_file(&self, path: &str) -> std::io::Result<Vec<u8>> {
+        self.wait(path);
+        filmcraft_engine::FsServices.read_file(path)
+    }
+    fn read_file_bounded(&self, path: &str, max: u64) -> std::io::Result<Vec<u8>> {
+        self.wait(path);
+        filmcraft_engine::FsServices.read_file_bounded(path, max)
+    }
+    fn read_range(&self, path: &str, offset: u64, len: usize) -> std::io::Result<Vec<u8>> {
+        self.wait(path);
+        filmcraft_engine::FsServices.read_range(path, offset, len)
+    }
+    fn file_size(&self, path: &str) -> std::io::Result<u64> {
+        filmcraft_engine::FsServices.file_size(path)
+    }
+    fn write_file(&self, path: &str, data: &[u8]) -> std::io::Result<()> {
+        filmcraft_engine::FsServices.write_file(path, data)
+    }
+}
+
 #[test]
-fn opening_shows_on_the_row_and_escape_cancels_it() {
+fn home_keeps_answering_while_a_project_opens_and_escape_or_cancel_call_it_off() {
     let mut d = Driver::demo();
     let (dir, _, beta) = two_projects(&mut d, "opening");
+    let gate = Gate::default();
+    let services = d.app().session.services.clone();
+    d.app().session.services = std::sync::Arc::new(gate.clone());
     d.home();
-    // opening is synchronous: the row says so for the frame before the project opens
     d.key_frame(egui::Key::Enter);
+    d.frames(3);
+    assert_eq!(d.app().home_open.path(), Some(beta.as_str()), "the file is read on a worker");
     assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import), "not open yet");
     assert!(d.option("beta cut").contains("Opening"), "{}", d.option("beta cut"));
+    assert!(d.harness.query_by_role(Role::ProgressIndicator).is_some(), "the progress is a progress indicator");
+    assert!(d.has("home.cancelOpen") && !d.has("home.open"), "{:?}", d.ids("home."));
+    // Home keeps answering: typing still filters while the project opens
+    d.type_text("beta");
+    assert_eq!(d.rows(), ["beta cut.fcproj"]);
+    assert_eq!(d.app().home_open.path(), Some(beta.as_str()));
+    // Escape clears the filter first, then calls the opening off
     d.key_frame(egui::Key::Escape);
-    d.frames(3);
-    assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import), "Escape called the opening off");
+    d.frames(2);
+    assert_eq!(d.app().home_open.path(), Some(beta.as_str()));
+    d.key_frame(egui::Key::Escape);
+    d.frames(2);
+    assert!(d.app().home_open.path().is_none(), "Escape called the opening off");
+    assert_eq!((d.path(), d.app().ui.mode), (None, Mode::Import));
+    // once its read ends, a called-off opening still opens nothing
+    gate.open();
+    d.frames(5);
+    assert_eq!(d.path(), None);
     assert!(!d.option("beta cut").contains("Opening"));
+    // Cancel does the same
+    let held = Gate::default();
+    d.app().session.services = std::sync::Arc::new(held.clone());
+    d.key_frame(egui::Key::Enter);
+    d.frames(2);
+    d.click("home.cancelOpen");
+    d.frames(2);
+    assert!(d.app().home_open.path().is_none(), "Cancel called it off");
+    assert_eq!(d.path(), None);
+    held.open();
+    d.app().session.services = services;
     d.key("Enter");
-    assert_eq!((d.path(), d.app().ui.mode), (Some(beta), Mode::Edit), "Return opens after the frame that shows it");
+    assert_eq!((d.path(), d.app().ui.mode), (Some(beta), Mode::Edit), "Return opens once the file is read");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -249,6 +330,7 @@ fn a_project_that_cannot_open_offers_locate_and_remove_from_list() {
     d.app().hooks.pick_open_project = Some(Box::new(move || Some(picked.clone())));
     d.click("home.locateProject");
     d.frames(3);
+    d.settle();
     assert_eq!((d.path(), d.app().ui.mode), (Some(gamma), Mode::Edit));
     assert!(!d.app().session.prefs.general.recent_projects.contains(&beta), "the old place is forgotten");
     let _ = std::fs::remove_dir_all(&dir);

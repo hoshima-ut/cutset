@@ -6,10 +6,11 @@
 //! (`first_run`). No explanatory copy: actions are named with their keys
 //! (docs/architecture/editor-ux.md, Home).
 //!
-//! Opening a project is synchronous, so Home shows the row as opening for one frame, then opens it
-//! at the start of the next; Escape in that frame calls it off. A project that cannot be found or
-//! read says so on its row and offers Locate…, Recovery Versions… (when it has readable
-//! auto-saves) and Remove from List instead of Open.
+//! A project opens in the background (`home_open`): its row shows the progress while its file is
+//! read and decoded on a worker, Home keeps answering, and Escape or Cancel calls the opening off;
+//! the project is installed in the pass its read finishes. A project that cannot be found or read
+//! says so on its row and offers Locate…, Recovery Versions… (when it has readable auto-saves) and
+//! Remove from List instead of Open.
 
 mod detail;
 mod first_run;
@@ -41,20 +42,7 @@ fn filter_id() -> egui::Id {
 fn field_id() -> egui::Id {
     egui::Id::unique("home-filter-field")
 }
-/// The opening waiting for the next frame ([`Pending`]).
-fn pending_id() -> egui::Id {
-    egui::Id::unique("home-pending-open")
-}
-
-/// A project to open at the start of the next frame, after this one showed it as opening.
-#[derive(Clone, Debug)]
-struct Pending {
-    path: String,
-    /// Then Link Media for its missing files (Locate… under the missing media).
-    link_media: bool,
-    /// A frame has shown the row as opening.
-    shown: bool,
-}
+use crate::home_open::Then;
 
 /// What a row can say about its project, besides its facts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -87,6 +75,8 @@ impl RowState {
 pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
     ui.painter().rect_filled(rect, 0.0, t.tl_ruler_bg);
+    // before the list: an opening asked for from a row that has since left it (Locate…) ends too
+    follow_opening(app, ui.ctx());
     let general = &app.session.prefs.general;
     let listed = listed(&general.recent_projects, &general.pinned_projects);
     if listed.is_empty() {
@@ -200,21 +190,15 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
     let keys = keys::take(app, &ctx, field_id());
     let mut filter = ctx.data(|d| d.get_temp::<String>(filter_id())).unwrap_or_default();
     let mut committed = ctx.data(|d| d.get_temp::<String>(keys::committed_id())).unwrap_or_default();
-    let mut pending = ctx.data(|d| d.get_temp::<Pending>(pending_id()));
     if keys.escape && !committed.is_empty() {
         filter.clear();
         committed.clear();
-    } else if keys.escape && pending.is_some() {
-        pending = None;
+    } else if keys.escape && app.home_open.cancel() {
+        // the opening is called off; what was open stays open
     } else if keys.escape && project_open(app) {
         app.set_mode(crate::state::Mode::Edit);
     }
-    // an opening the last frame showed happens at the end of this one; one asked for after the
-    // rows were drawn (a click) is shown in this frame first
-    let (due, mut waiting) = match pending {
-        Some(p) if p.shown => (Some(p), None),
-        other => (None, other),
-    };
+    let mut request: Option<(String, Then)> = None;
     let field = filter_field(app, ui, list, &mut filter);
     // the list follows the committed text, not an input method's unfinished one
     if !keys::composing(&ctx, field_id()) {
@@ -229,18 +213,20 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         selected = selected.saturating_sub(1);
     }
     if keys.enter && !shown.is_empty() {
-        waiting = Some(Pending { path: recent[shown[selected]].clone(), link_media: false, shown: false });
+        request = Some((recent[shown[selected]].clone(), Then::Edit));
     }
 
     let top = field.max.y + 14.0;
     if shown.is_empty() {
         ui.painter().text(pos2(list.min.x + 32.0, top + 20.0), Align2::LEFT_CENTER, crate::i18n::t("No matching project"), Tokens::ui(13.0), t.text_dim);
     }
-    let opening = due.as_ref().or(waiting.as_ref()).map(|p| p.path.clone());
+    let opening = app.home_open.path().map(str::to_string);
     let area = Rect::from_min_max(pos2(list.min.x + 16.0, top), pos2(list.max.x - 16.0, list.max.y - 200.0));
     let picked = rows::show(app, ui, area, recent, &shown, selected, opening.as_deref());
     selected = picked.selected;
-    let mut clicked = picked.open.map(|path| Pending { path, link_media: false, shown: false });
+    if let Some(path) = picked.open {
+        request = Some((path, Then::Edit));
+    }
     if let Some(&i) = shown.get(selected) {
         let row = rows::row_id(i).accesskit_id();
         ctx.accesskit_node_builder(field_id(), |node| node.set_active_descendant(row));
@@ -257,8 +243,11 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         toggle_pin(app, &pin);
     }
     match action {
-        Some(detail::Action::Open(path)) => clicked = clicked.or(Some(Pending { path, link_media: false, shown: false })),
-        Some(detail::Action::LocateMedia(path)) => clicked = Some(Pending { path, link_media: true, shown: false }),
+        Some(detail::Action::Open(path)) => request = request.or(Some((path, Then::Edit))),
+        Some(detail::Action::LocateMedia(path)) => request = Some((path, Then::LinkMedia)),
+        Some(detail::Action::CancelOpen) => {
+            app.home_open.cancel();
+        }
         Some(detail::Action::LocateProject(path)) => locate_project(app, &ctx, path),
         Some(detail::Action::Forget(path)) => forget(app, &path),
         Some(detail::Action::RecoveryVersions(path)) => {
@@ -268,29 +257,57 @@ fn with_recent(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, recent: &[
         }
         None => {}
     }
-    // what was drawn as opening opens next frame; a click is drawn first
-    let next = if due.is_some() { None } else { waiting.map(|p| Pending { shown: true, ..p }).or(clicked) };
-    if next.is_some() {
-        ctx.request_repaint();
-    }
     ctx.data_mut(|d| {
         d.insert_temp(filter_id(), filter);
         d.insert_temp(keys::committed_id(), committed);
         d.insert_temp(selected_id(), selected);
-        match next {
-            Some(p) => {
-                d.insert_temp(pending_id(), p);
-            }
-            None => d.remove::<Pending>(pending_id()),
-        }
     });
-    if let Some(p) = due {
-        if p.link_media {
-            locate_media(app, &ctx, p.path);
-        } else {
-            open_recent(app, &ctx, p.path);
+    if let Some((path, then)) = request {
+        begin_open(app, &ctx, path, then);
+    }
+}
+
+/// Take the opening's result once its file is read: open it, or mark the row as one that cannot
+/// open. While it reads, Home is drawn again to follow its progress.
+fn follow_opening(app: &mut FilmcraftApp, ctx: &egui::Context) {
+    if let Some(done) = app.home_open.poll() {
+        match done.result {
+            Ok(prepared) => {
+                app.session.stage_open(prepared);
+                finish_open(app, ctx, done.path, done.then);
+                // a staged project the open did not use (a question came first) is not kept
+                if app.ui.clip_dialog.is_none() {
+                    app.session.unstage_open();
+                }
+            }
+            Err(e) => {
+                app.ui.status = e.clone();
+                app.home_check.note_open(&done.path, Some(e));
+            }
         }
     }
+    if app.home_open.path().is_some() {
+        ctx.request_repaint_after(std::time::Duration::from_secs_f32(CHECK_POLL_S));
+    }
+}
+
+/// Start opening `path` in the background: unsaved changes are asked about first (the project
+/// then opens once the answer lets it); the same project already opening is left to finish.
+pub(crate) fn begin_open(app: &mut FilmcraftApp, ctx: &egui::Context, path: String, then: Then) {
+    if app.home_open.path() == Some(path.as_str()) {
+        return;
+    }
+    // unsaved changes: Save / Don't Save / Cancel first, asked over the project they were made in;
+    // Home switches to Edit once the chosen project opens, and stays after Cancel
+    if crate::panels::clip_dialogs::ask_before_open(app, &path).is_some() {
+        app.home_open.cancel();
+        if let Some(info) = app.ui.clip_dialog.as_mut().and_then(|d| d.info.as_object_mut()) {
+            info.insert("editAfterOpen".into(), json!(true));
+        }
+        return;
+    }
+    app.home_open.start(app.session.services.clone(), &path, then);
+    ctx.request_repaint();
 }
 
 /// The filter field at the top of the list; it keeps the keyboard. Returns its frame.
@@ -355,35 +372,31 @@ fn locate_project(app: &mut FilmcraftApp, ctx: &egui::Context, old: String) {
         if path != old {
             forget(app, &old);
         }
-        open_recent(app, &ctx, path);
+        begin_open(app, &ctx, path, Then::Edit);
     });
 }
 
-fn open_recent(app: &mut FilmcraftApp, ctx: &egui::Context, path: String) {
-    // unsaved changes: Save / Don't Save / Cancel first, asked over the project they were made in;
-    // Home switches to Edit once the chosen project opens, and stays after Cancel
-    if crate::panels::clip_dialogs::ask_before_open(app, &path).is_some() {
-        if let Some(info) = app.ui.clip_dialog.as_mut().and_then(|d| d.info.as_object_mut()) {
-            info.insert("editAfterOpen".into(), json!(true));
-        }
-        return;
-    }
-    match crate::menus::invoke(app, ctx, "file.open", json!({"path": path})) {
+/// Open the read project (`file.open` installs what was staged), then go to the editor, and for
+/// Locate… under the missing media, Link Media. With unsaved changes to answer first, the project
+/// opens as from the list, and asks for its missing media itself.
+fn finish_open(app: &mut FilmcraftApp, ctx: &egui::Context, path: String, then: Then) {
+    // unsaved changes still there were answered with Don't Save before the opening started
+    // (`begin_open` asks first), so they are not asked about again
+    let r = if app.session.is_dirty() {
+        app.session.execute("file.open", json!({"path": path})).map_err(|e| e.to_string())
+    } else {
+        crate::menus::invoke(app, ctx, "file.open", json!({"path": path}))
+    };
+    match r {
+        Ok(_) if app.ui.clip_dialog.is_some() => {}
         Ok(_) => {
             app.home_check.note_open(&path, None);
             app.ui.mode = crate::state::Mode::Edit;
+            if then == Then::LinkMedia && app.session.path.as_deref() == Some(path.as_str()) {
+                let _ = crate::menus::invoke(app, ctx, "media.linkMedia", json!({}));
+            }
         }
         Err(e) => app.home_check.note_open(&path, Some(e)),
-    }
-}
-
-/// Open the project, then Link Media for its missing files. With unsaved changes to answer first,
-/// the project opens as from the list, and asks for its missing media itself.
-fn locate_media(app: &mut FilmcraftApp, ctx: &egui::Context, path: String) {
-    let asks_first = app.session.is_dirty();
-    open_recent(app, ctx, path.clone());
-    if !asks_first && app.session.path.as_deref() == Some(path.as_str()) {
-        let _ = crate::menus::invoke(app, ctx, "media.linkMedia", json!({}));
     }
 }
 
@@ -450,6 +463,9 @@ mod tests {
                 ("warning mark on the selected row", palette::warning(&t, &palette::row_fills(&t)), t.row_selected),
                 ("warning mark on the detail", palette::warning(&t, &[t.tl_ruler_bg]), t.tl_ruler_bg),
                 ("secondary button and shape outlines", palette::button_outline(&t, t.tl_ruler_bg), t.tl_ruler_bg),
+                ("opening progress outline on the list", palette::track_outline(&t, &[t.panel_bg, t.hover, t.row_selected, t.tl_ruler_bg]), t.row_selected),
+                ("opening progress outline on the detail", palette::track_outline(&t, &[t.panel_bg, t.hover, t.row_selected, t.tl_ruler_bg]), t.tl_ruler_bg),
+                ("opening progress fill", t.accent, t.control_well),
             ] {
                 need(palette::OUTLINE, role, fg, bg);
             }

@@ -129,18 +129,66 @@ fn texts(app: &FilmcraftApp, ui: &egui::Ui, row: Rect, x: f32, path: &str, state
         Some(word) => Some(crate::i18n::t(word).to_string()),
         None => super::missing_media(app, ui.ctx(), path).filter(|n| *n > 0).map(missing_text),
     };
-    if let Some(problem) = problem {
-        // opening is progress, not a problem: no warning mark
-        let text_x = if state == RowState::Opening {
-            at.x
-        } else {
-            warning(&p, pos2(at.x + 6.0, at.y), 12.0, super::palette::warning(&t, &super::palette::row_fills(&t)));
-            at.x + 18.0
-        };
-        p.text(pos2(text_x, at.y), Align2::LEFT_CENTER, &problem, Tokens::ui(12.0), t.text);
+    if state == RowState::Opening {
+        // opening is progress, not a problem: no warning mark, a bar after the word
+        let word = opening_text(app);
+        let g = p.layout_no_wrap(word.clone(), Tokens::ui(12.0), t.text);
+        let bar_x = at.x + g.size().x + 12.0;
+        p.galley(pos2(at.x, at.y - g.size().y / 2.0), g, t.text);
+        let bar = Rect::from_min_max(pos2(bar_x, at.y - 2.0), pos2((row.max.x - 12.0).max(bar_x + 24.0), at.y + 2.0));
+        // painted only: a list box's children are its options; the detail pane names the progress
+        progress_bar(app, ui, bar, None);
+        said.push(word);
+    } else if let Some(problem) = problem {
+        warning(&p, pos2(at.x + 6.0, at.y), 12.0, super::palette::warning(&t, &super::palette::row_fills(&t)));
+        p.text(pos2(at.x + 18.0, at.y), Align2::LEFT_CENTER, &problem, Tokens::ui(12.0), t.text);
         said.push(problem);
     }
     said
+}
+
+/// "Opening… 42%" while the file is read, "Opening…" while it is decoded.
+pub(super) fn opening_text(app: &FilmcraftApp) -> String {
+    let word = crate::i18n::t(tl!("Opening…"));
+    match app.home_open.progress().and_then(|p| p.fraction()) {
+        Some(f) => format!("{word} {}%", (f * 100.0).round() as u32),
+        None => word.to_string(),
+    }
+}
+
+/// The opening's progress in `bar`: filled to the share read, or, while decoding (of unknown
+/// length), a short segment that sweeps across. With an `id`, assistive technology reads it as a
+/// progress indicator with its value when there is one.
+pub(super) fn progress_bar(app: &FilmcraftApp, ui: &egui::Ui, bar: Rect, id: Option<egui::Id>) {
+    let t = app.tokens;
+    let p = ui.painter();
+    p.rect_filled(bar, bar.height() / 2.0, t.control_well);
+    let mut behind = super::palette::row_fills(&t).to_vec();
+    behind.push(t.tl_ruler_bg);
+    p.rect_stroke(bar, bar.height() / 2.0, Stroke::new(1.0, super::palette::track_outline(&t, &behind)), StrokeKind::Outside);
+    let fraction = app.home_open.progress().and_then(|p| p.fraction());
+    let fill = match fraction {
+        Some(f) => Rect::from_min_size(bar.min, vec2(bar.width() * f.clamp(0.0, 1.0), bar.height())),
+        None => {
+            let phase = (ui.input(|i| i.time) * 0.8).fract() as f32;
+            let w = bar.width() * 0.3;
+            let x = bar.min.x + (bar.width() + w) * phase - w;
+            Rect::from_min_max(pos2(x.max(bar.min.x), bar.min.y), pos2((x + w).min(bar.max.x), bar.max.y))
+        }
+    };
+    if fill.width() > 0.0 {
+        p.rect_filled(fill, bar.height() / 2.0, t.accent);
+    }
+    let Some(id) = id else { return };
+    let resp = ui.interact(bar, id, Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, crate::i18n::t("Opening…")));
+    ui.ctx().accesskit_node_builder(resp.id, |node| {
+        if let Some(f) = fraction {
+            node.set_min_numeric_value(0.0);
+            node.set_max_numeric_value(100.0);
+            node.set_numeric_value(f64::from(f * 100.0).round());
+        }
+    });
 }
 
 /// Row `i`'s pin toggle; true when toggled. Only the selected row's takes keyboard focus, so Tab
