@@ -417,6 +417,8 @@ pub struct FilmcraftApp {
     /// Items imported by an OS file drop, to place on the Timeline at the drop point this frame
     /// (in the coordinates of the viewport the files were dropped on).
     pending_timeline_drop: Option<(Vec<filmcraft_engine::project::ItemId>, egui::Pos2, egui::ViewportId)>,
+    /// What Home saw on its last pass, to open media imported there in Edit (#61).
+    pub(crate) home_import_seen: Option<crate::panels::import_mode::home_import::Seen>,
     /// The edit the Clip Mismatch Warning asks about (command, parameters); it runs with
     /// `matchSequence` once answered.
     clip_mismatch: Option<(String, serde_json::Value)>,

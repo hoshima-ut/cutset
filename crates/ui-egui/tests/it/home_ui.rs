@@ -531,3 +531,31 @@ fn the_recovery_action_goes_when_the_versions_go() {
     assert!(d.has("home.forget"));
     let _ = (alpha, std::fs::remove_dir_all(&dir));
 }
+
+/// #61: media imported while Home shows (here by the command, as Cmd+I or the command search
+/// would) opens in Edit as a sequence holding it; before, the Project panel filled silently and
+/// Edit showed "no sequence".
+#[test]
+fn media_imported_on_home_opens_in_edit_as_a_sequence() {
+    let mut d = Driver::demo();
+    let dir = std::env::temp_dir().join(format!("fc-home-{}-import", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let a = dir.join("a.mov");
+    crate::media_ui::make_movie(&a, filmcraft_media::DemoScene::Aurora, 64, 36, 4);
+    d.exec("file.newProject", json!({"name": "Fresh"}));
+    d.home();
+    assert!(d.app().session.active_sequence().is_none(), "a new project has no sequence");
+    d.exec("file.import", json!({"paths": [a.to_string_lossy()]}));
+    d.frames(3);
+    assert_eq!(d.app().ui.mode, Mode::Edit, "the import moves on to Edit");
+    let seq = d.app().session.active_sequence().expect("a sequence was made from the import").clone();
+    let placed: usize = seq.video_tracks.iter().map(|t| t.items.len()).sum();
+    assert!(placed >= 1, "the imported clip is on the timeline");
+    // coming back to Home with that project open does not make another sequence
+    let sequences = d.app().session.project.sequences().count();
+    d.home();
+    d.frames(3);
+    assert_eq!(d.app().session.project.sequences().count(), sequences);
+    let _ = std::fs::remove_dir_all(&dir);
+}

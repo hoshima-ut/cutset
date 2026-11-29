@@ -16,6 +16,7 @@
 
 mod detail;
 mod first_run;
+pub(crate) mod home_import;
 mod keys;
 pub(crate) mod palette;
 pub(crate) mod rows;
@@ -81,6 +82,10 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     ui.painter().rect_filled(rect, 0.0, t.tl_ruler_bg);
     // before the list: an opening asked for from a row that has since left it (Locate…) ends too
     follow_opening(app, ui.ctx());
+    home_import::follow(app, ui.ctx());
+    if app.ui.mode != crate::state::Mode::Import {
+        return;
+    }
     let general = &app.session.prefs.general;
     let listed = listed(&general.recent_projects, &general.pinned_projects);
     if listed.is_empty() {

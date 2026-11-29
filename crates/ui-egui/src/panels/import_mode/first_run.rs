@@ -37,8 +37,8 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
         }
     }
     if resp.clicked() {
+        // what was imported opens in Edit as a sequence (home_import); a cancelled dialog stays here
         let _ = crate::menus::invoke(app, &ctx, "file.import", json!({}));
-        app.ui.mode = crate::state::Mode::Edit;
     }
     let shapes_end = shapes(app, ui, pos2(x0, lanes_end + 24.0));
     save_folder(app, ui, pos2(shapes_end + 24.0, lanes_end + 24.0 + SEGMENT_H / 2.0));
