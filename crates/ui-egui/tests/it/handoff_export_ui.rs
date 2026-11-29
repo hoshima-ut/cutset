@@ -5,6 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use crate::support::{Drive, Launch, driver};
+use egui::accesskit::{Role, Toggled};
+use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -70,4 +72,44 @@ fn for_handoff_lists_what_does_not_carry_and_writes_the_folder() {
     assert!(inside.iter().any(|f| f.starts_with("00_")) && inside.iter().any(|f| f.starts_with("04_")), "{inside:?}");
     assert!(files_in(&dir.join(folder).join("01_exchange")).iter().any(|f| f.contains("titles")));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_folder_parts_turn_on_and_off_and_the_export_follows() {
+    let dir = scratch("parts");
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"mode": "export", "export": {"location": dir.to_string_lossy()}}));
+    d.frames(3);
+    d.click("export.destination.handoff");
+    let reference = |d: &mut Driver| d.harness.get_by_role_and_label(Role::CheckBox, "Reference video").accesskit_node().toggled();
+    assert_eq!(reference(&mut d), Some(Toggled::False), "off by default, and said so");
+    d.click("export.handoff.referenceVideo");
+    assert_eq!(reference(&mut d), Some(Toggled::True));
+    d.click("export.handoff.copyMedia");
+    assert!(!d.app().ui.export.handoff.copy_media && d.app().ui.export.handoff.reference_video);
+    let jobs_before = d.exec("jobs.list", json!({})).as_array().map_or(0, Vec::len);
+    d.click("export.button");
+    let folders = files_in(&dir);
+    let folder = folders.iter().find(|f| f.contains("Handoff")).unwrap_or_else(|| panic!("{folders:?}: {}", d.app().ui.status));
+    let inside = files_in(&dir.join(folder));
+    assert!(!inside.iter().any(|f| f == "02_media"), "media left out: {inside:?}");
+    let jobs = d.exec("jobs.list", json!({})).as_array().map_or(0, Vec::len);
+    assert!(jobs > jobs_before || inside.iter().any(|f| f.starts_with("03_")), "the reference video was asked for: {inside:?}");
+    cancel_jobs(&mut d);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_check_summary_says_whether_everything_carries() {
+    let mut d = Driver::demo();
+    d.ok("ui.set", json!({"mode": "export"}));
+    d.frames(3);
+    d.click("export.destination.handoff");
+    let summary = |d: &mut Driver| d.find_element("export.handoff.check").expect("the check summary")["label"].as_str().unwrap_or_default().to_string();
+    let before = summary(&mut d);
+    d.exec("graphics.newText", json!({"text": "Opening line", "time": 0, "seconds": 1.0}));
+    d.frames(3);
+    let after = summary(&mut d);
+    assert_ne!(before, after, "a title the format cannot carry changes the summary");
+    assert!(after.contains("not carried"), "{after}");
 }

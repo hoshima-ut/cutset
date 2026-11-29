@@ -8,12 +8,12 @@ use egui::Color32;
 use crate::theme::Tokens;
 
 /// Text contrast (WCAG 2 AA).
-pub(super) const TEXT: f32 = 4.5;
+pub(crate) const TEXT: f32 = 4.5;
 /// Outline and mark contrast.
-pub(super) const OUTLINE: f32 = 3.0;
+pub(crate) const OUTLINE: f32 = 3.0;
 
 /// WCAG 2 contrast ratio of two opaque colours.
-pub(super) fn contrast(a: Color32, b: Color32) -> f32 {
+pub(crate) fn contrast(a: Color32, b: Color32) -> f32 {
     let lum = |c: Color32| {
         let lin = |v: u8| {
             let v = f32::from(v) / 255.0;
@@ -46,13 +46,13 @@ pub(super) fn field_outline(t: &Tokens) -> Color32 {
 }
 
 /// A secondary button's outline on `bg`.
-pub(super) fn button_outline(t: &Tokens, bg: Color32) -> Color32 {
+pub(crate) fn button_outline(t: &Tokens, bg: Color32) -> Color32 {
     legible(t.button_border, bg, OUTLINE, t.text_dim)
 }
 
 /// The warning mark, on every one of `bgs` (a row's plain, hovered and selected fills, or the
 /// detail pane).
-pub(super) fn warning(t: &Tokens, bgs: &[Color32]) -> Color32 {
+pub(crate) fn warning(t: &Tokens, bgs: &[Color32]) -> Color32 {
     if bgs.iter().all(|bg| contrast(t.danger, *bg) >= OUTLINE) { t.danger } else { t.text }
 }
 

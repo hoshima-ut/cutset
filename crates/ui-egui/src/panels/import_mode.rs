@@ -14,8 +14,8 @@
 mod detail;
 mod first_run;
 mod keys;
-mod palette;
-mod rows;
+pub(crate) mod palette;
+pub(crate) mod rows;
 
 use egui::{Align2, Rect, Stroke, StrokeKind, pos2, vec2};
 use serde_json::json;

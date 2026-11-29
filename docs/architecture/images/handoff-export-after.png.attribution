@@ -1,0 +1,7 @@
+asset:        handoff-export-after.png
+title:        Cutset export — For Handoff (after)
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

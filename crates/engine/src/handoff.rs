@@ -34,7 +34,7 @@ use crate::commands::{CommandSpec, NamedKeys, bad, bool_p, has_seq, str_p};
 use crate::{EngineError, Result, Session};
 
 pub mod audio_finishing;
-mod files;
+pub mod files;
 mod media;
 
 pub use audio_finishing::{AudioFinishingPrefs, HandoffPrefs};

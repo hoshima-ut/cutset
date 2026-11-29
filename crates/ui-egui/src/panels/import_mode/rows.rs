@@ -189,7 +189,7 @@ fn pin_mark(p: &egui::Painter, c: egui::Pos2, pinned: bool, colour: Color32) {
 }
 
 /// A warning triangle with an exclamation mark, centred on `c`: the shape, not only the colour, says "warning".
-pub(super) fn warning(p: &egui::Painter, c: egui::Pos2, size: f32, colour: Color32) {
+pub(crate) fn warning(p: &egui::Painter, c: egui::Pos2, size: f32, colour: Color32) {
     let h = size / 2.0;
     let stroke = Stroke::new(1.6, colour);
     p.add(egui::Shape::closed_line(vec![pos2(c.x, c.y - h), pos2(c.x + h, c.y + h), pos2(c.x - h, c.y + h)], stroke));

@@ -37,6 +37,7 @@ use crate::native_dialogs::FileDialog;
 use crate::theme::Tokens;
 
 pub mod handoff;
+mod handoff_ui;
 mod presets;
 mod preview;
 mod queue;
