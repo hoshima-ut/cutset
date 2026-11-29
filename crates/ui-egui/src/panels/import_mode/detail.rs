@@ -1,7 +1,8 @@
 //! The selected project on Home's right: its last picture, large, then its name, the sequence and
 //! playhead it was left at, missing media with Locate…, where it lives, and Open. A project that
 //! cannot be opened shows its state word, with Locate…, Recovery Versions… (when it has readable
-//! auto-saves) and Remove from List in Open's place, and
+//! auto-saves; the primary button when the file is there but damaged) and Remove from List in
+//! Open's place, and
 //! assistive technology hears it at once (assertive); other changes are polite.
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
@@ -65,28 +66,40 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, path: 
     ui.painter().text(pos2(x, y), Align2::LEFT_CENTER, &folder, Tokens::ui(13.0), t.text_dim);
     let live = if state.cannot_open() { egui::accesskit::Live::Assertive } else { egui::accesskit::Live::Polite };
     announce(ui, Rect::from_min_size(pos2(x, top - 16.0), vec2(w * 0.5, 32.0)), said.join(", "), live);
-    let right = picture.max.x;
-    // Return opens (or tries again); Locate… shows no key, as Return is not it
-    let (primary, auto, keycap) =
-        if state.cannot_open() { (crate::i18n::t("Locate…"), "home.locateProject", false) } else { (crate::i18n::t("Open"), "home.open", true) };
-    if button(app, ui, pos2(right, top), primary, auto, keycap) {
-        action = Some(if state.cannot_open() { Action::LocateProject(path.to_string()) } else { Action::Open(path.to_string()) });
-    }
-    if state.cannot_open() {
-        // the versions before Remove from List, so Tab reaches them first
-        let mut below = top + 40.0;
-        if super::recovery_versions(app, &ctx, path) > 0 {
-            if secondary(app, ui, pos2(right, below), tl!("Recovery Versions…"), "home.recoveryVersions") {
-                action = Some(Action::RecoveryVersions(path.to_string()));
-            }
-            below += 44.0;
-        }
-        if secondary(app, ui, pos2(right, below), tl!("Remove from List"), "home.forget") {
-            action = Some(Action::Forget(path.to_string()));
-        }
+    let versions = state.cannot_open() && super::recovery_versions(app, &ctx, path) > 0;
+    if let Some(pressed) = buttons(app, ui, pos2(picture.max.x, top), path, state, versions) {
+        action = Some(pressed);
     }
     let legend = format!("↑ ↓  {}    ↩  {}", crate::i18n::t("Select"), crate::i18n::t("Open"));
     ui.painter().text(pos2(x, rect.max.y - 32.0), Align2::LEFT_CENTER, legend, Tokens::ui(12.0), super::palette::quiet(&t, t.tl_ruler_bg));
+    action
+}
+
+/// The actions beside the name, right-aligned to `right_top.x`, in Tab order: Open ↩, or for a
+/// project that cannot open its next step as the primary button and the others under it. A
+/// damaged file with readable versions leads with Recovery Versions… (the file is where it was,
+/// so finding it again would not help); a missing file leads with Locate…. Remove from List last.
+fn buttons(app: &mut FilmcraftApp, ui: &mut egui::Ui, right_top: egui::Pos2, path: &str, state: RowState, versions: bool) -> Option<Action> {
+    let path = path.to_string();
+    if !state.cannot_open() {
+        // Return opens (or tries again)
+        return button(app, ui, right_top, tl!("Open"), "home.open", true).then_some(Action::Open(path));
+    }
+    let locate = (tl!("Locate…"), "home.locateProject", Action::LocateProject(path.clone()));
+    let recover = (tl!("Recovery Versions…"), "home.recoveryVersions", Action::RecoveryVersions(path.clone()));
+    let forget = (tl!("Remove from List"), "home.forget", Action::Forget(path));
+    let (primary, others) = match (state, versions) {
+        (RowState::Broken, true) => (recover, vec![locate, forget]),
+        (_, true) => (locate, vec![recover, forget]),
+        _ => (locate, vec![forget]),
+    };
+    // neither shows the Return key, as Return tries to open again
+    let mut action = button(app, ui, right_top, primary.0, primary.1, false).then_some(primary.2);
+    for (i, (label, auto, pressed)) in others.into_iter().enumerate() {
+        if secondary(app, ui, pos2(right_top.x, right_top.y + 40.0 + 44.0 * i as f32), label, auto) {
+            action = Some(pressed);
+        }
+    }
     action
 }
 

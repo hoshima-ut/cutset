@@ -76,6 +76,8 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/architecture/images/handoff-export-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/audio-finishing-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/audio-finishing-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic demo project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/home-damaged-before.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/architecture/images/home-damaged-after.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
 | `apps/filmcraft-web/web/favicon.png` | Cutset contributors | Generated from assets/app-icon/cutset-wordmark.svg by packaging/icons.sh. | MIT OR Apache-2.0 |
 
 ## Golden test images

@@ -1,0 +1,7 @@
+asset:        home-damaged-before.png
+title:        Cutset home screen — a damaged project before Recovery Versions became its primary button
+author:       Cutset contributors
+source:       Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; cropped and downscaled with sips.
+license:      MIT OR Apache-2.0
+license-file: LICENSE-MIT, LICENSE-APACHE
+added:        2026-11-29

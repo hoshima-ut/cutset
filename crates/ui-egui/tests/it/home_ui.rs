@@ -337,8 +337,8 @@ fn recovery_versions_are_offered_only_for_a_project_that_has_them_and_open_its_l
     assert!(d.option("alpha cut").contains("Can't open"));
     assert!(d.has("home.recoveryVersions"), "{:?}", d.ids("home."));
     assert!(d.harness.query_by_role_and_label(Role::Button, "Recovery Versions…").is_some(), "a button named as it reads");
-    // by keyboard: the filter field, the row's pin, Locate…, then Recovery Versions…
-    for _ in 0..3 {
+    // by keyboard: the filter field, the row's pin, then Recovery Versions…, first for a damaged file
+    for _ in 0..2 {
         d.key("Tab");
     }
     d.key("Space");
@@ -352,6 +352,38 @@ fn recovery_versions_are_offered_only_for_a_project_that_has_them_and_open_its_l
     assert!(opened != alpha && std::path::Path::new(&opened).is_file(), "{opened}");
     assert_eq!(d.app().ui.mode, Mode::Edit, "from Home the copy opens for editing");
     assert_eq!(std::fs::read(&version).unwrap(), before, "the version is not written");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The primary button of a project that cannot open: the big one at the top, beside the name.
+fn primary_first(d: &mut Driver, primary: &str, other: &str) {
+    let (p, o) = (d.expect_rect(primary), d.expect_rect(other));
+    assert!(p[1] < o[1] && p[3] > o[3], "{primary} {p:?} is not the primary button above {other} {o:?}");
+}
+
+#[test]
+fn a_damaged_file_leads_with_its_recovery_versions_and_a_missing_one_with_locate() {
+    let mut d = Driver::demo();
+    let (dir, alpha, beta) = two_projects(&mut d, "recovery-primary");
+    auto_save_of(&alpha);
+    auto_save_of(&beta);
+    std::fs::write(&alpha, b"{ not a project").unwrap();
+    std::fs::remove_file(&beta).unwrap();
+    d.home();
+    // beta's file is gone: finding it is the next step, its versions come after
+    assert!(d.option("beta cut").contains("File not found"));
+    primary_first(&mut d, "home.locateProject", "home.recoveryVersions");
+    // alpha's file is there but damaged: its versions are the next step
+    d.key("ArrowDown");
+    d.key("Enter");
+    d.frames(2);
+    assert!(d.option("alpha cut").contains("Can't open"));
+    primary_first(&mut d, "home.recoveryVersions", "home.locateProject");
+    assert!(d.harness.query_by_role_and_label(Role::Button, "Recovery Versions…").is_some());
+    // Return still tries the project again rather than pressing the primary button
+    d.key("Enter");
+    d.frames(2);
+    assert!(d.app().file_dialogs.versions.project.is_none(), "Return opened the versions");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
