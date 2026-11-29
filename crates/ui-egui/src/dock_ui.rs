@@ -13,8 +13,8 @@ use craft_behavior::dock::{Action, Layout, Node, Permissions, Workspace};
 use craft_host::target::WindowKind;
 use craft_ui::contract::{Bind, BodyCx, Tracked};
 use craft_ui::docking::{
-    DividerKind, DockCommands, DockConfig, DockEvent, DockPanels, DockScene, DockSizes, DockSource, DockTo, DragUnit, FloatSpace, PanelSpec, PanelSpecs,
-    SourceKind, actions, move_actions,
+    DividerKind, DockCommands, DockConfig, DockEvent, DockPanels, DockScene, DockSizes, DockSource, DockTo, DragUnit, FloatSpace, GroupAt, PanelSpec,
+    PanelSpecs, SourceKind, actions, move_actions,
 };
 use craft_ui::patterns::dock::DockArea;
 use craft_ui::runtime::windows::ResizeEdge;
@@ -715,6 +715,21 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
         if self.app.ui.focused == *panel {
             ui.painter().rect_stroke(rect, 0.0, Stroke::new(1.0, t.focus), StrokeKind::Inside);
         }
+    }
+
+    /// The Simple workspace's meter column is too narrow for a tab title (issue #40), and a group
+    /// of the meters alone has nothing to switch to: it shows the meters in the whole group, named
+    /// for assistive technology as the tab named it. The Window menu still moves or closes them.
+    fn group_view(&mut self, panels: &[PanelKind], _active: usize, ui: &mut egui::Ui, at: GroupAt, cx: &mut BodyCx<'_>) -> Option<f32> {
+        let bare = panels == [PanelKind::AudioMeters] && self.app.ui.workspace == "Simple" && self.app.ui.dock.is_docked(PanelKind::AudioMeters);
+        let rect = match at {
+            GroupAt::Show(rect) if bare => rect,
+            _ => return None,
+        };
+        let name = crate::i18n::t(PanelKind::AudioMeters.title());
+        let pane = egui::UiBuilder::new().max_rect(rect).accessibility_role(egui::accesskit::Role::Pane).accessibility_label(name);
+        ui.scope_builder(pane, |ui| self.body(&PanelKind::AudioMeters, ui, cx));
+        Some(rect.height())
     }
 
     /// The Timeline's sequence tabs while the Timeline is shown, then the ≡ panel menu of the

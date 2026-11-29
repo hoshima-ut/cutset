@@ -6,9 +6,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
 
-use crate::support::{Drive, build, builder, demo_session, driver, start};
+use crate::support::{Drive, build, builder, demo_session, driver, rect_of, start};
 use craft_behavior::dock::Node;
 use craft_behavior::dock::SplitSize;
+use egui_kittest::kittest::Queryable;
 use filmcraft_ui_egui::dock::PanelKind;
 use filmcraft_ui_egui::{AudioOut, FilmcraftApp};
 use serde_json::{Value, json};
@@ -94,6 +95,27 @@ impl Driver {
 
 /// As the panel narrows the loudness readout goes and then the dB scale, while the bars stay; at
 /// the default width it shows all of them, the scale every 3 dB.
+/// The Simple workspace's meter column is too narrow for a tab title (issue #40): it shows the
+/// meters without a tab strip, under the panel's name for assistive technology, and gives the
+/// bars that room. A meter group in another workspace keeps its tab.
+#[test]
+fn the_simple_workspace_shows_its_meter_column_without_a_tab() {
+    let mut d = Driver::demo();
+    assert!(d.has("panel.tab.AudioMeters"), "Editing: the meters have their tab");
+    let tabbed = rect_of(&d.element("panel.AudioMeters").expect("meters shown"));
+    d.ok("ui.set", json!({"workspace": "Simple"}));
+    d.frames(4);
+    assert!(!d.has("panel.tab.AudioMeters"), "Simple: no tab strip over the meters");
+    let meters = rect_of(&d.element("panel.AudioMeters").expect("meters shown"));
+    let timeline = rect_of(&d.element("panel.Timeline").expect("timeline shown"));
+    assert!(meters[1] < timeline[1], "the meters take the room of the tab strip beside the Timeline's: {meters:?} {timeline:?}");
+    assert!(meters[3] > tabbed[3] * 0.5, "still a full-height column");
+    let _ = d.harness.get_by_role_and_label(egui::accesskit::Role::Pane, "Audio Meters");
+    d.ok("ui.set", json!({"workspace": "Editing"}));
+    d.frames(4);
+    assert!(d.has("panel.tab.AudioMeters"), "back in Editing the tab returns");
+}
+
 #[test]
 fn a_narrow_meter_panel_drops_the_readout_and_then_the_scale() {
     let mut d = Driver::demo();
