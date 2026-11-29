@@ -402,6 +402,7 @@ media.proxyPresets	IO-24	Proxy Presets			{}	crates/engine/src/proxies.rs
 media.reconnectFullRes	IO-24	Reconnect Full Resolution Media…	Clip > Proxy		"{""item"":id,""path"":str}"	crates/engine/src/proxies.rs
 media.refreshChanged	IO-23	Refresh Changed Media			{}	crates/engine/src/relink.rs
 media.relink	IO-23	Relink Media			"{""item"":id,""path"":str,""force"":bool=false,""confirmScriptSameFootage"":bool=false,""relinkOthers"":bool=true,""alignTimecode"":bool=false,""match"":{""fileName"":bool,""extension"":bool,""clipId"":bool,""duration"":bool,""mediaStart"":bool,""metadata"":bool}?}"	crates/engine/src/relink.rs
+media.relinkAll	IO-23	Accept Found Media			"{""links"":[{""item"":id,""path"":str}],""alignTimecode"":bool=false}"	crates/engine/src/relink_strict.rs
 media.replaceFootage	IO-23	Replace Footage…			"{""item"":id,""path"":str}"	crates/engine/src/relink.rs
 media.search	IO-23	Search for Media			"{""folder"":str,""item"":id?,""exactName"":bool=true}"	crates/engine/src/relink.rs
 media.status	IO-23	Media Status			"{""item"":id?}"	crates/engine/src/relink.rs

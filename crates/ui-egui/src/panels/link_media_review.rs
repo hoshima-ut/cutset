@@ -1,5 +1,5 @@
 //! Link Media, the parts for checking before linking (issue #28): the found files that are not
-//! exact matches, which wait until the editor accepts one (`media.relink`), and the grouping of
+//! exact matches, which wait until the editor accepts them (`media.relinkAll`), and the grouping of
 //! the missing list by volume.
 //!
 //! Automation ids: `linkMedia.confirm.<n>`, `linkMedia.confirm.<n>.accept`,
@@ -176,7 +176,8 @@ fn named(r: egui::Response, name: String) -> egui::Response {
 }
 
 /// Carry out the editor's choice. Accepting links exactly that file to exactly that clip: the
-/// differences were shown, so it is forced past them, and the other clips are left alone.
+/// differences were shown, so it is forced past them, and the other clips are left alone. Accept
+/// All links them together (`media.relinkAll`), so one Undo takes them all back.
 pub(crate) fn apply(app: &mut FilmcraftApp, d: &mut LinkMediaDraft, rows: &[Confirmation], choice: Review) {
     let accept: Vec<Confirmation> = match choice {
         Review::Skip(c) => {
@@ -187,18 +188,16 @@ pub(crate) fn apply(app: &mut FilmcraftApp, d: &mut LinkMediaDraft, rows: &[Conf
         // one file per clip: the first listed for each
         Review::AcceptAll => rows.iter().enumerate().filter(|(k, c)| rows[..*k].iter().all(|o| o.item != c.item)).map(|(_, c)| c.clone()).collect(),
     };
-    let mut linked = 0;
-    for c in accept {
-        let p = json!({"item": c.item, "path": c.path, "force": true, "relinkOthers": false, "alignTimecode": d.align_timecode});
-        match app.session.execute("media.relink", p.clone()) {
-            Ok(_) => linked += 1,
-            Err(e) => {
-                d.message = e.to_string();
-                if d.message.contains(filmcraft_engine::relink::SCRIPT_MARKS_RELINK_REVIEW) {
-                    d.pending_script_mark_relink = Some(p);
-                }
-                break;
-            }
+    let links: Vec<_> = accept.iter().map(|c| json!({"item": c.item, "path": c.path})).collect();
+    let (linked, stopped) = match app.session.execute("media.relinkAll", json!({"links": links, "alignTimecode": d.align_timecode})) {
+        Ok(r) => (r["relinked"].as_array().map_or(0, Vec::len), r["stopped"].clone()),
+        Err(e) => (0, json!({"error": e.to_string()})),
+    };
+    if let Some(error) = stopped["error"].as_str() {
+        d.message = error.to_string();
+        if error.contains(filmcraft_engine::relink::SCRIPT_MARKS_RELINK_REVIEW) {
+            let p = json!({"item": stopped["item"], "path": stopped["path"], "force": true, "relinkOthers": false, "alignTimecode": d.align_timecode});
+            d.pending_script_mark_relink = Some(p);
         }
     }
     app.ui.status = tlf!("Linked {n} clip(s)", n = linked);

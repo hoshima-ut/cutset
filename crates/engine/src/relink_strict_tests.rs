@@ -168,3 +168,32 @@ fn waiting_candidates_are_remembered_until_the_clip_is_linked() {
     assert!(s.offline.confirm.is_empty(), "accepted: nothing waits for that clip");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn accepting_several_waiting_files_is_one_undo_step() {
+    let root = tmp_dir("relink-strict-accept-all");
+    let (path, items) = camera_project(&root);
+    std::fs::remove_dir_all(root.join("Card1")).unwrap();
+    // other cards' files under the same names: each waits for confirmation
+    let card2 = root.join("Card2");
+    other_card_c0001(&card2, 30);
+    make_movie_at(&card2.join("C0002.mxf"), DemoScene::Dunes, W, H, FPS, 30, 9000 * 24);
+
+    let mut s = open(&path);
+    let r = s.execute("media.autoRelink", json!({"folder": card2.to_string_lossy()})).unwrap();
+    let waiting = r["needsConfirmation"].as_array().unwrap().clone();
+    assert_eq!(waiting.len(), 2, "{r}");
+    let links: Vec<Value> = waiting.iter().map(|w| json!({"item": w["item"], "path": w["path"]})).collect();
+    let steps = s.history.undo.len();
+    let r = s.execute("media.relinkAll", json!({"links": links})).unwrap();
+    assert_eq!(r["relinked"].as_array().unwrap().len(), 2, "{r}");
+    assert_eq!(s.history.undo.len(), steps + 1, "every accepted file in one step");
+    for item in &items {
+        assert!(linked_path(&s, *item).starts_with(&card2), "accepted");
+    }
+    s.execute("edit.undo", json!({})).unwrap();
+    for item in &items {
+        assert!(linked_path(&s, *item).starts_with(root.join("Card1")), "one undo reverts every accepted file");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}

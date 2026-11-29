@@ -24,11 +24,18 @@ driver! {
 /// `<root>/Moved/Media` holding other footage under the same names, so the content fingerprint
 /// recorded at import tells them apart and nothing may be linked without asking.
 fn project_with_lookalikes(root: &Path) -> (String, Vec<u64>) {
+    project_with_lookalikes_named(root, &["Harbour", "Night"])
+}
+
+/// [`project_with_lookalikes`] with a clip per name (at most three).
+fn project_with_lookalikes_named(root: &Path, names: &[&str]) -> (String, Vec<u64>) {
+    let (before, after) = ([DemoScene::OceanSunset, DemoScene::CityNight, DemoScene::Aurora], [DemoScene::Dunes, DemoScene::Aurora, DemoScene::OceanSunset]);
     let media = root.join("Media");
     std::fs::create_dir_all(&media).unwrap();
-    let files = [media.join("Harbour.mov"), media.join("Night.mov")];
-    make_movie(&files[0], DemoScene::OceanSunset, 320, 180, 12);
-    make_movie(&files[1], DemoScene::CityNight, 320, 180, 12);
+    let files: Vec<_> = names.iter().map(|n| media.join(format!("{n}.mov"))).collect();
+    for (file, scene) in files.iter().zip(before) {
+        make_movie(file, scene, 320, 180, 12);
+    }
     let mut s = Session::default();
     let r = s.execute("file.import", json!({"paths": files.iter().map(|f| f.to_string_lossy()).collect::<Vec<_>>()})).unwrap();
     let items = r["items"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
@@ -38,8 +45,9 @@ fn project_with_lookalikes(root: &Path) -> (String, Vec<u64>) {
     std::fs::remove_dir_all(&media).unwrap();
     let moved = root.join("Moved").join("Media");
     std::fs::create_dir_all(&moved).unwrap();
-    make_movie(&moved.join("Harbour.mov"), DemoScene::Dunes, 320, 180, 12);
-    make_movie(&moved.join("Night.mov"), DemoScene::Aurora, 320, 180, 12);
+    for (name, scene) in names.iter().zip(after) {
+        make_movie(&moved.join(format!("{name}.mov")), scene, 320, 180, 12);
+    }
     (path, items)
 }
 
@@ -103,6 +111,28 @@ fn lookalike_files_wait_in_link_media_until_accepted_one_by_one_or_all() {
     assert_eq!(d.ids("linkMedia.confirm.").into_iter().filter(|i| i.ends_with(".accept")).count(), 1, "a new dialog lists it again");
     d.click("linkMedia.confirmAll");
     assert_eq!(status_of(&mut d, items[1]), "online");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn accept_all_links_every_waiting_file_and_one_undo_takes_them_all_back() {
+    let root = tmp_dir("relink-review-accept-all");
+    let (path, items) = project_with_lookalikes_named(&root, &["Harbour", "Night", "Sky"]);
+    let mut d = open(&path);
+    let r = auto_relink(&mut d, &root);
+    assert_eq!(r["needsConfirmation"].as_array().map_or(0, Vec::len), 3, "{r}");
+    // the dialog grows to its three rows over a few frames
+    d.frames(3);
+    save_snapshot(&mut d, 1, "relink-review-accept-all.png");
+    d.click("linkMedia.confirmAll");
+    for item in &items {
+        assert_eq!(status_of(&mut d, *item), "online", "accepted");
+    }
+    d.exec("edit.undo", json!({}));
+    d.frames(3);
+    for item in &items {
+        assert_eq!(status_of(&mut d, *item), "missing", "one undo takes every accepted file back");
+    }
     let _ = std::fs::remove_dir_all(&root);
 }
 
