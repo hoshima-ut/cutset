@@ -62,6 +62,8 @@ iconography, images or other Adobe assets; open licences only; every asset attri
 | `docs/architecture/images/home-first-run.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) on a fresh data directory; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/editor-before-simple.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/editor-after-simple.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the synthetic 64-second pilot project; downscaled with sips. | MIT OR Apache-2.0 |
+| `docs/manual/images/first-edit-timeline.png` | Cutset contributors | Screenshot of the Cutset 0.21.0 desktop app with its built-in demo footage; cropped and scaled. | MIT OR Apache-2.0 |
+| `docs/manual/images/first-edit-export-range.png` | Cutset contributors | Screenshot of the Cutset 0.21.0 desktop app with its built-in demo footage; cropped and scaled. | MIT OR Apache-2.0 |
 | `docs/architecture/images/editor-audit-wave2.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with the built-in demo project; downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/home-open-elsewhere.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with projects made from the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |
 | `docs/architecture/images/home-opening.png` | Cutset contributors | Screenshot of a Cutset debug build (ui.screenshot) with projects made from the built-in demo project; cropped and downscaled with sips. | MIT OR Apache-2.0 |

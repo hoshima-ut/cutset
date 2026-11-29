@@ -2,6 +2,8 @@
 
 Cutsetは、FilmCraftをベースにしたオープンソースの動画編集ソフトです。AIによる編集支援と、他の動画編集ソフトとの編集データの受け渡しに取り組んでいます。
 
+**まず動画を1本作る**　[はじめての動画編集](docs/manual/getting-started.md)では、内蔵の映像を短く切り、MP4で保存します。特定の操作を探す方は[目的別の操作一覧](docs/manual/operation-reference.md)か[全機能リファレンス](docs/manual/reference/README.md)を開いてください。
+
 ## 編集画面で変えたこと
 
 パネルの配置とキー操作はPremiereと同じ型を保ち、編集者の手数と待ち時間が減る所を変えています。判断の記録は[画面の設計](docs/architecture/editor-ux.md)にあります。

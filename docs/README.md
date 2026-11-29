@@ -2,6 +2,8 @@
 
 | 知りたいこと | 入口 |
 | --- | --- |
+| 最初の動画を完成させる | [はじめての動画編集](manual/getting-started.md) |
+| 機能名や目的から調べる | [全機能リファレンス](manual/reference/README.md) ・ [目的別の操作一覧](manual/operation-reference.md) |
 | インストールして動画を編集する | [操作マニュアル](manual/README.md) ・ [ソースから配布物を作る](development/build-installer.md) |
 | 機能ごとの要件、設計、残作業 | [製品仕様](specs/README.md) ・ [機能索引](specs/index.md) |
 | Rustのコードを初めて読む | [ディレクトリ案内](development/repository-map.md) ・ [マーカーの追加と取り消しを追う](development/reading-rust.md) |
