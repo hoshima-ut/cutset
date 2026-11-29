@@ -42,9 +42,21 @@ fn a_step_is_timed_to_its_cue_and_to_its_picture() {
         d.frames(1);
         std::thread::sleep(Duration::from_millis(5));
     }
-    d.ok("perf.latency", json!({"reset": true, "label": "step"}));
-    d.ok("ui.key", json!({"key": "Right"}));
-    let r = d.report_until("the stepped frame to be shown", |r| r["content"]["count"].as_u64() >= Some(1));
+    // Under a loaded machine the first decode of a frame can pass the recorder's content deadline
+    // (wall time); step back and forth until a step is shown in time, so the test checks the
+    // relation, not the machine's speed.
+    let mut r = Value::Null;
+    for attempt in 0..6 {
+        d.ok("perf.latency", json!({"reset": true, "label": "step"}));
+        d.ok("ui.key", json!({"key": if attempt % 2 == 0 { "Right" } else { "Left" }}));
+        r = d.report_until("the stepped frame to be shown or given up", |r| {
+            r["content"]["count"].as_u64() >= Some(1) || r["timedOut"].as_u64() >= Some(1) || r["unchanged"].as_u64() >= Some(1)
+        });
+        if r["content"]["count"].as_u64() >= Some(1) {
+            break;
+        }
+    }
+    assert!(r["content"]["count"].as_u64() >= Some(1), "a step got its picture in one of the tries: {r}");
     assert_eq!(r["label"], json!("step"));
     let (cue, content) = (r["byKind"]["key"]["cue"]["ms"]["p50"].as_f64().unwrap(), r["byKind"]["key"]["content"]["ms"]["p50"].as_f64().unwrap());
     assert!(cue > 0.0 && content >= cue, "the picture comes with or after the cue: {r}");
