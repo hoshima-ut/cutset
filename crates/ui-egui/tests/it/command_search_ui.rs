@@ -128,3 +128,37 @@ fn its_keys_are_free_in_the_default_and_premiere_key_sets() {
         }
     }
 }
+
+/// A command that needs one typed value asks for it inside the search (issue #29): choosing Set
+/// Playhead opens a timecode field, Return runs the command with what was typed, and Escape goes
+/// back to the list instead of closing.
+#[test]
+fn a_command_with_one_value_asks_for_it_in_the_search() {
+    let mut d = Driver::new();
+    let start = d.app().session.playhead();
+    d.key("Cmd+Shift+P");
+    d.type_text("Set Playhead");
+    d.key("Enter");
+    assert!(d.is_open(), "choosing it does not close the search");
+    assert!(d.has("commandSearch.argument"), "it asks for the value");
+    let _ = d.harness.get_by_role_and_label(Role::TextInput, "Timecode");
+    assert_eq!(d.app().session.playhead(), start, "nothing ran yet");
+
+    // Escape goes back to the list, with the query kept
+    d.key("Escape");
+    assert!(d.is_open() && !d.has("commandSearch.argument"), "back to the list");
+    assert_eq!(d.app().ui.command_search.as_ref().map(|o| o.query.as_str()), Some("Set Playhead"));
+    assert!(d.harness.query_all_by_role_and_label(Role::ListBoxOption, "Set Playhead").next().is_some(), "the list is back");
+
+    // an empty value leaves the stage open and runs nothing
+    d.key("Enter");
+    d.key("Enter");
+    assert!(d.has("commandSearch.argument"), "an empty value runs nothing");
+    d.type_text("00:00:02:00");
+    d.key("Enter");
+    assert!(!d.is_open(), "Return runs it and closes");
+    let now = d.app().session.playhead();
+    let second = filmcraft_time::TICKS_PER_SECOND;
+    assert!(now != start && (now.0 - 2 * second).abs() < second / 10, "the playhead went to the typed timecode: {now:?}");
+    assert_eq!(d.app().session.prefs.general.recent_commands.first().map(String::as_str), Some("playhead.set"));
+}

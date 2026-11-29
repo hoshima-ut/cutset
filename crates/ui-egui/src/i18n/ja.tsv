@@ -3775,6 +3775,11 @@
 	Commands	コマンド一覧
 	Not available now	今は使えません
 	Needs arguments	引数が必要です
+	Enter a value	値を入力してください
+	Enter a number	数値を入力してください
+	Enter a whole number	整数を入力してください
+	Enter a timecode	タイムコードを入力してください
+	Accept Found Media	見つかった素材を承認
 	nothing to redo	やり直す操作がありません
 	nothing to undo	取り消す操作がありません
 	no sequence is open	シーケンスが開いていません

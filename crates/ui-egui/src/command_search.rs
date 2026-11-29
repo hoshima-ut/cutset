@@ -5,7 +5,9 @@
 //! it, Return runs the selected command and closes, Cmd+Return runs it and stays open, Escape
 //! closes. A command runs through [`crate::menus::invoke`] with the panel that had focus before as
 //! its context, and that panel gets the focus back. A command that cannot run now is listed after
-//! the others with the reason, and Return does not run it.
+//! the others with the reason, and Return does not run it. A command that needs one typed value
+//! asks for it in a second stage of the search ([`crate::command_args`]): Return runs it with the
+//! value, Escape goes back to the list.
 
 use std::cmp::Reverse;
 
@@ -15,6 +17,7 @@ use filmcraft_engine::settings::RECENT_COMMANDS;
 use serde_json::json;
 
 use crate::FilmcraftApp;
+use crate::command_args::{self, Arg};
 use crate::dock::PanelKind;
 use crate::theme::Tokens;
 
@@ -59,6 +62,17 @@ pub struct Open {
     pending: Vec<Action>,
     /// The selection moved by key: the list scrolls to it.
     reveal: bool,
+    /// The chosen command asking for its value.
+    stage: Option<Stage>,
+}
+
+/// The argument stage: the chosen command, the value typed so far, and why it did not run.
+#[derive(Clone, Debug)]
+struct Stage {
+    item: Item,
+    arg: Arg,
+    text: String,
+    error: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -83,6 +97,8 @@ pub struct Item {
     pub keys: Option<String>,
     /// Why it cannot run now (translated); None = it can run.
     pub unavailable: Option<String>,
+    /// The one value it asks for before it runs (the argument stage).
+    pub argument: Option<Arg>,
 }
 
 // ---------------------------------------------------------------- matching
@@ -155,6 +171,7 @@ pub fn aliases(id: &str) -> &'static [&'static str] {
         "sequence.matchFrame" => &["元素材を開く", "match frame"],
         "file.exportMedia" => &["書き出し", "エクスポート", "レンダリング", "export", "render"],
         "media.linkMedia" => &["再リンク", "リンク切れ", "relink", "offline"],
+        "playhead.set" => &["タイムコードへ移動", "移動", "go to timecode", "jump to"],
         "trim.applyDefaultTransition" => &["ディゾルブ", "トランジション", "クロスフェード", "dissolve", "transition", "crossfade"],
         "transcript.removePauses" => &["無音", "間を詰める", "silence", "pauses"],
         _ => &[],
@@ -203,23 +220,28 @@ pub fn catalog(app: &FilmcraftApp) -> Vec<Item> {
         let unavailable = (!it.enabled).then(|| reason(app, &it.id).unwrap_or_else(|| tl!("Not available now").to_string()));
         let path: Vec<&str> = it.path.iter().map(|p| crate::i18n::t(p)).collect();
         let english = english(&it.id).map_or_else(|| it.label.clone(), str::to_string);
-        items.push(Item { id: it.id, label: it.label, english, path: path.join(" ▸ "), keys: None, unavailable });
+        items.push(Item { id: it.id, label: it.label, english, path: path.join(" ▸ "), keys: None, unavailable, argument: None });
     }
     for c in app.session.shortcuts.commands() {
         if c.id == COMMAND || items.iter().any(|x| x.id == c.id) {
             continue;
         }
+        let argument = engine_argument(&c.id);
         let unavailable = if NEEDS_ARGUMENTS.contains(&c.id.as_str()) { Some(tl!("Needs arguments").to_string()) } else { reason(app, &c.id) };
         let path: Vec<&str> = c.menu.iter().map(|p| crate::i18n::t(p)).collect();
-        items.push(Item { label: crate::i18n::t(&c.label).to_string(), english: c.label, id: c.id, path: path.join(" ▸ "), keys: None, unavailable });
+        let label = crate::i18n::t(&c.label).to_string();
+        items.push(Item { label, english: c.label, id: c.id, path: path.join(" ▸ "), keys: None, unavailable, argument });
     }
-    // engine commands that only run with parameters given: listed, never run from here
+    // engine commands that only run with parameters given: one typed value is asked for in the
+    // search; the others are listed, never run from here
     for c in filmcraft_engine::command_specs() {
         if !c.journal || c.id.starts_with("shortcuts.") || c.id.starts_with("prefs.") || items.iter().any(|x| x.id == c.id) {
             continue;
         }
-        let unavailable = Some(tl!("Needs arguments").to_string());
-        items.push(Item { id: c.id.into(), label: crate::i18n::t(c.label).to_string(), english: c.label.into(), path: String::new(), keys: None, unavailable });
+        let argument = command_args::single_argument(c.params);
+        let unavailable = if argument.is_some() { reason(app, c.id) } else { Some(tl!("Needs arguments").to_string()) };
+        let (label, english) = (crate::i18n::t(c.label).to_string(), c.label.into());
+        items.push(Item { id: c.id.into(), label, english, path: String::new(), keys: None, unavailable, argument });
     }
     for it in &mut items {
         it.keys = keys(app, &it.id);
@@ -233,6 +255,11 @@ pub fn results(app: &FilmcraftApp) -> Vec<Item> {
     let query = app.ui.command_search.as_ref().map(|o| o.query.as_str()).unwrap_or_default();
     let items = catalog(app);
     ranked(&items, query, &app.session.prefs.general.recent_commands).into_iter().map(|i| items[i].clone()).collect()
+}
+
+/// The one typed value an engine command asks for, if that is all it needs.
+fn engine_argument(id: &str) -> Option<Arg> {
+    filmcraft_engine::find_command(id).and_then(|c| command_args::single_argument(c.params))
 }
 
 /// The engine's reason a command cannot run now, translated.
@@ -330,6 +357,9 @@ enum Outcome {
 /// Draw the open search and act on its keys and clicks.
 pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     let Some(mut open) = app.ui.command_search.take() else { return };
+    if open.stage.is_some() {
+        return show_stage(app, ctx, open);
+    }
     let items = catalog(app);
     let mut order = ranked(&items, &open.query, &app.session.prefs.general.recent_commands);
     order.truncate(MAX_ROWS);
@@ -364,6 +394,13 @@ fn finish(app: &mut FilmcraftApp, ctx: &egui::Context, mut open: Open, items: &[
         Some(Outcome::Close) => give_focus_back(app, ctx, &open),
         // not presented as run: the row says why, and the search stays as it is
         Some(Outcome::Run { item, .. }) if items[item].unavailable.is_some() => app.ui.command_search = Some(open),
+        // a command that needs a value asks for it first
+        Some(Outcome::Run { item, .. }) if let Some(arg) = items[item].argument.clone() => {
+            open.stage = Some(Stage { item: items[item].clone(), arg, text: String::new(), error: None });
+            open.focus_field = true;
+            app.ui.command_search = Some(open);
+            ctx.request_repaint();
+        }
         Some(Outcome::Run { item, keep_open }) => {
             // the field gives up the keyboard first, so Copy, Paste… act on the editor, not on it
             ctx.memory_mut(|m| m.surrender_focus(field_id()));
@@ -390,7 +427,10 @@ fn give_focus_back(app: &mut FilmcraftApp, ctx: &egui::Context, open: &Open) {
     if let Some(panel) = open.panel {
         app.ui.focused = panel;
     }
-    ctx.memory_mut(|m| m.surrender_focus(field_id()));
+    ctx.memory_mut(|m| {
+        m.surrender_focus(field_id());
+        m.surrender_focus(command_args::field_id());
+    });
     if app.dialog.is_none()
         && app.ui.clip_dialog.is_none()
         && let Some(id) = open.egui_focus
@@ -402,10 +442,19 @@ fn give_focus_back(app: &mut FilmcraftApp, ctx: &egui::Context, open: &Open) {
 /// The search window: the field, then the list. Returns the row clicked and whether a click
 /// landed outside the window.
 fn draw(app: &mut FilmcraftApp, ctx: &egui::Context, open: &mut Open, items: &[Item], order: &[usize]) -> (Option<usize>, bool) {
+    let mut clicked = None;
+    let outside = window(app, ctx, |app, ui, width| {
+        field(app, ui, open, width);
+        clicked = list(app, ui, open, items, order, width);
+    });
+    (clicked, outside)
+}
+
+/// The search's window around `content`; true when a click landed outside it.
+fn window(app: &mut FilmcraftApp, ctx: &egui::Context, content: impl FnOnce(&mut FilmcraftApp, &mut egui::Ui, f32)) -> bool {
     let t = app.tokens;
     let screen = ctx.content_rect();
     let width = WIDTH.min(screen.width() - 32.0).max(200.0);
-    let mut clicked = None;
     let area = egui::Area::new(egui::Id::unique("command-search"))
         .order(egui::Order::Foreground)
         .fixed_pos(pos2(screen.center().x - width / 2.0, screen.top() + TOP))
@@ -420,13 +469,72 @@ fn draw(app: &mut FilmcraftApp, ctx: &egui::Context, open: &mut Open, items: &[I
             ui.scope_builder(builder, |ui| {
                 frame.show(ui, |ui| {
                     ui.set_width(width);
-                    field(app, ui, open, width);
-                    clicked = list(app, ui, open, items, order, width);
+                    content(app, ui, width);
                 });
             });
         });
-    let outside = ctx.input(|i| i.pointer.any_pressed()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p));
-    (clicked, outside)
+    ctx.input(|i| i.pointer.any_pressed()) && ctx.input(|i| i.pointer.interact_pos()).is_some_and(|p| !area.response.rect.contains(p))
+}
+
+// ---------------------------------------------------------------- argument stage
+
+/// The open search asking for the chosen command's value: Return runs it with the value, Escape
+/// goes back to the list, a click outside closes the search.
+fn show_stage(app: &mut FilmcraftApp, ctx: &egui::Context, mut open: Open) {
+    let Some(mut stage) = open.stage.take() else { return };
+    let (mut submit, mut back) = (None, false);
+    for a in std::mem::take(&mut open.pending) {
+        match a {
+            Action::Run { keep_open } => submit = Some(keep_open),
+            Action::Close => back = true,
+            Action::Up | Action::Down => {}
+        }
+    }
+    let focus = std::mem::take(&mut open.focus_field);
+    let outside = window(app, ctx, |app, ui, width| {
+        let shown = command_args::Shown { command: &stage.item.label, arg: &stage.arg, error: stage.error.as_deref(), focus, width };
+        command_args::stage_ui(app, ui, &shown, &mut stage.text);
+    });
+    if outside {
+        return give_focus_back(app, ctx, &open);
+    }
+    if back {
+        ctx.memory_mut(|m| m.surrender_focus(command_args::field_id()));
+        open.focus_field = true;
+        app.ui.command_search = Some(open);
+        ctx.request_repaint();
+        return;
+    }
+    let Some(keep_open) = submit else {
+        open.stage = Some(stage);
+        app.ui.command_search = Some(open);
+        return;
+    };
+    match run_stage(app, ctx, &open, &stage) {
+        Ok(()) if keep_open => {
+            open.focus_field = true;
+            app.ui.command_search = Some(open);
+        }
+        Ok(()) => give_focus_back(app, ctx, &open),
+        // not presented as run: the stage says why and keeps the value to correct
+        Err(why) => {
+            stage.error = Some(why);
+            open.stage = Some(stage);
+            app.ui.command_search = Some(open);
+        }
+    }
+    ctx.request_repaint();
+}
+
+/// Run the stage's command with its typed value, in the panel that had focus before the search.
+fn run_stage(app: &mut FilmcraftApp, ctx: &egui::Context, open: &Open, stage: &Stage) -> Result<(), String> {
+    let params = stage.arg.params(&stage.text)?;
+    if let Some(panel) = open.panel {
+        app.ui.focused = panel;
+    }
+    crate::menus::invoke(app, ctx, &stage.item.id, params).map_err(|e| stage.arg.rejected(e))?;
+    note_recent(app, &stage.item.id);
+    Ok(())
 }
 
 fn field(app: &mut FilmcraftApp, ui: &mut egui::Ui, open: &mut Open, width: f32) {
@@ -559,7 +667,7 @@ mod tests {
     use super::*;
 
     fn item(id: &str, label: &str) -> Item {
-        Item { id: id.into(), label: label.into(), english: label.into(), path: String::new(), keys: None, unavailable: None }
+        Item { id: id.into(), label: label.into(), english: label.into(), path: String::new(), keys: None, unavailable: None, argument: None }
     }
 
     fn ids(items: &[Item], order: &[usize]) -> Vec<String> {
