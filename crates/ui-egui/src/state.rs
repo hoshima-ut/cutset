@@ -530,6 +530,10 @@ pub struct UiState {
     pub cinema_prev_focus: Option<PanelKind>,
     /// Transient status line shown in the footer.
     pub status: String,
+    /// The text Tab moved to while text is edited (#50) and when (`egui` input time): read out
+    /// through a live region on the status bar ([`crate::status_keys::announce`]). Never saved.
+    #[serde(skip)]
+    pub announcement: Option<(String, f64)>,
     /// A link the web browser couldn't open, shown with its address until closed
     /// ([`crate::links::show_failed`]).
     #[serde(default)]
@@ -1078,6 +1082,7 @@ impl Default for UiState {
             dark: true,
             show_scopes: false,
             status: String::new(),
+            announcement: None,
             failed_link: None,
             eyedropper: None,
             keyframe_selection: Vec::new(),

@@ -6,7 +6,7 @@
 //! With `FILMCRAFT_UI_SHOTS=<dir>` the first test also saves the monitor before and after Tab.
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_shot, with_shots};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use filmcraft_project::{ClipId, ParamValue};
 use filmcraft_time::Tick;
 use serde_json::json;
@@ -126,6 +126,44 @@ fn the_status_bar_shows_the_text_keys_while_text_is_edited() {
     d.ok("ui.click", json!({"id": "properties.caption.text"}));
     d.frames(3);
     assert_edit_chips(&mut d, "in a caption's text");
+}
+
+/// Whether `text` is read out: a polite live region named with it (#50).
+fn announced(d: &Driver, text: &str) -> bool {
+    d.harness.query_all_by_label(text).any(|n| n.accesskit_node().live() == egui::accesskit::Live::Polite)
+}
+
+/// Tab and Shift+Tab read out the text they moved to, for a title and for a caption (#50).
+#[test]
+fn moving_on_with_tab_reads_out_the_new_text() {
+    let (mut d, _, _) = Driver::two_titles();
+    assert!(!announced(&d, "Closing credits"), "nothing is read out before Tab");
+    d.ok("ui.key", json!({"key": "Tab"}));
+    d.frames(3);
+    assert!(announced(&d, "Closing credits"), "Tab reads out the next title");
+    d.ok("ui.key", json!({"key": "Shift+Tab"}));
+    d.frames(3);
+    assert!(announced(&d, "Opening title") && !announced(&d, "Closing credits"), "Shift+Tab reads out the one before instead");
+    d.ok("ui.key", json!({"key": "Escape"}));
+    d.frames(3);
+    d.harness.state_mut().ui.announcement.as_mut().expect("still kept").1 -= 10.0;
+    d.frames(2);
+    assert!(!announced(&d, "Opening title"), "the live region goes when the edit has ended");
+    // a caption's text in Properties
+    let dir = std::env::temp_dir().join(format!("cutset-caption-said-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let srt = dir.join("two.srt");
+    std::fs::write(&srt, "1\n00:00:01,000 --> 00:00:02,500\nFirst line\n\n2\n00:00:03,000 --> 00:00:04,000\nSecond line\n").expect("write srt");
+    d.exec("captions.import", json!({"path": srt.to_string_lossy()}));
+    let _ = std::fs::remove_dir_all(&dir);
+    let first = d.exec("captions.list", json!({}))["tracks"][0]["captions"][0]["id"].as_u64().expect("a caption");
+    d.ok("ui.panel.show", json!({"panel": "Properties"}));
+    d.ok("ui.click", json!({"id": format!("timeline.caption.{first}")}));
+    d.frames(3);
+    d.ok("ui.click", json!({"id": "properties.caption.text"}));
+    d.ok("ui.key", json!({"key": "Tab"}));
+    d.frames(3);
+    assert!(announced(&d, "Second line"), "Tab reads out the next caption");
 }
 
 #[test]

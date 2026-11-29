@@ -53,12 +53,19 @@ pub(crate) fn tab_pressed(ui: &egui::Ui, field: egui::Id) -> Option<bool> {
 }
 
 /// The commands that move from `caption` to its neighbour on `track` (by start time); the
-/// neighbour's field takes the keyboard when Properties next shows it. `None` at either end.
-pub(crate) fn step(ui: &egui::Ui, track: &filmcraft_project::CaptionTrack, caption: filmcraft_project::ClipId, forward: bool) -> Option<Vec<(String, Value)>> {
+/// neighbour's field takes the keyboard when Properties next shows it, and the neighbour's text,
+/// to read out (#50). `None` at either end.
+pub(crate) fn step(
+    ui: &egui::Ui,
+    track: &filmcraft_project::CaptionTrack,
+    caption: filmcraft_project::ClipId,
+    forward: bool,
+) -> Option<(Vec<(String, Value)>, String)> {
     let mut order: Vec<&filmcraft_project::Caption> = track.captions.iter().collect();
     order.sort_by_key(|c| c.start);
     let at = order.iter().position(|c| c.id == caption)?;
     let next = if forward { order.get(at + 1) } else { at.checked_sub(1).and_then(|i| order.get(i)) }?;
     ui.data_mut(|d| d.insert_temp(pending_id(), next.id.0));
-    Some(vec![("captions.select".into(), json!({"captions": [next.id.0]})), ("playhead.set".into(), json!({"time": next.start.0}))])
+    let moves = vec![("captions.select".into(), json!({"captions": [next.id.0]})), ("playhead.set".into(), json!({"time": next.start.0}))];
+    Some((moves, next.text.clone()))
 }

@@ -507,12 +507,15 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     crate::panels::caption_step::take_focus(&bui, c.id.0, field, &c.text);
     if let Some(forward) = crate::panels::caption_step::tab_pressed(&bui, field)
         && let Some(track) = seq.caption_tracks.get(track_idx)
-        && let Some(moves) = crate::panels::caption_step::step(&bui, track, c.id, forward)
+        && let Some((moves, next_text)) = crate::panels::caption_step::step(&bui, track, c.id, forward)
     {
         if buf != c.text {
             actions.push(("captions.setText".into(), json!({"caption": c.id.0, "text": std::mem::replace(&mut buf, c.text.clone())})));
         }
         actions.extend(moves);
+        if !next_text.trim().is_empty() {
+            app.ui.announcement = Some((next_text, bui.input(|i| i.time)));
+        }
     }
     let resp = crate::widgets::accessible_name(
         bui.add(egui::TextEdit::multiline(&mut buf).id(field).desired_rows(3).desired_width(bui.available_width()).font(Tokens::ui(12.5))),

@@ -137,6 +137,7 @@ impl FilmcraftApp {
             self.ui.status.clear();
         }
         let right = self.job_status(ui, sb, &t).unwrap_or(sb.max.x);
+        crate::status_keys::announce(self, ui, sb);
         // no message: the current tool's modifier keys, as short chips (#43)
         if self.ui.status.is_empty() {
             crate::status_keys::show(self, ui, sb, sb.min.x + 10.0);

@@ -58,4 +58,9 @@ pub(super) fn step(app: &mut FilmcraftApp, ui: &egui::Ui, forward: bool) {
     // the whole text selected, the caret at its end: typing replaces it
     app.ui.gfx_edit = Some(GfxEdit { clip: next.clip.0, layer: next.layer, caret: next.text.len(), anchor: 0, uid, fingerprint: 0 });
     app.ui.focused = crate::dock::PanelKind::Program;
+    // read out where the edit went: the text, else the layer's name (#50)
+    let said = if next.text.trim().is_empty() { next.name.clone().unwrap_or_default() } else { next.text.clone() };
+    if !said.is_empty() {
+        app.ui.announcement = Some((said, ui.input(|i| i.time)));
+    }
 }

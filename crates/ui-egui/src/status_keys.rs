@@ -139,6 +139,29 @@ fn editing_text(app: &FilmcraftApp, ctx: &egui::Context) -> bool {
     app.ui.gfx_edit.is_some() || ctx.memory(|m| app.session.state.caption_selection.iter().any(|c| m.has_focus(crate::panels::caption_step::field_id(c.0))))
 }
 
+/// How long an announcement outlives the edit, in seconds: after Tab in a caption's text, the next
+/// caption's field takes the keyboard a pass later, so the edit seems to end for a moment.
+const ANNOUNCE_GRACE: f64 = 2.0;
+
+/// The text Tab moved to (#50), for assistive technology: a polite live region at the status bar's
+/// end, so a screen reader reads the new title or caption without the focus leaving the text. It
+/// is nothing on screen (the text itself is in front of the editor) and goes when the edit ends.
+pub fn announce(app: &mut FilmcraftApp, ui: &mut egui::Ui, bar: Rect) {
+    let Some((text, at)) = app.ui.announcement.clone() else { return };
+    let now = ui.input(|i| i.time);
+    if !editing_text(app, ui.ctx()) && now - at > ANNOUNCE_GRACE {
+        app.ui.announcement = None;
+        return;
+    }
+    let rect = Rect::from_min_size(pos2(bar.max.x - 1.0, bar.min.y), vec2(1.0, bar.height()));
+    let resp = ui.interact(rect, egui::Id::unique("status-announcement"), Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &text));
+    if ui.ctx().has_accesskit_node(resp.id) {
+        ui.ctx().accesskit_node_builder(resp.id, |node| node.set_live(egui::accesskit::Live::Polite));
+    }
+    app.auto.add("status.announcement", rect, &text);
+}
+
 /// One chip: a key cap and its word, read as `spoken`. `held` is `Some` for a modifier key.
 struct Chip<'a> {
     cap: &'a str,
