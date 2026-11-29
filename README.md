@@ -6,12 +6,12 @@ Cutsetは、FilmCraftをベースにしたオープンソースの動画編集�
 
 ## 編集画面で変えたこと
 
-パネルの配置とキー操作はPremiereと同じ型を保ち、編集者の手数と待ち時間が減る所を変えています。判断の記録は[画面の設計](docs/architecture/editor-ux.md)にあります。
+ホームから前回の編集を再開できます。編集画面では、素材やクリップを選んで設定を変えたり、操作を名前で探したりできます。[編集画面の設計](docs/architecture/editor-ux.md)
 
 - 起動するとホームが開き、前回の案件が選ばれた状態からReturnで開けます。見つからない素材の数は開く前に分かります。[ホーム](docs/manual/project-and-media.md#ホームから始める)
 - 開けなくなった案件は、自動保存された復旧の版を中身で比べ、写しとして開けます。元のファイルには書き込みません。[復旧の版](docs/manual/project-and-media.md#復旧の版から開く)
 - 操作を名前や「カット」のような普段の言葉で探して実行できます（`⌘⇧P`）。今のキー割り当ては `?` で一覧できます。[目的別の操作一覧](docs/manual/operation-reference.md)
-- 既定のキーは多くの操作でPremiereと同じで、同じ割り当てのプリセットも選べます。[キーの違い](docs/architecture/editor-ux.md#既定割当とpremiere互換の違い)
+- ショートカットは個別に変更でき、使い慣れた割り当てのプリセットも選べます。[キーの違い](docs/architecture/editor-ux.md#既定割当とpremiere互換の違い)
 - ［プロパティ］は選択に追従します。複数のクリップはまとめて変更でき、何も選んでいないときはシーケンスの設定を変えられます。[目的別の操作一覧](docs/manual/operation-reference.md#編集点効果色を調整する)
 - タイトルや字幕の文言を、`Tab` で次へ移りながら続けて直せます。[タイトルと字幕](docs/manual/operation-reference.md#タイトル字幕音声を仕上げる)
 - 書き出し画面から、別の編集者への引き継ぎフォルダーと、音声仕上げ用のAAFを書き出せます。[受け渡し](docs/manual/operation-reference.md#別の編集者別のツールへ渡す)

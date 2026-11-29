@@ -2,7 +2,7 @@
 
 見本作成者のための手順。Premiere で基準案件A・Bと見本1〜10を作り、同じ案件から `.prproj`・FCP7 XML・OpenTimelineIO（OTIO）を保存し、意図した値を作成票に書いて渡す（[#7](https://github.com/hoshima-ut/cutset/issues/7)）。見本の目的と一覧は[prproj案件の読込の作業・試験](../specs/media-delivery/prproj案件の読込/tasks.md#具体的な試験)、基準案件は[編集ソフト間の引き継ぎの作業・試験](../specs/workflow/編集ソフト間の引き継ぎ/tasks.md#具体的な試験)にある。受け取った見本の置き場所は[見本フォルダーの説明](../../crates/interchange/tests/fixtures/prproj/README.md)。
 
-この作業はオーナーの判断（[#4](https://github.com/hoshima-ut/cutset/issues/4)）で依頼するもので、引き受けるかどうかは本人が決める。
+見本の提出は任意です。公開に同意した作成者が、下記の合成素材で新しく作った案件を使います。[見本の受け入れ方針](https://github.com/hoshima-ut/cutset/issues/4)
 
 ## 1. 作成者の条件
 
@@ -199,7 +199,7 @@ grep -n -o -E '[A-Za-z0-9-]+\.local([^A-Za-z0-9]|$)|[A-Za-z0-9._%+-]+@[A-Za-z0-9
 ## 9. 渡し方
 
 1. `/Users/Shared/cutset-handoff/samples/` の下に見本ごとのフォルダーをそろえる。
-2. フォルダーごと zip にまとめ、オーナーが指定した受け渡し場所に置く。
+2. フォルダーごと zip にまとめ、提出者とメンテナーが合意した非公開の受け渡し場所に置く。
 3. [#7](https://github.com/hoshima-ut/cutset/issues/7) に「置いた見本名」と「受け渡し場所に置いたこと」だけをコメントする。ファイルや画面の写しは issue に添付しない。
 4. 自分でリポジトリにコミットしない。登録（`ATTRIBUTION.md` の行、試験、`cargo xtask assets`）は開発者が行う。
 5. Premiere の新しい版が出たら、14 日以内に見本1・2・10を取り直す（[版の追従](../specs/workflow/編集ソフト間の引き継ぎ/design.md#版の追従)）。

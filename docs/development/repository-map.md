@@ -1,6 +1,6 @@
 # Cutsetのディレクトリ案内
 
-2026-11-26時点。画面の起動は `apps/`、編集の本体は `crates/`、実装する振る舞いと受入条件は `docs/specs/` から読めます。CutsetはFilmCraftのforkなので、Rustのパッケージ名や実行ファイル名には `filmcraft` が残っています。Cargoは、関連する複数のパッケージを一つのワークスペースとして扱います。このリポジトリではアプリ3個、`crates/` 配下31個、開発用の `xtask` 1個が対象です。[Cargoのワークスペース定義](../../Cargo.toml)
+2026-11-30時点。画面の起動は `apps/`、編集の本体は `crates/`、実装する振る舞いと受入条件は `docs/specs/` から読めます。CutsetはFilmCraftのforkなので、Rustのパッケージ名や実行ファイル名には `filmcraft` が残っています。Cargoは、関連する複数のパッケージを一つのワークスペースとして扱います。このリポジトリではアプリ3個、`crates/` 配下31個、開発用の `xtask` 1個が対象です。[Cargoのワークスペース定義](../../Cargo.toml)
 
 最初の一例として、[Rustでマーカー追加とUndoを追う](reading-rust.md)では、この表のCLI、エンジン、案件データを順に開きます。
 
@@ -14,7 +14,9 @@
 | AIから編集機能を使いたい | [CutsetのAI接続設計](../architecture/model-connections.md)で要件を確認し、[既存のMCPサーバー](../../crates/automation/src/lib.rs)で編集命令を呼び出す経路を読む。 |
 | ブラウザで素材を開く仕組みを知りたい | [Webアプリ](../../apps/filmcraft-web/README.md) → [ブラウザの入力処理](../../apps/filmcraft-web/src/import.rs) → [ブラウザ用の保存処理](../../apps/filmcraft-web/src/opfs.rs) |
 
-## ルート直下の全ディレクトリ
+## Gitで管理するルートディレクトリ
+
+ローカルに生成される `target/` はCargoのビルド結果、`dist/` は配布物の出力先です。`plan/` は任意の作業メモ、`.claude/worktrees/` はローカル作業コピーの置き場所です。以下の表にはGitで共有するディレクトリを載せています。
 
 | 場所 | 中にあるもの |
 | --- | --- |
@@ -31,14 +33,25 @@
 | [.githooks/](../../.githooks) | コミットとpushの直前に秘密情報を検査するGitフック。[導入手順](../security/credentials.md) |
 | [.github/](../../.github) | `ISSUE_TEMPLATE/` は問い合わせの様式、`workflows/` は上流から継承したテスト・配布の定義。CutsetのGitHub Actionsは停止中で、開発時の検証はローカルで行う。 |
 
+## ルートにあるMarkdown
+
+| ファイル | 用途 |
+| --- | --- |
+| [README.md](../../README.md) | 利用者が製品を知り、導入と初回編集に進む入口。 |
+| [AGENTS.md](../../AGENTS.md) | 開発エージェントが最初に読む規約。作業の進め方は [開発ハンドブック](README.md) にある。 |
+| [CLAUDE.md](../../CLAUDE.md) | Claude Codeから同じ `AGENTS.md` を参照するための入口。 |
+| [ATTRIBUTION.md](../../ATTRIBUTION.md) | 配布素材の作者・ライセンス・出典を記載する一覧。`cargo xtask assets` が素材に付属する帰属情報と照合する。 |
+
+パッケージに固有のビルド方法は各パッケージのREADME、テスト用ファイルの命名や配置は試験データに隣接するREADMEから調べられます。[WebアプリのREADME](../../apps/filmcraft-web/README.md) ・ [交換形式の試験データのREADME](../../crates/interchange/tests/fixtures/prproj/README.md)
+
 ## docsの内訳
 
 | 場所 | 読む場面 |
 | --- | --- |
-| [manual/](../manual/README.md) | 配布されたアプリを導入し、読み込み、カット編集、字幕、書き出しを試すとき。 |
+| [manual/](../manual/README.md) | 利用者向けの操作手順。[初めての編集](../manual/getting-started.md)から始められる。[分野別のリファレンス](../manual/reference/README.md)には操作の入口と提供状況、`manual/images/` には手順の画面画像を置く。 |
 | [specs/](../specs/README.md) | 編集者の操作や受入条件を調べるとき。分野別の `機能名/requirements.md`、`design.md`、`tasks.md` を順に読み、機械検証用の台帳は `data/` で見る。 |
 | [architecture/](../architecture) | 製品全体の境界、エンジン、編集対象の関係を調べるとき。編集操作で何が影響を受けるかは[編集グラフ](../architecture/edit-graph.md)から読める。 |
-| [adr/](../adr/0001-platform-ffi.md) | 設計判断の理由を調べるとき。OS固有APIを呼び出すコードをどこに許すかを記録している。 |
+| [adr/](../adr/0001-platform-ffi.md) | 設計判断の理由を調べるとき。[OS固有APIを呼ぶ場所](../adr/0001-platform-ffi.md)と[バックグラウンド処理の優先度](../adr/0002-background-thread-priority.md)の決定を記録している。 |
 | [development/](README.md) | 実装やレビューに参加するとき。ハンドブック、マイルストーン、開発の引継ぎを置く。 |
 | [verification/](../verification/coverage.md) | 仕様を実際にどこまで確かめたか調べるとき。検証手順と入力例の `fixtures/` がある。 |
 | [security/](../security/credentials.md) | 認証情報の保存・混入防止・流出時対応を確認するとき。 |

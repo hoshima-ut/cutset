@@ -11,4 +11,5 @@
 | 開発を始める、次の担当へ引き継ぐ | [開発ガイド](development/README.md) ・ [進捗](development/progress.md) ・ [マイルストーン](development/milestones.md) |
 | 実装を検証する | [カバレッジ](verification/coverage.md) ・ [ローカル試験](verification/engine.md) ・ [編集者の試験案件](verification/interview.md) ・ [手数と秒数の計測](verification/ux-measure.md) ・ [.prproj 見本の作成手順](verification/prproj-samples.md) ・ [引き継ぎ表の記録](verification/handoff/README.md) |
 | 秘密情報の扱い、問題の報告 | [鍵の保護](security/credentials.md) ・ [セキュリティ報告](SECURITY.md) |
-| 上流の技術資料を参照する | [FilmCraftの資料](reference/filmcraft/README.md) ・ [アーキテクチャ決定記録](adr/0001-platform-ffi.md) |
+| 設計判断の理由を読む | [OS固有APIの境界](adr/0001-platform-ffi.md) ・ [バックグラウンド処理の優先度](adr/0002-background-thread-priority.md) |
+| 上流の技術資料を参照する | [FilmCraftから引き継いだ資料](reference/filmcraft/README.md) ・ [上流の更新を取り込む手順](development/upstream-sync.md) |
