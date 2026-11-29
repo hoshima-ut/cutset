@@ -27,6 +27,36 @@ fn requests_are_answered_in_order_with_ids() {
     assert_eq!(r[2]["id"], Value::Null);
 }
 
+/// Counts the writes that reach it (each one a system call on a socket).
+struct CountingWriter {
+    bytes: Vec<u8>,
+    writes: usize,
+}
+
+impl Write for CountingWriter {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.writes += 1;
+        self.bytes.extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[test]
+fn a_large_reply_reaches_the_peer_in_few_writes() {
+    // a reply shaped like `sequence.inspect` of a long sequence: thousands of small fields (#48)
+    let clips: Vec<Value> = (0..2000).map(|i| json!({"clip": i, "name": format!("clip {i}"), "start": i * 7, "enabled": true})).collect();
+    let input = format!("{{\"token\":\"{TOKEN}\",\"id\":1,\"method\":\"a\"}}\n{{\"token\":\"{TOKEN}\",\"id\":2,\"method\":\"b\"}}\n");
+    let mut out = CountingWriter { bytes: Vec::new(), writes: 0 };
+    serve_lines(input.as_bytes(), &mut out, TOKEN, |_, _| Some(json!({"ok": true, "result": {"items": clips}})));
+    let replies: Vec<Value> = String::from_utf8(out.bytes).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert_eq!(replies.len(), 2, "both replies arrive whole, one per line");
+    assert_eq!(replies[1]["result"]["items"].as_array().map(Vec::len), Some(clips.len()));
+    assert!(out.writes < clips.len() / 10, "{} writes for a reply of {} clips: the reply is not buffered", out.writes, clips.len());
+}
+
 #[test]
 fn http_request_closes_before_the_body_runs() {
     // A browser's cross-origin `fetch` POST (issue #119): the request line is rejected and the

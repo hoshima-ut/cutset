@@ -8,7 +8,7 @@
 //! `FILMCRAFT_CONTROL_TOKEN`; without a configured credential the listener stays closed.
 //! See `docs/reference/filmcraft/control-protocol.md`.
 
-use std::io::{Read, Write};
+use std::io::{BufWriter, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -25,6 +25,8 @@ use serde_json::{Value, json};
 pub const MAX_LINE: usize = 4 * 1024 * 1024;
 /// Connections served at once; further ones get an error line and are closed.
 pub const MAX_CONNECTIONS: usize = 16;
+/// Bytes of a reply gathered before they are written to the socket.
+const REPLY_BUFFER: usize = 64 * 1024;
 /// A peer that stops sending or reading must eventually give back its connection slot.
 const CONNECTION_TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -169,9 +171,14 @@ fn serve_with_timeout(
     Ok(())
 }
 
-/// Serve the shared wire protocol with FilmCraft's request size limit.
+/// Serve the shared wire protocol with FilmCraft's request size limit. Replies go through a
+/// buffer: the protocol writes a reply as it serializes it, a write per JSON fragment, and a
+/// large reply (`sequence.inspect` of a 500-clip sequence is about 1 MB) written straight to the
+/// socket took tens of thousands of system calls, half a second on a busy machine (#48). The
+/// protocol flushes after each reply, so every reply still reaches the peer before the next
+/// request is read.
 fn serve_lines<R: Read, W: Write>(read: R, out: W, token: &str, handle: impl FnMut(String, Value) -> Option<Value>) {
-    craft_control_protocol::serve_lines(read, out, token, MAX_LINE, handle);
+    craft_control_protocol::serve_lines(read, BufWriter::with_capacity(REPLY_BUFFER, out), token, MAX_LINE, handle);
 }
 
 #[cfg(test)]
