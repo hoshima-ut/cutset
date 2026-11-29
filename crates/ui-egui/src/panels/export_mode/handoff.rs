@@ -62,6 +62,7 @@ fn kind_label(key: &str) -> String {
     let name = match key {
         "text.title" => tl!("Titles"),
         "text.captions" => tl!("Captions"),
+        "skeleton.media" => tl!("Media"),
         "edit.transition" => tl!("Transitions"),
         "edit.speed" => tl!("Speed"),
         "edit.marker" => tl!("Markers"),
@@ -85,6 +86,8 @@ fn choice_label(choice: &str) -> &'static str {
 /// The middle and right columns for a handoff destination.
 pub(super) fn destination_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let t = app.tokens;
+    // one column across the middle and right: cover the seam between their backgrounds
+    ui.painter().rect_filled(rect, t.radius, t.panel_bg);
     let mut reg = Reg::default();
     let busy = is_export_busy(app);
     let body = Rect::from_min_max(rect.min + vec2(14.0, 10.0), pos2(rect.max.x - 14.0, rect.max.y - 56.0));
