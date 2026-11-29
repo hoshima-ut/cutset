@@ -225,8 +225,14 @@ fn small_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, id: &str, label: &str
 }
 
 // Preset names are also file and command identifiers, including in older shortcut exports.
-fn preset_label(name: &str) -> &str {
-    if name == filmcraft_engine::shortcuts::DEFAULT_PRESET { "Cutset Default" } else { name }
+// Only the built-in names are shown translated; a user's own preset shows as they named it.
+fn preset_label(name: &str) -> String {
+    use filmcraft_engine::shortcuts::{DEFAULT_PRESET, PREMIERE_PRESET};
+    match name {
+        DEFAULT_PRESET => crate::i18n::t("Cutset Default").to_string(),
+        PREMIERE_PRESET => crate::i18n::t(PREMIERE_PRESET).to_string(),
+        _ => name.to_string(),
+    }
 }
 
 fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) {
@@ -238,12 +244,12 @@ fn header(app: &mut FilmcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     ui.horizontal(|ui| {
         ui.label(RichText::new(tl!("Preset:")).size(13.0).color(t.text_dim));
         let active_label = preset_label(&active);
-        let shown = if modified { tlf!("{active} (modified)", active = active_label) } else { active_label.to_owned() };
+        let shown = if modified { tlf!("{active} (modified)", active = active_label) } else { active_label.clone() };
         let r = crate::legacy_dropdown::Dropdown::from_id_salt("shortcuts-preset").width(280.0).selected_text(shown).show_ui(ui, |ui| {
             for name in builtin.iter().chain(custom.iter()) {
                 let label = preset_label(name);
-                let r = ui.selectable_label(*name == active && !modified, label);
-                app.auto.add(&format!("shortcuts.preset.{name}"), r.rect, label);
+                let r = ui.selectable_label(*name == active && !modified, label.as_str());
+                app.auto.add(&format!("shortcuts.preset.{name}"), r.rect, &label);
                 if r.clicked() {
                     exec(app, "shortcuts.loadPreset", json!({"name": name}));
                     app.shortcut_editor.message = tlf!("Loaded “{name}”", name = label);
