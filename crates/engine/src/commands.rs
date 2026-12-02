@@ -1657,7 +1657,7 @@ fn build() -> Vec<CommandSpec> {
         cmd!("file.newProject", "Project…", ["File", "New"], Some("Cmd+Alt+N"), r#"{"name":str,"path":str?}"#, always, |s, p| {
             let path = str_p(p, "path").map(str::to_string);
             let stem = path.as_deref().and_then(|p| std::path::Path::new(p).file_stem()).map(|n| n.to_string_lossy().into_owned());
-            let name = str_p(p, "name").map(str::to_string).or(stem).unwrap_or_else(|| "Untitled".to_string());
+            let name = str_p(p, "name").map(str::to_string).or(stem).unwrap_or_else(|| crate::DEFAULT_PROJECT_NAME.to_string());
             crate::masks::discard_jobs(s);
             s.project = std::sync::Arc::new(filmcraft_project::Project::new(&name));
             s.project_instance = std::sync::Arc::new(());

@@ -61,3 +61,31 @@ fn a_prproj_that_cannot_be_read_keeps_the_open_project() {
     assert_eq!(s.project.name, "Keep");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// #63: a first Save offers the first imported video's name; a named, saved or video-less
+/// project keeps its own.
+#[test]
+fn a_first_save_offers_the_first_imported_video_name() {
+    use crate::media_test_util::make_movie;
+    use filmcraft_media::DemoScene;
+    let dir = tmp_dir("save-name");
+    let (first, second) = (dir.join("インタビュー.mp4"), dir.join("B-roll.mp4"));
+    make_movie(&first, DemoScene::Aurora, 64, 36, 4);
+    make_movie(&second, DemoScene::Aurora, 64, 36, 4);
+    let mut s = Session::default();
+    assert_eq!(s.suggested_project_name(), crate::DEFAULT_PROJECT_NAME, "no video yet");
+    s.execute("file.import", json!({"paths": [first.to_string_lossy()]})).unwrap();
+    s.execute("file.import", json!({"paths": [second.to_string_lossy()]})).unwrap();
+    assert_eq!(s.suggested_project_name(), "インタビュー", "the first video, without its extension");
+
+    let saved = dir.join("インタビュー.fcproj");
+    s.execute("file.saveAs", json!({"path": saved.to_string_lossy()})).unwrap();
+    s.execute("file.import", json!({"paths": [second.to_string_lossy()]})).unwrap();
+    assert_eq!(s.suggested_project_name(), "インタビュー", "a saved project keeps its name");
+
+    let mut named = Session::default();
+    named.execute("file.newProject", json!({"name": "決勝"})).unwrap();
+    named.execute("file.import", json!({"paths": [first.to_string_lossy()]})).unwrap();
+    assert_eq!(named.suggested_project_name(), "決勝", "a name the editor gave wins");
+    let _ = std::fs::remove_dir_all(dir);
+}

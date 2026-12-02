@@ -26,3 +26,20 @@ pub fn raise_without_focus() -> bool {
         false
     }
 }
+
+/// Bring the app to the front before a file dialog opens (#61): a dialog shown while another app
+/// is active can open behind the main window, and the app then looks unresponsive. macOS 14 and
+/// later activate the app; earlier systems order its windows to the front.
+pub fn before_file_dialog() {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::runtime::NSObjectProtocol;
+        let Some(mtm) = objc2::MainThreadMarker::new() else { return };
+        let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+        if app.respondsToSelector(objc2::sel!(activate)) {
+            app.activate();
+        } else {
+            raise_without_focus();
+        }
+    }
+}
