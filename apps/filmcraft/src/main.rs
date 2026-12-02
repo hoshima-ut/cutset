@@ -615,7 +615,7 @@ fn app_creator(
         let document_rate = app.session.active_sequence().map(|q| q.settings.sample_rate);
         app.scrub_out = Some(Box::new(audio::CpalScrubOut::new(&app.session.prefs.audio_hardware, document_rate)));
         app.hooks.pick_files = Some(Box::new(|exts: &[&str]| {
-            rfd::FileDialog::new()
+            file_dialog()
                 .add_filter(filmcraft_ui_egui::i18n::t("Media"), &file_filters::extensions(exts))
                 .pick_files()
                 .unwrap_or_default()
@@ -625,20 +625,17 @@ fn app_creator(
         }));
         // Link Media ▸ Locate…, Attach Proxies, Reconnect Full Resolution: one path, not imported.
         app.hooks.pick_file_for_relink = Some(Box::new(|exts: &[&str], _hint| {
-            rfd::FileDialog::new()
-                .add_filter(filmcraft_ui_egui::i18n::t("Media"), &file_filters::extensions(exts))
-                .pick_file()
-                .map(|p| p.to_string_lossy().to_string())
+            file_dialog().add_filter(filmcraft_ui_egui::i18n::t("Media"), &file_filters::extensions(exts)).pick_file().map(|p| p.to_string_lossy().to_string())
         }));
         app.hooks.pick_save = Some(Box::new(|name: &str| {
-            save_project_dialog(rfd::FileDialog::new().add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"])), name)
+            save_project_dialog(file_dialog().add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"])), name)
                 .save_file()
                 .map(|p| p.to_string_lossy().to_string())
         }));
         app.hooks.pick_save_as = Some(Box::new(|filter: &str, exts: &[&str], name: &str| {
             // a full path (Quick Export, Export mode) opens the dialog in its folder
             let path = std::path::Path::new(name);
-            let mut dialog = rfd::FileDialog::new()
+            let mut dialog = file_dialog()
                 .add_filter(filmcraft_ui_egui::i18n::t(filter), &file_filters::extensions(exts))
                 .set_file_name(path.file_name().map_or(name.into(), std::ffi::OsStr::to_string_lossy));
             if let Some(dir) = path.parent().filter(|d| d.is_dir()) {
@@ -646,9 +643,8 @@ fn app_creator(
             }
             dialog.save_file().map(|p| p.to_string_lossy().to_string())
         }));
-        app.hooks.pick_folder = Some(Box::new(|| rfd::FileDialog::new().pick_folder().map(|p| p.to_string_lossy().to_string())));
-        app.hooks.pick_folder_at =
-            Some(Box::new(|dir: &str| rfd::FileDialog::new().set_directory(dir).pick_folder().map(|p| p.to_string_lossy().into_owned())));
+        app.hooks.pick_folder = Some(Box::new(|| file_dialog().pick_folder().map(|p| p.to_string_lossy().to_string())));
+        app.hooks.pick_folder_at = Some(Box::new(|dir: &str| file_dialog().set_directory(dir).pick_folder().map(|p| p.to_string_lossy().into_owned())));
         // Linux: the XDG portal call blocks until the user chooses, which would stop the frame
         // loop (GNOME offers to force-quit the window after about five seconds, #260). Show the
         // dialog on its own thread instead; the app keeps running and acts on the answer.
@@ -674,13 +670,10 @@ fn app_creator(
             window_raise::raise_without_focus();
         }));
         app.hooks.pick_open_file = Some(Box::new(|filter: &str, exts: &[&str]| {
-            rfd::FileDialog::new()
-                .add_filter(filmcraft_ui_egui::i18n::t(filter), &file_filters::extensions(exts))
-                .pick_file()
-                .map(|p| p.to_string_lossy().to_string())
+            file_dialog().add_filter(filmcraft_ui_egui::i18n::t(filter), &file_filters::extensions(exts)).pick_file().map(|p| p.to_string_lossy().to_string())
         }));
         app.hooks.pick_open_project = Some(Box::new(|| {
-            rfd::FileDialog::new()
+            file_dialog()
                 .add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"]))
                 // IO-57: a Premiere Pro project opens as a new, unsaved Cutset project
                 .add_filter(filmcraft_ui_egui::i18n::t("Premiere Pro Project"), &file_filters::extensions(&["prproj"]))
@@ -721,6 +714,13 @@ fn app_creator(
         }
         Ok(Box::new(app))
     })
+}
+
+/// A file dialog, after bringing the app to the front so the dialog cannot open behind the main
+/// window (#61).
+fn file_dialog() -> rfd::FileDialog {
+    window_raise::before_file_dialog();
+    rfd::FileDialog::new()
 }
 
 /// The files the operating system asked to open since the last call, as strings.
@@ -881,12 +881,10 @@ fn run_dialog_off_thread(dialog: filmcraft_ui_egui::native_dialogs::FileDialog) 
         let shown = std::panic::catch_unwind(move || {
             let path = |p: std::path::PathBuf| p.to_string_lossy().into_owned();
             match dialog {
-                FileDialog::OpenFiles { exts } => {
-                    rfd::FileDialog::new().add_filter(&media, &exts).pick_files().unwrap_or_default().into_iter().map(path).collect()
-                }
-                FileDialog::OpenFile { filter, exts } => rfd::FileDialog::new().add_filter(&filter, &exts).pick_file().map(path).into_iter().collect(),
-                FileDialog::Relink { exts, .. } => rfd::FileDialog::new().add_filter(&media, &exts).pick_file().map(path).into_iter().collect(),
-                FileDialog::OpenProject => rfd::FileDialog::new()
+                FileDialog::OpenFiles { exts } => file_dialog().add_filter(&media, &exts).pick_files().unwrap_or_default().into_iter().map(path).collect(),
+                FileDialog::OpenFile { filter, exts } => file_dialog().add_filter(&filter, &exts).pick_file().map(path).into_iter().collect(),
+                FileDialog::Relink { exts, .. } => file_dialog().add_filter(&media, &exts).pick_file().map(path).into_iter().collect(),
+                FileDialog::OpenProject => file_dialog()
                     .add_filter(&project, &project_exts)
                     // #1644: same "All files" fallback as the synchronous picker, so a
                     // project hidden by an unregistered `.fcproj` MIME type stays openable.
@@ -896,13 +894,13 @@ fn run_dialog_off_thread(dialog: filmcraft_ui_egui::native_dialogs::FileDialog) 
                     .into_iter()
                     .collect(),
                 FileDialog::SaveProject { name } => {
-                    save_project_dialog(rfd::FileDialog::new().add_filter(&project, &project_exts), &name).save_file().map(path).into_iter().collect()
+                    save_project_dialog(file_dialog().add_filter(&project, &project_exts), &name).save_file().map(path).into_iter().collect()
                 }
                 FileDialog::SaveAs { filter, exts, name, .. } => {
-                    rfd::FileDialog::new().add_filter(&filter, &exts).set_file_name(name).save_file().map(path).into_iter().collect()
+                    file_dialog().add_filter(&filter, &exts).set_file_name(name).save_file().map(path).into_iter().collect()
                 }
                 FileDialog::Folder { at } => {
-                    let d = rfd::FileDialog::new();
+                    let d = file_dialog();
                     let d = match at {
                         Some(dir) if !dir.is_empty() => d.set_directory(dir),
                         _ => d,

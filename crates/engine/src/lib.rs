@@ -525,6 +525,9 @@ pub enum Event {
     RevealInProject(ItemId),
 }
 
+/// The name of a project nobody has named yet (a new session, File ▸ New ▸ Project without a name).
+pub const DEFAULT_PROJECT_NAME: &str = "Untitled";
+
 pub struct Session {
     pub project: Arc<Project>,
     /// Runtime identity of the opened project, stable across edits/undo and renewed on replacement.
@@ -659,7 +662,7 @@ impl Default for Session {
 impl Session {
     pub fn new(services: Arc<dyn Services>) -> Self {
         Self {
-            project: Arc::new(Project::new("Untitled")),
+            project: Arc::new(Project::new(DEFAULT_PROJECT_NAME)),
             project_instance: Arc::new(()),
             history: History { limit: 200, ..Default::default() },
             revision: 1,
@@ -869,6 +872,27 @@ impl Session {
         if clean {
             self.saved_revision = self.revision;
         }
+    }
+
+    /// The name a first Save offers (#63): a never-saved project still called `Untitled` takes the
+    /// name of the first video imported into it (its file name without the extension), so an
+    /// editor who started from a clip need not type it again. A project that was saved, renamed or
+    /// has no video keeps its own name.
+    pub fn suggested_project_name(&self) -> String {
+        let default = self.path.is_none() && self.project.name == DEFAULT_PROJECT_NAME;
+        let first_video = || {
+            self.project
+                .items
+                .values()
+                .filter_map(|item| item.as_media().map(|m| (item.id, m)))
+                .filter(|(_, m)| m.info.video.is_some())
+                .min_by_key(|(id, _)| *id)
+                .and_then(|(_, m)| match &m.media {
+                    filmcraft_project::MediaRef::File { path } => std::path::Path::new(path).file_stem().map(|s| s.to_string_lossy().into_owned()),
+                    _ => None,
+                })
+        };
+        default.then(first_video).flatten().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| self.project.name.clone())
     }
 
     pub fn is_dirty(&self) -> bool {
