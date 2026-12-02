@@ -149,7 +149,8 @@ pub(super) fn actions(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
             if let Err(error) = crate::menus::invoke(app, &ctx, cmd, params) {
                 app.ui.status = error;
             }
-            if matches!(cmd, "file.newProject" | "file.openDemoProject" | "file.import") {
+            // New Project goes to Edit once its file is created (the save dialog may be cancelled)
+            if matches!(cmd, "file.openDemoProject" | "file.import") {
                 app.ui.mode = crate::state::Mode::Edit;
             }
         }

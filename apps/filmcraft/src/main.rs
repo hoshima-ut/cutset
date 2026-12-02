@@ -326,6 +326,8 @@ fn main() -> eframe::Result {
     });
     // A panic in a FilmCraft started again for it saved the next mode for the next launch.
     let mut next_saved = false;
+    // Finder's double-click on a project or media file (macOS sends no command-line arguments).
+    filmcraft_platform::open_documents::install();
     let started = loop {
         let mut options = native_options(launch.control_port.is_some());
         // Before eframe creates the wgpu instance (e.g. no OpenGL on Windows, see graphics.rs).
@@ -525,6 +527,12 @@ fn app_creator(
         }
         // voice-over recording reads the microphone through cpal
         session.voiceover.input = Some(Box::new(audio_in::CpalIn::new(&session.prefs.audio_hardware.device_class)));
+        // Files Finder asked to open while the app was launching count as launch files.
+        filmcraft_platform::open_documents::set_waker({
+            let ctx = cc.egui_ctx.clone();
+            move || ctx.request_repaint()
+        });
+        let files: Vec<String> = files.iter().cloned().chain(opened_paths()).collect();
         let (project, media) = args::project_and_media(&files);
         // Settings ▸ General ▸ At Startup ▸ Show Home: with nothing to open, the app starts on Home
         // (the inherited "Show Home" opened the demo project; Cutset's Home is a screen of its own, and the demo
@@ -658,6 +666,7 @@ fn app_creator(
         // Settings ▸ General ▸ Interface Language ▸ System Language (#218).
         app.hooks.cursor_screen_position = Some(Box::new(filmcraft_platform::cursor::cursor_screen_position));
         app.hooks.system_languages = Some(Box::new(|| sys_locale::get_locales().collect()));
+        app.hooks.opened_files = Some(Box::new(opened_paths));
         // Settings ▸ Appearance ▸ Appearance Mode ▸ Sync with system on Linux desktops whose
         // compositor reports no theme to winit (no polling: see appearance.rs).
         app.hooks.system_theme = appearance::service();
@@ -673,6 +682,8 @@ fn app_creator(
         app.hooks.pick_open_project = Some(Box::new(|| {
             rfd::FileDialog::new()
                 .add_filter(filmcraft_ui_egui::i18n::t("Cutset Project"), &file_filters::extensions(&["fcproj"]))
+                // IO-57: a Premiere Pro project opens as a new, unsaved Cutset project
+                .add_filter(filmcraft_ui_egui::i18n::t("Premiere Pro Project"), &file_filters::extensions(&["prproj"]))
                 // #1644: where the system MIME database doesn't know `.fcproj`, the project
                 // filter hides every saved project; "All files" keeps them reachable.
                 .add_filter(filmcraft_ui_egui::i18n::t("All files"), &file_filters::all_files())
@@ -710,6 +721,11 @@ fn app_creator(
         }
         Ok(Box::new(app))
     })
+}
+
+/// The files the operating system asked to open since the last call, as strings.
+fn opened_paths() -> Vec<String> {
+    filmcraft_platform::open_documents::take().into_iter().map(|p| p.to_string_lossy().into_owned()).collect()
 }
 
 /// Files copied in the file manager, else an image, on the system clipboard (Paste, #611).

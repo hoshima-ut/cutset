@@ -1652,8 +1652,12 @@ fn marker_list_mut(s: &mut Session) -> Result<(ItemId, Tick)> {
 fn build() -> Vec<CommandSpec> {
     let mut v = vec![
         // ================= File =================
-        cmd!("file.newProject", "Project…", ["File", "New"], Some("Cmd+Alt+N"), r#"{"name":str}"#, always, |s, p| {
-            let name = str_p(p, "name").unwrap_or("Untitled").to_string();
+        // With `path`, the project file is written there at once, as an editor's New Project
+        // dialog creates the project where it was told to.
+        cmd!("file.newProject", "Project…", ["File", "New"], Some("Cmd+Alt+N"), r#"{"name":str,"path":str?}"#, always, |s, p| {
+            let path = str_p(p, "path").map(str::to_string);
+            let stem = path.as_deref().and_then(|p| std::path::Path::new(p).file_stem()).map(|n| n.to_string_lossy().into_owned());
+            let name = str_p(p, "name").map(str::to_string).or(stem).unwrap_or_else(|| "Untitled".to_string());
             crate::masks::discard_jobs(s);
             s.project = std::sync::Arc::new(filmcraft_project::Project::new(&name));
             s.project_instance = std::sync::Arc::new(());
@@ -1667,6 +1671,10 @@ fn build() -> Vec<CommandSpec> {
             s.revision += 1;
             s.saved_revision = s.revision;
             s.events.push(crate::Event::ProjectChanged { revision: s.revision });
+            if let Some(path) = path {
+                write_project(s, &path, true)?;
+                return Ok(json!({"name": name, "revision": s.revision, "path": path}));
+            }
             // the project as `project_inspect` names it (#1545: an agent needs no extra round trip)
             Ok(json!({"name": name, "revision": s.revision}))
         }),
@@ -5536,6 +5544,9 @@ pub(crate) fn install_project(s: &mut Session, mut proj: filmcraft_project::Proj
 }
 
 pub(crate) fn open_project(s: &mut Session, path: &str) -> Result<Value> {
+    if crate::interchange::is_foreign_project(path) {
+        return crate::interchange::open_as_new_project(s, path);
+    }
     // a project a frontend read on a worker (`project_open`) is used while its file is unchanged
     let staged = s.staged_open.take().filter(|p| p.path() == path && p.current(&*s.services));
     let loaded = match staged {

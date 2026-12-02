@@ -34,6 +34,20 @@
       "specs": ["UX-15"],
       "requires": ["HARNESS-CONTRACT"],
       "acceptance": ["HANDOFF-RECORDS"]
+    },
+    {
+      "id": "PRPROJ-HOSTILE",
+      "title": ".prprojの容器・版・不正入力を拒否し、途中の案件を作らない",
+      "specs": ["IO-57"],
+      "requires": ["HARNESS-CONTRACT"],
+      "acceptance": ["PRPROJ-REJECTS"]
+    },
+    {
+      "id": "PRPROJ-SKELETON",
+      "title": ".prprojのシーケンス設定・トラック・クリップ・素材・リンク・音声チャンネル・ビン・ラベルを読む",
+      "specs": ["IO-57"],
+      "requires": ["PRPROJ-HOSTILE"],
+      "acceptance": ["PRPROJ-SKELETON-SAMPLE"]
     }
   ],
   "acceptance": [
@@ -61,6 +75,16 @@
       "id": "HANDOFF-RECORDS",
       "description": "引き継ぎ表の様式と、記録が揃って整合していることの検査（全要素キーの判定、未確認なし、骨格はそのまま、欠落・値違いは一覧に出ている）をローカルで再現できる。Premiereで実際に開けたことは示さない。",
       "checks": ["HANDOFF-RECORDS-TESTS"]
+    },
+    {
+      "id": "PRPROJ-REJECTS",
+      "description": "壊れた圧縮・XML、文書型宣言、IDの重複、未確認の版、想定外のルートは理由付きの誤りになり、切断・ビット反転・深い入れ子でもパニックしない。参照の欠落と自己を含むシーケンスは空白にして要素キー付きで報告する。",
+      "checks": ["PRPROJ-HOSTILE-TESTS"]
+    },
+    {
+      "id": "PRPROJ-SKELETON-SAMPLE",
+      "description": "受け取った見本（版45）と同じ構造の合成案件で、シーケンス設定・トラック・切り点・素材パス・リンク・分割した音声チャンネル・ミュート・ビン・ラベルを再現する。正解XMLとの照合は見本1〜10の受領後に別の受入条件で行う。",
+      "checks": ["PRPROJ-SKELETON-TESTS"]
     }
   ],
   "checks": [
@@ -69,6 +93,8 @@
     {"id": "FCP7-XML-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "fcp7::", "min_tests": 19}},
     {"id": "FCPXML-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "fcpxml", "min_tests": 23}},
     {"id": "AAF-OMF-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "aaf_omf::", "min_tests": 17}},
-    {"id": "HANDOFF-RECORDS-TESTS", "argv": ["python3", "tools/test_handoff_records.py"]}
+    {"id": "HANDOFF-RECORDS-TESTS", "argv": ["python3", "tools/test_handoff_records.py"]},
+    {"id": "PRPROJ-HOSTILE-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "prproj::hostile::", "min_tests": 5}},
+    {"id": "PRPROJ-SKELETON-TESTS", "cargo": {"package": "filmcraft-interchange", "test": "it", "filter": "prproj::skeleton::", "min_tests": 7}}
   ]
 }

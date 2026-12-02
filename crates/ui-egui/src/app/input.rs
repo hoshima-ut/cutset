@@ -35,6 +35,10 @@ impl FilmcraftApp {
         if !window_files.is_empty() {
             self.import_paths(ctx, window_files, None);
         }
+        let opened = self.hooks.opened_files.as_mut().map(|take| take()).unwrap_or_default();
+        if !opened.is_empty() {
+            self.import_paths(ctx, opened, None);
+        }
     }
 
     /// Take a drop over the Timeline while its own OS window is drawing. The dock's
@@ -179,8 +183,9 @@ impl FilmcraftApp {
 }
 
 /// Whether a dropped file is a FilmCraft project (opened, not imported).
+/// A Cutset project, or another editor's project that File ▸ Open reads as a new one (`.prproj`).
 fn is_project_file(path: &str) -> bool {
-    std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("fcproj"))
+    std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("fcproj")) || filmcraft_engine::interchange::is_foreign_project(path)
 }
 
 /// A physical-pixel screen position as a point in the window's UI space, given the window's content origin in points.

@@ -81,6 +81,18 @@
         <string>ai.storyteller.filmcraft.project</string>
       </array>
     </dict>
+    <!-- IO-57: a Premiere Pro project opens as a new, unsaved Cutset project; the original is
+         only read. Declared by extension: Cutset does not own or redeclare that format's type. -->
+    <dict>
+      <key>CFBundleTypeName</key>
+      <string>Premiere Pro Project</string>
+      <key>CFBundleTypeRole</key>
+      <string>Viewer</string>
+      <key>LSHandlerRank</key>
+      <string>Alternate</string>
+      <key>CFBundleTypeExtensions</key>
+      <array><string>prproj</string></array>
+    </dict>
   </array>
 
   <!-- Import the original UTI so the two apps agree on the format and its owner. -->
