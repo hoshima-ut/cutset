@@ -62,6 +62,10 @@ pub struct HostHooks {
     /// The user's preferred languages (locale tags, most preferred first) for Interface Language ▸
     /// System Language. Without it, System Language is English.
     pub system_languages: Option<Box<dyn Fn() -> Vec<String>>>,
+    /// Files the operating system asked the app to open since the last call (macOS: a Finder
+    /// double-click or a drop on the Dock icon). They open as a drop on the window would: a
+    /// project as File ▸ Open, media as an import.
+    pub opened_files: Option<Box<dyn FnMut() -> Vec<String>>>,
     /// Open dialog for a JSON file (shortcut preset import): filter name, extensions → path.
     pub pick_open_file: Option<Box<dyn FnMut(&str, &[&str]) -> Option<String>>>,
     /// Folder picker (Link Media search, proxy and Project Manager destinations).

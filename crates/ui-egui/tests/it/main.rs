@@ -63,6 +63,7 @@ mod native_windows_ui;
 mod nest_editing_ui;
 mod nest_rendering_ui;
 mod nested_ui;
+mod new_project_ui;
 mod notice_ui;
 mod open_project_prompt_ui;
 mod panel_rail_ui;

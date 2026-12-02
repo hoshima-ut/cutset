@@ -58,6 +58,8 @@ gethostname = "1"
 rustix = { version = "1", default-features = false, features = ["std", "process"] }
 
 [dev-dependencies]
+# Synthetic `.prproj` files for File ▸ Open (IO-57); already a dependency of filmcraft-interchange.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 filmcraft-testkit = { workspace = true }
 tempfile = "3"
 sha2 = "0.10"

@@ -9,7 +9,35 @@ use crate::{EngineError, Result, Session};
 
 /// File extensions of the interchange documents `file.import` reads (lower case). The Media
 /// Browser lists the same set.
-pub const EXTENSIONS: [&str; 7] = ["edl", "xml", "fcpxml", "otio", "aaf", "omf", "omfi"];
+pub const EXTENSIONS: [&str; 8] = ["edl", "xml", "fcpxml", "otio", "aaf", "omf", "omfi", "prproj"];
+
+/// Largest project file of another editor read (the IO-57 container limit).
+const MAX_FOREIGN_PROJECT_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Whether `path` is a project file of another editor that `file.open` opens as a new project
+/// (a `.prproj`, IO-57) rather than a Cutset project.
+pub fn is_foreign_project(path: &str) -> bool {
+    std::path::Path::new(path).extension().is_some_and(|e| e.eq_ignore_ascii_case("prproj"))
+}
+
+/// `file.open` of a [`is_foreign_project`] file: read it into a new, unsaved project named after
+/// the file. The file is only read. It is checked before anything changes, so a file that cannot
+/// be read leaves the open project as it was; saving asks where to write the Cutset project.
+pub fn open_as_new_project(s: &mut Session, path: &str) -> Result<Value> {
+    let bytes = s.services.read_file_bounded(path, MAX_FOREIGN_PROJECT_BYTES).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let format =
+        detect(path, &bytes).filter(|f| *f == Format::Prproj).ok_or_else(|| EngineError::Other(format!("{path}: not a project file Cutset can read")))?;
+    filmcraft_interchange::import_with(&bytes, format, &ImportOptions::default()).map_err(|e| EngineError::Other(format!("{path}: {e}")))?;
+    let name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "Untitled".into());
+    s.execute("file.newProject", serde_json::json!({ "name": name }))?;
+    let mut r = import(s, path, &bytes, format, None)?;
+    if let Some(seq) = s.state.active_sequence {
+        s.events.push(crate::Event::OpenSequence(seq));
+    }
+    r["openedAs"] = "newProject".into();
+    r["name"] = name.into();
+    Ok(r)
+}
 
 /// The interchange format of a file, if it is one (by content, with the extension as a hint).
 pub fn detect(path: &str, bytes: &[u8]) -> Option<Format> {
@@ -188,10 +216,13 @@ pub fn export(s: &mut Session, p: &Value) -> Result<Value> {
     // else, so the error can list exactly what is accepted.
     let format = match p.get("format") {
         None | Some(Value::Null) => Format::Fcp7Xml,
-        Some(v) => v.as_str().and_then(|name| Format::ALL.into_iter().find(|f| f.extension().eq_ignore_ascii_case(name))).ok_or_else(|| {
-            let names: Vec<&str> = Format::ALL.iter().map(|f| f.extension()).collect();
-            crate::commands::bad("file.exportInterchange", format!("unknown format {v}: use one of {}", names.join(", ")))
-        })?,
+        Some(v) => v
+            .as_str()
+            .and_then(|name| Format::ALL.into_iter().filter(|f| f.can_export()).find(|f| f.extension().eq_ignore_ascii_case(name)))
+            .ok_or_else(|| {
+                let names: Vec<&str> = Format::ALL.iter().filter(|f| f.can_export()).map(|f| f.extension()).collect();
+                crate::commands::bad("file.exportInterchange", format!("unknown format {v}: use one of {}", names.join(", ")))
+            })?,
     };
     let path = p.get("path").and_then(Value::as_str).ok_or_else(|| EngineError::Other("need `path`".into()))?.to_string();
     let seq = p.get("sequence").and_then(Value::as_u64).map(ItemId).or(s.state.active_sequence).ok_or(EngineError::NoSequence)?;

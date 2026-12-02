@@ -68,6 +68,7 @@ fn meta(command: &str) -> Option<(&'static str, &'static str)> {
         "file.closeProject" => (tl!("Save Project"), "closeProject"),
         "app.quit" => (tl!("Save Project"), "quit"),
         "file.open" => (tl!("Save Project"), "openProject"),
+        "file.newProject" => (tl!("Save Project"), "newProject"),
         _ => return None,
     })
 }
@@ -123,6 +124,9 @@ pub fn route(app: &mut FilmcraftApp, id: &str, params: &Value) -> Option<Result<
     if !empty {
         return None;
     }
+    if id == "file.newProject" {
+        return Some(new_project(app));
+    }
     // One project is open at a time, so Close All Projects is Close Project: it asks the same "save
     // changes?" question first instead of refusing because there are unsaved changes
     if id == "file.closeAllProjects" {
@@ -148,6 +152,42 @@ pub fn route(app: &mut FilmcraftApp, id: &str, params: &Value) -> Option<Result<
     let (params, info) = defaults(app, id);
     app.ui.clip_dialog = Some(ClipDialogDraft { command: id.into(), params, info, error: String::new() });
     Some(Ok(json!({"dialog": meta(id).map(|m| m.1)})))
+}
+
+/// File ▸ New ▸ Project and Home's New Project: the project is named and placed first, and its
+/// file is written there at once, as an editor's New Project dialog does. The save dialog opens
+/// in Home's project folder with an unused `Untitled` name; with unsaved changes, Save / Don't
+/// Save / Cancel is asked once the place is chosen. Cancelling the save dialog changes nothing.
+fn new_project(app: &mut FilmcraftApp) -> Result<Value, String> {
+    let name = format!("{}.fcproj", unused_untitled(app));
+    app.pick(crate::native_dialogs::FileDialog::SaveProject { name }, |app, paths| {
+        let Some(path) = paths.into_iter().next() else { return Ok(Value::Null) };
+        let params = json!({"path": path});
+        if app.session.is_dirty() {
+            app.ui.clip_dialog = Some(ClipDialogDraft { command: "file.newProject".into(), params, info: asked_over(&app.session), error: String::new() });
+            return Ok(json!({"dialog": "newProject"}));
+        }
+        create_project(app, &params)
+    })
+}
+
+/// `Untitled`, or `Untitled 2`, `Untitled 3`, … when Home's project folder has that project.
+fn unused_untitled(app: &FilmcraftApp) -> String {
+    let Some(dir) = app.session.services.home_dir().map(|home| crate::home_facts::default_project_dir(&home)) else { return "Untitled".into() };
+    (1..=999)
+        .map(|n| if n == 1 { "Untitled".to_string() } else { format!("Untitled {n}") })
+        .find(|name| !dir.join(format!("{name}.fcproj")).exists())
+        .unwrap_or_else(|| "Untitled".into())
+}
+
+/// Create and save the new project (`file.newProject` with its path), then edit it.
+fn create_project(app: &mut FilmcraftApp, params: &Value) -> Result<Value, String> {
+    let r = app.session.execute("file.newProject", params.clone()).map_err(|e| e.to_string());
+    match &r {
+        Ok(_) => app.ui.mode = crate::state::Mode::Edit,
+        Err(e) => app.ui.status = e.clone(),
+    }
+    r
 }
 
 /// Opening the project at `path` from the UI with unsaved changes: Save / Don't Save / Cancel is
@@ -662,7 +702,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                     }
                 }
             }
-            "file.closeProject" | "app.quit" | "file.open" => {
+            "file.closeProject" | "app.quit" | "file.open" | "file.newProject" => {
                 ui.label(tlf!("Save changes to “{project_name}” before closing?", project_name));
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
@@ -711,7 +751,7 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
     if action.is_none()
         && ctx.input(|i| i.key_pressed(egui::Key::Enter) && !i.pointer.any_down())
-        && !matches!(d.command.as_str(), "file.closeProject" | "app.quit" | "file.open")
+        && !matches!(d.command.as_str(), "file.closeProject" | "app.quit" | "file.open" | "file.newProject")
     {
         action = Some("ok");
     }
@@ -765,7 +805,8 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
                 }
                 // a newer prompt (Quit asked while Close Project's dialog was open) is the one to
                 // finish or to show again
-                let newer = matches!(app.ui.clip_dialog.as_ref().map(|c| c.command.as_str()), Some("app.quit" | "file.closeProject" | "file.open"));
+                let newer =
+                    matches!(app.ui.clip_dialog.as_ref().map(|c| c.command.as_str()), Some("app.quit" | "file.closeProject" | "file.open" | "file.newProject"));
                 let prompt = if newer { app.ui.clip_dialog.take().unwrap_or(prompt) } else { prompt };
                 let Some(path) = paths.into_iter().next() else {
                     // cancelled: the prompt again, unless another dialog is open now
@@ -814,6 +855,10 @@ fn leave(app: &mut FilmcraftApp, ctx: &egui::Context, prompt: &ClipDialogDraft) 
     if command == "app.quit" {
         app.quit_confirmed = true;
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+    if command == "file.newProject" {
+        let _ = create_project(app, &prompt.params);
+        return;
     }
     if command == "file.open"
         && let Some(path) = prompt.params["path"].as_str()
