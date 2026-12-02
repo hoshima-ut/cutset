@@ -1,8 +1,7 @@
 # ADR 0003: receive the files macOS asks the app to open, in `crates/platform`
 
-- **Status:** proposed (2026-12-02). The owner asked for the bug to be fixed; approval of this
-  extra `unsafe` scope is recorded here when given. Extends the scope of
-  [ADR 0001](0001-platform-ffi.md), whose containment rules apply unchanged.
+- **Status:** accepted (2026-12-02, approved by the project owner after #64; extends the scope of
+  [ADR 0001](0001-platform-ffi.md), whose containment rules apply unchanged)
 
 ## Context
 
