@@ -16,4 +16,4 @@
 
 ## 参照資料と確認項目
 
-- 上流の操作説明：[台本ウィンドウの設定](../../../reference/filmcraft/script-window-settings.md)
+- 上流の操作説明：[台本ウィンドウ（Lined Script）](../../../reference/filmcraft/lined-script.md)

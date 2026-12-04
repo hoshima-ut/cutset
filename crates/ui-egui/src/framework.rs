@@ -96,7 +96,13 @@ const CUTSET_THEME_JSON: &str = include_str!("cutset-theme.json");
 pub fn before_input(ctx: &Context, app: &FilmcraftApp) {
     let mode = if app.ui.dark { Mode::Dark } else { Mode::Light };
     let mut root = RootEnv::new().mode(mode).scale(Scale::new(ctx.zoom_factor()));
-    if let Some(theme) = CUTSET_THEME.as_ref() {
+    // The library theme follows the app's tokens, which carry the Cutset palette in every theme
+    // (`theme_cutset`), so the dock and the panels meet in the same colours; the fixed Cutset theme
+    // file is the fallback when the tokens cannot be turned into one.
+    if let Some(theme) = crate::theme::craft_theme(&app.tokens) {
+        let accent = app.tokens.accent;
+        root = root.library_theme(theme).accent(Some(craft_theme::Rgba([accent.r(), accent.g(), accent.b(), 255])));
+    } else if let Some(theme) = CUTSET_THEME.as_ref() {
         root = root.library_theme(Arc::clone(theme));
     }
     let window_input = if app.control_input_only { WindowInput::Dropped } else { WindowInput::Live };

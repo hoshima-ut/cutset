@@ -3,6 +3,8 @@
 pub const GITHUB: &str = "https://github.com/hoshima-ut/cutset";
 pub const HANDBOOK: &str = "https://github.com/hoshima-ut/cutset/tree/main/docs/development";
 
+/// The Lined Script user guide (upstream FilmCraft's, kept with the reference documents).
+pub const LINED_SCRIPT_HELP: &str = "https://github.com/hoshima-ut/cutset/blob/main/docs/reference/filmcraft/lined-script.md";
 /// Command id, localized label key and URL, in menu order.
 pub const ALL: [(&str, &str, &str); 2] = [("help.github", "Source code on GitHub", GITHUB), ("help.handbook", "Handbook", HANDBOOK)];
 
