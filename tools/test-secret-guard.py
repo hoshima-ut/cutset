@@ -172,6 +172,16 @@ class SecretGuardTests(unittest.TestCase):
         self.git("commit", "-qm", "Fork content")
         self.push_guard(False)
 
+    def test_committing_a_listed_upstream_merge_skips_only_published_content(self):
+        public = self.public_merge()
+        self.guard("staged", ok=False)
+        self.write("tools/public-sources.txt", f"# reviewed public sources\n{public}\n")
+        self.git("add", "tools/public-sources.txt")
+        self.guard("staged", ok=True)
+        self.write("resolution.txt", TOKEN + "x")
+        self.git("add", "resolution.txt")
+        self.guard("staged", ok=False)
+
     def test_public_source_must_be_listed_in_the_repository(self):
         public = self.public_merge()
         self.git("commit", "-qm", "Merge upstream")
